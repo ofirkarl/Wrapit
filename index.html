@@ -2562,7 +2562,7 @@ function renderWork(rows,allTime){
       const td=ymd(new Date());let cut=-1,rm="";g.list.forEach((x,i)=>{if(!x.invoice&&!x.invDoc){const m=(x.date||"").slice(0,7);if(!rm)rm=m;if(m===rm)cut=i}});
       if(cut<0){g.list.forEach((x,i)=>{if(x.date&&x.date<=td)cut=i});if(cut<0)cut=g.list.length-1}
       const wait=!g.list[cut].invoice&&!g.list[cut].invDoc&&g.list[cut].date>td?g.list[cut].date:"";
-      const wl=wait?` <small class="pgwait">${+wait.slice(8)}/${+wait.slice(5,7)}</small>`:"";
+      const wl="";
       const btns=wait?`<button type="button" class="btn" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("calc",16)} שלח מחשבון${wl}</button><button type="button" class="btn primary" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("file",16)} שלח חשבונית${wl}</button>`
         :`<button type="button" class="btn" data-cfopen="${esc(g.key)}">${ico("calc",16)} שלח מחשבון</button>${pgInvBtn(g)}`;
       const parts=g.list.map(x=>row(x,g));parts.splice(cut+1,0,`<div class="pgfoot${cut<g.list.length-1?" mid":""}">${wkPanel(g)}<div class="pgcalc">${btns}</div></div>`);
