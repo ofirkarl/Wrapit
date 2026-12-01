@@ -4143,6 +4143,12 @@ $("calAction").onclick=()=>syncFromCalendar({manual:true,year:S.tab==="year"});
   const upd=()=>{const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);st.setProperty("--vvh",vv.height+"px");st.setProperty("--vvt",vv.offsetTop+"px");st.setProperty("--kb",kb>80?"40px":"0px");
     const a=document.activeElement;if(kb>80&&a&&a.closest&&a.closest(".ov.open")&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))setTimeout(()=>a.scrollIntoView({block:"center",behavior:"smooth"}),60)};
   vv.addEventListener("resize",upd);vv.addEventListener("scroll",upd);upd()})();
+// באנדרואיד: קישור למייל נפתח באפליקציית Gmail (ולא בדפדפן). אם האפליקציה לא מותקנת — נפתח בדפדפן כרגיל
+const IS_ANDROID=/Android/i.test(navigator.userAgent);
+function gmAppHref(u){if(!IS_ANDROID||!/^https:\/\/mail\.google\.com\//.test(u||""))return u;
+  return "intent://"+u.slice(8)+"#Intent;scheme=https;package=com.google.android.gm;S.browser_fallback_url="+encodeURIComponent(u)+";end"}
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href^="https://mail.google.com/"]');if(!a||!IS_ANDROID)return;
+  e.preventDefault();location.href=gmAppHref(a.href)},true);
 document.addEventListener("focusin",e=>{const t=e.target;if(t.closest&&t.closest(".ov.open")&&/^(INPUT|TEXTAREA)$/.test(t.tagName))setTimeout(()=>t.scrollIntoView({block:"center",behavior:"smooth"}),300)});
 function onListClick(e){
   if(S.pgLP&&Date.now()-S.pgLP<800){S.pgLP=0;e.stopPropagation();return}
