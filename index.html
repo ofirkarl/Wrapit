@@ -2806,7 +2806,13 @@ function csParse(pages){
   // קולשיט בצורת לוח זמנים (שורות "10:30-13:00" … "21:15-22:15"): ההתחלה = השורה הראשונה, הראפ = סוף השורה האחרונה
   {const R=[];for(const pl of pages)for(const l of pl)for(const i of l.items){const m=i.s.match(/^\s*(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})\s*$/);if(m)R.push([csT(m[1]),csT(m[2])])}
     if(R.length>=3&&!out.camera&&!out.call){out.sched=R[0][0];if(!out.end)out.end=R[R.length-1][1]}}
-  if(!out.end){for(const i of all){const m=i.s.match(/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/);if(m){out.shootFrom=csT(m[1]);out.end=csT(m[2]);break}}}
+  // שעות הצילום: טווח "07:00 - 17:00" בראש הקולשיט — גם כשהוא מפוצל לכמה פריטים בשורה (מחברים משמאל לימין).
+  // בוחרים את הטווח הארוך ביותר (3 שעות ומעלה), כדי לא להתבלבל עם טווח קצר כמו ארלי קול "06:15-07:00"
+  if(!out.end){const mm=t=>{const [h,m]=t.split(":").map(Number);return h*60+m};let best=null;
+    const take=(t)=>{if(/עדכון|עודכן|updated/i.test(t))return;const re=/(?:^|[^\d:])(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})(?![\d:])/g;let m;
+      while((m=re.exec(t))){let d=mm(m[2])-mm(m[1]);if(d<0)d+=1440;if(d>=180&&d<=1200&&(!best||d>best.d))best={a:m[1],b:m[2],d}}};
+    for(const l of H){for(const i of l.items)take(i.s);take([...l.items].sort((a,b)=>a.x-b.x).map(i=>i.s).join(" ").replace(/(\d{1,2})\s*:\s*(\d{2})/g,"$1:$2"))}
+    if(best){out.shootFrom=csT(best.a);out.end=csT(best.b)}}
   if(!out.end){outer:for(const pl of pages)for(const l of pl){const lab=l.items.find(i=>/^(wrap|עטיפה|סיום צילומים?|סוף יום צילום)\b/i.test(i.s));if(!lab)continue;const inl=lab.s.match(/(\d{1,2}:\d{2})/);let t=inl?inl[1]:"";if(!t){let bd=1e9;for(const i of l.items){if(!/^\d{1,2}:\d{2}$/.test(i.s))continue;const d=Math.abs(i.x-lab.x);if(d<bd&&d<160){bd=d;t=i.s}}}if(t){out.end=csT(t);break outer}}}
   // location
   const lb=all.find(i=>/לוקיישן|מיקום|כתובת|location/i.test(i.s));
@@ -2814,7 +2820,9 @@ function csParse(pages){
     let val=lb.s.replace(/^.*?(לוקיישן|מיקום הצילום|מיקום|כתובת|location)\s*\d?\s*[:：]?/i,"").trim();
     const bad=i=>isT(i)||/^[()\-–]$/.test(i.s)||/:\s*$/.test(i.s);
     if(!val){const same=all.filter(i=>i!==lb&&Math.abs(i.ly-lb.ly)<=3&&i.x+i.w<=lb.x+2&&i.x>=lb.x-170&&!bad(i));
-      const below=all.filter(i=>i.ly<lb.ly-2&&i.ly>lb.ly-20&&i.x+i.w>=lb.x-140&&i.x<=lb.x+lb.w+40&&!bad(i));
+      // שורה שיש בה שעה היא לא כתובת (למשל "06:30 – איתי + גלי" — קריאת שחקנים)
+      const timeLine=y=>all.some(i=>Math.abs(i.ly-y)<=3&&isT(i));
+      const below=all.filter(i=>i.ly<lb.ly-2&&i.ly>lb.ly-20&&i.x+i.w>=lb.x-140&&i.x<=lb.x+lb.w+40&&!bad(i)&&!timeLine(i.ly));
       const pick=same.length?same:below;val=pick.sort((a,b)=>b.ly-a.ly||b.x-a.x).map(i=>i.s).join(" ")}
     val=val.replace(/\s+,/g,",").replace(/\s{2,}/g," ").replace(/^[,\s]+|[,\s.]+$/g,"");if(val&&val.length<=80)out.location=val}
   // לוקיישן נוסף: תווית מפורשת ("לוקיישן 2", "לוקיישן נוסף"), או שורה בודדת מתחת לשורת הכתובת (למשל "תחמ"ג – תחנת מיתוג קיסריה")
@@ -2838,7 +2846,8 @@ function csParse(pages){
   const co=all.find(i=>/חברה מפיקה|production company/i.test(i.s));
   if(co){const inl=co.s.replace(/^.*?(חברה מפיקה|production company)\s*[:：]?/i,"").trim();
     if(inl)out.company=inl;else{const row=all.filter(i=>i!==co&&Math.abs(i.ly-co.ly)<=3&&i.x<co.x).sort((a,b)=>b.x-a.x);const parts=[];let edge=co.x;for(const i of row){if(edge-(i.x+i.w)>28)break;parts.push(i.s);edge=i.x}out.company=parts.join(" ").trim()}}
-  out.start=out.camera||out.call||out.sched||"";out.startSrc=out.camera?"camera":out.call?"call":out.sched?"call":"";
+  // בלי קריאת מצלמה ובלי קריאה כללית — תחילת שעות הצילום ("07:00 - 17:00") היא שעת ההתחלה
+  out.start=out.camera||out.call||out.sched||out.shootFrom||"";out.startSrc=out.camera?"camera":(out.call||out.sched||out.shootFrom)?"call":"";
   return out}
 
 
