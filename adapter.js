@@ -71,8 +71,11 @@
       h.Authorization = "Bearer " + (await u.getIdToken());
     }
     var r;
-    try { r = await fetch(GATE + path, { method: "POST", headers: h, body: JSON.stringify(body || {}) }); }
-    catch (e) { throw { code: "server_unavailable", message: "אין חיבור לשרת" }; }
+    // תקלת רשת רגעית (מעבר בין Wi-Fi לסלולר, טלפון שהתעורר): עוד שני ניסיונות לפני שמוותרים
+    for (var k = 0; k < 3 && !r; k++) {
+      try { r = await fetch(GATE + path, { method: "POST", headers: h, body: JSON.stringify(body || {}) }); }
+      catch (e) { if (k === 2) throw { code: "server_unavailable", message: navigator.onLine === false ? "אין חיבור לאינטרנט" : "אין חיבור לשרת. נסה שוב בעוד רגע" }; await new Promise(function (ok) { setTimeout(ok, 1200 * (k + 1)); }); }
+    }
     var j = null; try { j = await r.json(); } catch (e) {}
     if (!r.ok) throw { code: (j && j.code) || (r.status === 401 ? "needs_reauth" : r.status === 429 ? "rate_limited" : "upstream_error"), message: (j && j.message) || ("שגיאת שרת " + r.status) };
     return j || {};
