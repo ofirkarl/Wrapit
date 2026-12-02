@@ -855,8 +855,9 @@ input::placeholder,textarea::placeholder{text-align:right}
 [data-skin="riso"] #ovForm .sec{border-top-color:var(--fl,var(--ink))}
 [data-skin="riso"] #ovForm .dmyv::after{background:var(--fl,currentColor)}
 .csview{max-width:760px}
-#ovCsv{padding:12px 10px}
-#ovCsv .csview{display:flex;flex-direction:column;height:calc(var(--vvh,100vh) - 24px);padding:14px}
+#ovCsv{padding:0;overflow:hidden}
+#ovCsv .dlg.csview{display:flex;flex-direction:column;max-width:none;height:var(--vvh,100vh);border-radius:0;border:0;box-shadow:none;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 0}
+#ovCsv .csvpages{margin:6px -12px 0;border-radius:0}
 #ovCsv .cstop{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #ovCsv .cstop h2{margin:0}
 #ovCsv .sub{margin-top:2px}
@@ -4818,7 +4819,7 @@ function fmSiblings(){const e=S.editing;if(!e||e.kind!=="work")return null;const
     if(lock!==1)return;dx=X;side(dx>=0?1:-1);move()});
   const end=e=>{if(e.pointerId!==pid)return;if(!on||lock!==1||!G){on=false;return}on=false;quiet=Date.now()+500;finish(Math.abs(dx)>Math.min(90,innerWidth*.22))};
   ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",e=>{if(e.pointerId!==pid)return;if(G){dx=0;finish(false)}on=false})})();
-if(location.hostname==="localhost")window.__T={cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
+if(location.hostname==="localhost")window.__T={csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
 /* ---------- boot ---------- */
 if(SA&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
