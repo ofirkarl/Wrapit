@@ -2358,22 +2358,26 @@ function colorName(){const o=[...$("sColor").options].find(o=>o.value===String(S
 
 /* ---------- render ---------- */
 // יום נכנס לחישוב רק אחרי שנגמר (מחצות)
+// חודש השיוך של יום: החודש של התאריך, או החודש הבא אם סומן "העבר לחודש הבא" (cfMonth).
+// כל מקום שמקבץ ימים לפי חודש (רשימה, סכומים, חשבונית, מחשבון, סיכום שנתי, הכנסות, רכב חודשי) עובר דרך הפונקציה הזו
+function billYm(r){return (r&&r.cfMonth)||String(r&&r.date||"").slice(0,7)}
+const movedIn=r=>!!(r&&r.cfMonth&&r.cfMonth!==String(r.date||"").slice(0,7));
 const CAR_MONTH_MIN=1000;// מחיר רכב מעל 1,000 ₪ = השכרה לחודש שלם (מחיר אחד), לא ליום
 function isDue(r){return !r.date||r.date<ymd(new Date())}
 // שקוף רק מה שאחרי יום העבודה הקרוב: היום ויום העבודה הבא (למשל ראשון כשהיום שישי) מוצגים רגיל
 function nextWorkDate(){const t=ymd(new Date());if(S._nwd&&S._nwd.t===t&&S._nwd.n===S.rows.size)return S._nwd.d;let d="";for(const r of S.rows.values())if(r.kind==="work"&&r.date&&r.date>t&&(!d||r.date<d))d=r.date;S._nwd={t,n:S.rows.size,d};return d}
 function isFaded(r){if(isDue(r)||!r.date)return false;const t=ymd(new Date());if(r.date<=t)return false;const n=nextWorkDate();return !(n&&r.date<=n)}
 function passF(r){return !S.filterCompany||(S.filterCompany==="__none__"?!(r.company||"").trim():(r.company||"").trim()===S.filterCompany)}
-function yearRows(kind){const y=S.month.slice(0,4);return [...S.rows.values()].filter(r=>r.kind===kind&&r.date&&r.date.slice(0,4)===y)}
-function monthStats(ym){const w=[...S.rows.values()].filter(r=>r.kind==="work"&&r.date&&r.date.slice(0,7)===ym&&passF(r)&&isDue(r)),g=[...S.rows.values()].filter(r=>r.kind==="gear"&&r.date&&r.date.slice(0,7)===ym&&passF(r)&&isDue(r));const all=[...w,...g];
+function yearRows(kind){const y=S.month.slice(0,4);return [...S.rows.values()].filter(r=>r.kind===kind&&r.date&&billYm(r).slice(0,4)===y)}
+function monthStats(ym){const w=[...S.rows.values()].filter(r=>r.kind==="work"&&r.date&&billYm(r)===ym&&passF(r)&&isDue(r)),g=[...S.rows.values()].filter(r=>r.kind==="gear"&&r.date&&billYm(r)===ym&&passF(r)&&isDue(r));const all=[...w,...g];
   return {shoot:w.filter(r=>r.dayType!=="prep").length,prep:w.filter(r=>r.dayType==="prep").length,work:w.reduce((s,r)=>{const c=calcFor(r)||{};return s+total(r)-(c.car||0)-(c.equip||0)},0),gear:g.reduce((s,r)=>s+total(r),0)+w.reduce((s,r)=>{const c=calcFor(r)||{};return s+(c.car||0)+(c.equip||0)},0),unpaid:all.filter(r=>!r.paid).reduce((s,r)=>s+total(r),0),noInv:all.filter(r=>!r.invoice).length,missingRate:w.filter(r=>r.dayType==="prep"?!num(r.prep):!num(r.daily)).length,n:all.length}}
-function monthRows(kind){return [...S.rows.values()].filter(r=>r.kind===kind&&r.date&&r.date.slice(0,7)===S.month).sort((a,b)=>a.date.localeCompare(b.date)||(a.dayType==="prep"?-1:1))}
+function monthRows(kind){return [...S.rows.values()].filter(r=>r.kind===kind&&r.date&&billYm(r)===S.month).sort((a,b)=>a.date.localeCompare(b.date)||(a.dayType==="prep"?-1:1))}
 function render(){if(!S.pgForce&&S.pgLock&&Date.now()<S.pgLock){clearTimeout(S.pgRT);S.pgRT=setTimeout(render,S.pgLock-Date.now()+30);return}
   setTimeout(navSync,0);
   recalc();renderClock();try{lastDocRecover()}catch(e){}try{roundOld()}catch(e){}try{diffAuto()}catch(e){}try{csAuto()}catch(e){}try{if(!S.clkAutoRan&&!(S.store==="db"&&!S.srvLoaded)){S.clkAutoRan=true;clockAuto()}}catch(e){}
   const [y,m]=S.month.split("-").map(Number);$("mLabel").textContent=(S.tab==="year"||S.tab==="inc")?"שנת "+y:HE_MONTHS[m-1]+" "+y;
   const YS=S.tab==="year"||S.tab==="inc";const w=(YS?yearRows("work"):monthRows("work")).filter(passF),g=(YS?yearRows("gear"):monthRows("gear")).filter(passF);
-  {const sel=$("fComp");const cs=new Set();let none=false;for(const r of S.rows.values()){if(r.kind!=="work"&&r.kind!=="gear")continue;const inScope=S.tab==="year"?r.date&&r.date.slice(0,4)===S.month.slice(0,4):r.date&&r.date.slice(0,7)===S.month;if(!inScope)continue;const c=(r.company||"").trim();if(c)cs.add(c);else none=true}
+  {const sel=$("fComp");const cs=new Set();let none=false;for(const r of S.rows.values()){if(r.kind!=="work"&&r.kind!=="gear")continue;const inScope=S.tab==="year"?r.date&&billYm(r).slice(0,4)===S.month.slice(0,4):r.date&&billYm(r)===S.month;if(!inScope)continue;const c=(r.company||"").trim();if(c)cs.add(c);else none=true}
    if(S.filterCompany&&S.filterCompany!=="__none__")cs.add(S.filterCompany);
    sel.innerHTML='<option value="">כל חברות ההפקה</option>'+[...cs].sort().map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")+(none?'<option value="__none__">בלי חברת הפקה</option>':"");sel.value=S.filterCompany;
    sel.style.borderColor=S.filterCompany?"var(--accent)":""}
@@ -2429,7 +2433,7 @@ function rzbgScroll(){if(Date.now()<rzHold)return;const h=document.documentEleme
 const isRZ=()=>document.documentElement.dataset.skin==="riso";
 function tile(k,v,cls){return `<div class="tile ${cls||""}"><div class="k">${k}</div><div class="v">${v}</div></div>`}
 /* עיגול "שולם" מופיע רק לימים מחודש קודם (עבודה לא משולמת באותו חודש), או כשכבר סומן שולם. בחודש הנוכחי מסמנים מתוך עריכת היום. */
-const payDue=r=>!!r.paid||String(r.date||"").slice(0,7)<ymd(new Date()).slice(0,7);
+const payDue=r=>!!r.paid||billYm(r)<ymd(new Date()).slice(0,7);
 function stateChips(r){
   let s="";
   if(r.dayType==="prep")s+=`<span class="chip prep${r.prepKind==="credit"?" credit":""}">${prepLabel(r)}</span>`;
@@ -2543,11 +2547,11 @@ function renderWork(rows,allTime){
     <tbody>${body}</tbody><tfoot><tr><td colspan="3">סה״כ ${rows.length-futN} ימים${futN?`<span class="futnote"> · ${futN} עתידיים לא נספרים</span>`:""}</td><td class="num">${sums.hours?fmtH(sums.hours):""}</td><td class="num">${money(sums.daily)}</td><td class="num">${money(sums.overtime)}</td><td class="num">${money(sums.extras)}</td><td class="num">${money(sums.prep)}</td><td class="num">${money(sums.total)}</td><td colspan="3"></td></tr></tfoot>`;
   if(isRZ()){
     const DOW="אבגדהוש";
-    const ring=r=>{const [y,m,d]=String(r.date).split("-");return `<div class="rzring"><b>${d}</b><small>${allTime?`${+m}/${y.slice(2)}`:DOW[new Date(r.date+"T12:00:00").getDay()]+"׳"}</small></div>`};
+    const ring=r=>{const [y,m,d]=String(r.date).split("-");return `<div class="rzring"><b>${d}</b><small>${allTime||movedIn(r)?`${+m}/${y.slice(2)}`:DOW[new Date(r.date+"T12:00:00").getDay()]+"׳"}</small></div>`};
     const anyPay=rows.some(payDue);
     const row=(r,g)=>{const cw=calcFor(r)||{};const fut=isFaded(r);
       const hrs=fut?"עתידי, לא נספר":(r.start&&r.end&&cw.worked?`\u200E${r.start}–${r.end}\u200E`:cw.worked?fmtH(cw.worked)+" ש׳":(r.dayType!=="prep"?"בלי שעות":""));
-      const sub=[esc(r.company||""),hrs?`<span class="nw">${hrs}</span>`:""].filter(Boolean).join(" · ");
+      const sub=[esc(r.company||""),hrs?`<span class="nw">${hrs}</span>`:"",!allTime&&movedIn(r)?`<span class="nw mvfrom">מ${HE_MONTHS[+String(r.date).slice(5,7)-1]}</span>`:""].filter(Boolean).join(" · ");
       const sc0=stateChips(r),pch=(sc0.match(/<span class="chip prep[^"]*">.*?<\/span>/)||[""])[0],sc=sc0.replace(pch,""),cch=(sc.match(/<span class="chip calc">.*?<\/span>/)||[""])[0];
       return `<div class="rcard rz${g?" rzin":""}${fut?" fut":""}${r.paid?" paid":""}" data-id="${esc(r.id)}" tabindex="0">${ring(r)}<div class="rzmid"><div class="t rzdt">${r.project?`<i class="pjdot" title="פרויקט" aria-label="פרויקט"></i>`:""}<span class="tn">${esc(r.production)||"יום עבודה"}</span></div><div class="rzsub">${sub?`<span>${sub}</span>`:""}${sc.replace(cch,"")}</div></div><div class="rzamt rzc"><span class="calcl">${invSlot(r.invoice?1:0,1)}${cch}</span><span class="amtl">${pch}<span class="amt">${money(total(r))}</span></span></div>${payDue(r)?`<button class="paidbtn${r.paid?" on":""}${paidFx(r.id)}" data-tg="paid" data-id="${esc(r.id)}" aria-pressed="${!!r.paid}" aria-label="${r.paid?"שולם — בטל סימון":"סמן כשולם"}" title="${r.paid?"שולם":"סמן כשולם"}">${ico("dollar",16)}</button>`:anyPay?`<span class="paidph" aria-hidden="true"></span>`:""}</div>`};
     const anyPayG=rows.some(payDue);const grp=g=>{const q=pgSumData(g);const f=g.list.find(x=>x.dayType!=="prep")||g.list[0];const cc=(stateChips(f).match(/<span class="chip calc">.*?<\/span>/)||[""])[0];
@@ -2559,7 +2563,7 @@ function renderWork(rows,allTime){
       if(g.collapsed)return grp(g);
       // סבב: ימי ההפקה שעוד לא הופקה עליהם חשבונית, באותו חודש (חשבונית ומחשבון יוצאים לכל המאוחר בסוף החודש).
       // שורת "שלח מחשבון / שלח חשבונית" יושבת אחרי היום האחרון בסבב, ונפתחת ביום הזה. בלי סבב פתוח: מתחת ליום האחרון שכבר התקיים
-      const td=ymd(new Date());let cut=-1,rm="";g.list.forEach((x,i)=>{if(!x.invoice&&!x.invDoc){const m=(x.date||"").slice(0,7);if(!rm)rm=m;if(m===rm)cut=i}});
+      const td=ymd(new Date());let cut=-1,rm="";g.list.forEach((x,i)=>{if(!x.invoice&&!x.invDoc){const m=billYm(x);if(!rm)rm=m;if(m===rm)cut=i}});
       if(cut<0){g.list.forEach((x,i)=>{if(x.date&&x.date<=td)cut=i});if(cut<0)cut=g.list.length-1}
       const wait=!g.list[cut].invoice&&!g.list[cut].invDoc&&g.list[cut].date>td?g.list[cut].date:"";
       const wl="";
@@ -2615,7 +2619,7 @@ function renderYear(){
     `</tbody><tfoot><tr><td>סה״כ ${y}</td><td class="num">${T.shoot}</td><td class="num">${T.prep}</td><td class="num">${money(T.work)}</td><td class="num">${money(T.gear)}</td><td class="num">${money(T.work+T.gear)}</td><td class="num">${T.noInv}</td><td>${T.unpaid?"ממתין "+money(T.unpaid):""}</td></tr></tfoot>`;
   if(isRZ()){
     const cm=curMonth(),withData=ms.filter(([,st])=>st.n).map(([ym])=>ym).sort(),firstD=withData[0]||"";
-    const x2=ym=>{const sel=r=>r.date&&r.date.slice(0,7)===ym&&passF(r)&&isDue(r);const w=[...S.rows.values()].filter(r=>r.kind==="work"&&sel(r)),g=[...S.rows.values()].filter(r=>r.kind==="gear"&&sel(r)),all=[...w,...g];
+    const x2=ym=>{const sel=r=>r.date&&billYm(r)===ym&&passF(r)&&isDue(r);const w=[...S.rows.values()].filter(r=>r.kind==="work"&&sel(r)),g=[...S.rows.values()].filter(r=>r.kind==="gear"&&sel(r)),all=[...w,...g];
       let paid=0,inv=0,open=0;all.forEach(r=>{const t=total(r);if(r.paid)paid+=t;else if(r.invoice||r.invDoc)inv+=t;else open+=t});
       const pend=all.filter(r=>!r.invoice&&!r.invDoc);return {paid,inv,open,days:w.length,prods:new Set(w.map(r=>baseName(r.production)).filter(Boolean)).size,cnt:all.length,paidN:all.filter(r=>r.paid).length,invN:all.filter(r=>r.invoice||r.invDoc).length,invLeft:new Set(pend.map(r=>(r.company||"").trim())).size}};
     const stc=(x,st)=>(x.paidN===x.cnt?'<span class="chip on">✓ שולם הכל</span>':x.paidN?`<span class="chip">${x.paidN} מתוך ${x.cnt} שולמו</span>`:x.invN===x.cnt?'<span class="chip on inv">✓ הכל בחשבונית</span>':!x.invN?'<span class="chip">לא הופקה חשבונית</span>':`<span class="chip">${x.invLeft} ${x.invLeft===1?"חשבונית":"חשבוניות"} להוציא</span>`)+(st.missingRate?`<span class="chip warn">${st.missingRate} בלי סכום</span>`:"");
@@ -3149,7 +3153,7 @@ function renderInc(){
   /* מהאפליקציה: השכרות ציוד (לפי שם הציוד) + רכב שלי מימי עבודה */
   const AC=["car","equip"];const ms=[];const T={};AC.forEach(c=>T[c]=0);
   for(let i=1;i<=12;i++){const ym=y+"-"+pad(i);const row={};AC.forEach(c=>row[c]=0);
-    for(const r of S.rows.values()){if(!r.date||r.date.slice(0,7)!==ym||!passF(r))continue;
+    for(const r of S.rows.values()){if(!r.date||billYm(r)!==ym||!passF(r))continue;
       if(r.kind==="gear"){row.equip+=total(r)}
       else if(r.kind==="work"){const c=calcFor(r)||{};row.car+=(c.car||0);row.equip+=(c.equip||0)}}
     AC.forEach(c=>T[c]+=row[c]);ms.push([ym,row])}
@@ -3301,7 +3305,7 @@ function invFold(x){
   return `<details class="fold" id="foldInv">
     <summary><span>פרטים לחשבונית</span><span class="sum" id="sumInv"></span></summary>
     <div class="grid">
-      ${fld("כותרת / תיאור החשבונית",inp("i_title",inv.title,"text",`autocomplete="off" placeholder="${esc((x.production||"שם ההפקה")+" — "+HE_MONTHS[+((x.date||ymd(new Date())).slice(5,7))-1]+" "+(x.date||ymd(new Date())).slice(0,4))}"`)+`<span class="hint">ריק = שם ההפקה והחודש. מועתק לכל הימים של ההפקה.</span>`,"full")}
+      ${fld("כותרת / תיאור החשבונית",inp("i_title",inv.title,"text",`autocomplete="off" placeholder="${esc((x.production||"שם ההפקה")+" — "+HE_MONTHS[+((x.date?billYm(x):ymd(new Date())).slice(5,7))-1]+" "+(x.date||ymd(new Date())).slice(0,4))}"`)+`<span class="hint">ריק = שם ההפקה והחודש. מועתק לכל הימים של ההפקה.</span>`,"full")}
       ${fld("שם הלקוח",inp("i_client",inv.clientName,"text",'autocomplete="off" list="dlClients"')+`<button type="button" class="linkbtn" id="i_lookup">משוך פרטים מחשבונית ירוקה</button>`)}
       <div class="full" id="i_results"></div>
       ${fld("ח.פ / ע.מ",inp("i_tax",inv.taxId,"text",'inputmode="numeric" autocomplete="off" maxlength="9"')+`<span class="hint" id="taxHint"></span>`)}
@@ -3765,7 +3769,7 @@ function wireWorkForm(){
   if($("fCsLoad")){$("fCsLoad").onclick=csLoadForForm;$("fCsView").onclick=()=>{if(S.draft&&S.draft.csFile)csView(S.draft.csFile)};
     $("fCsReset").onclick=()=>{const d=S.draft;delete d.csFile;delete d.csx;delete d.csCall;delete d.csSrc;$("fCsView").hidden=true;$("fCsReset").hidden=true;$("fCsLoad").hidden=false;$("fCsMsg").textContent="";csHints();$("fCsLoad").focus()};csHints()}
   if($("fCalc"))$("fCalc").onclick=()=>{const d=readForm();const k=baseName(d.production);if(d.kind!=="work"||!k){toast("צריך שם הפקה");$("f_production")&&$("f_production").focus();return}
-    S.afterSave=()=>cfOpenSend(k,(d.date||"").slice(0,7));$("form").requestSubmit()};
+    S.afterSave=()=>cfOpenSend(k,billYm(d));$("form").requestSubmit()};
   if($("fDaySum"))$("fDaySum").onclick=()=>{const d=readForm();if(!d.start||!d.end){toast("צריך שעת התחלה ושעת סיום");return}clockSummary({...d,id:S.editing&&S.editing.id},d.start,d.end,null,"form")};
   const d=S.draft;
   if(d.otOverride!==undefined&&d.otOverride!==null&&d.otOverride!=="")d.otManualEdit=true;
@@ -3930,7 +3934,7 @@ $("form").addEventListener("submit",async e=>{
       // רכב: סימון/מחיר שהשתנו בעריכה הזו עוברים לשאר ימי ההפקה. מחיר חודשי (>1,000) נרשם פעם אחת — בשאר ימי אותו חודש הרכב לא נספר שוב
       // "גם בשאר ימי ההפקה" כבוי = רכב ליום הזה בלבד; ימים שסומנו כך לא מתעדכנים מימים אחרים
       if(!o.invDoc&&!o.invoice&&carCh&&!r.carOwn&&(!o.carOwn||carAll)){if(carAll&&o.carOwn){n.carOwn=false;ch=true}const mon=r.car&&num(r.carPrice)>CAR_MONTH_MIN;
-        if(mon){if(o.date&&o.date.slice(0,7)===(r.date||"").slice(0,7)&&o.car){n.car=false;ch=true}}
+        if(mon){if(o.date&&billYm(o)===billYm(r)&&o.car){n.car=false;ch=true}}
         else if(o.car!==r.car||(r.car&&(o.carPrice??null)!==(r.carPrice??null))){n.car=r.car;n.carPrice=r.carPrice??null;ch=true}}
       if(!o.invDoc&&!o.invoice){
         if(r.dayType!=="prep"&&o.dayType!=="prep"&&r.calc&&o.calc!==r.calc&&(!prev||o.calc===(prev.calc||"drama")||!o.calc)){n.calc=r.calc;ch=true}
@@ -4168,7 +4172,7 @@ function pgPaidToggle(key){const g0=S.PG&&S.PG.get(key);if(!g0)return;S.paidFx={
 const pgAllRows=key=>[...S.rows.values()].filter(r=>r.kind==="work"&&r.production&&baseName(r.production)===key);
 function pgMenu(key){const g0=S.PG&&S.PG.get(key);if(!g0)return;const list=g0.list.map(r=>S.rows.get(r.id)||r).filter(Boolean);if(!list.length)return;
   const all=pgAllRows(key),proj=all.some(r=>r.project),paidAll=list.every(r=>r.paid),f=list[0],td=ymd(new Date());
-  const invN=pgInvRows({list}).length,tot=list.reduce((a,r)=>a+total(r),0),months=new Set(all.map(r=>r.date.slice(0,7))).size;
+  const invN=pgInvRows({list}).length,tot=list.reduce((a,r)=>a+total(r),0),months=new Set(all.map(billYm)).size;
   $("pgmT").textContent=f.production||key;$("pgmS").textContent=[f.company,`${list.length} ימים בחודש הזה`+(months>1?` · ${all.length} בכל ההפקה`:""),money(tot)].filter(Boolean).join(" · ");
   const it=(a,ic,t,sub,cls="")=>`<button type="button" class="pgmi${cls?" "+cls:""}" data-pgm="${a}">${ico(ic,18)}<span><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span></button>`;
   $("pgmB").innerHTML=`<div class="pgml">`+
@@ -4601,7 +4605,7 @@ $("copyBtn").onclick=async()=>{
   let lines=[`חודש: ${HE_MONTHS[m-1]} ${y}`];
   if(S.tab==="inc"){if(S.settings.giIncome){copyInc();return}
     lines=[`הכנסות ציוד ורכב ${y}`,["חודש","השכרת ציוד","רכב שלי","סה\"כ"].join("\t")];
-    for(let i=1;i<=12;i++){const ym=y+"-"+pad(i);const g=[...S.rows.values()].filter(r=>r.kind==="gear"&&r.date&&r.date.slice(0,7)===ym).reduce((s,r)=>s+total(r),0);const c=[...S.rows.values()].filter(r=>r.kind==="work"&&r.date&&r.date.slice(0,7)===ym).reduce((s,r)=>s+((calcFor(r)||{}).car||0),0);if(g||c)lines.push([HE_MONTHS[i-1],g,c,g+c].join("\t"))}
+    for(let i=1;i<=12;i++){const ym=y+"-"+pad(i);const g=[...S.rows.values()].filter(r=>r.kind==="gear"&&r.date&&billYm(r)===ym).reduce((s,r)=>s+total(r),0);const c=[...S.rows.values()].filter(r=>r.kind==="work"&&r.date&&billYm(r)===ym).reduce((s,r)=>s+((calcFor(r)||{}).car||0),0);if(g||c)lines.push([HE_MONTHS[i-1],g,c,g+c].join("\t"))}
   }else if(S.tab==="year"){
     lines=[`סיכום שנתי ${y}`,["חודש","ימי צילום","ימי הכנה","עבודה","רכב וציוד","סה\"כ","טרם שולם","בלי חשבונית"].join("\t")];
     for(let i=1;i<=12;i++){const st=monthStats(y+"-"+pad(i));if(st.n)lines.push([HE_MONTHS[i-1],st.shoot,st.prep,st.work,st.gear,st.work+st.gear,st.unpaid,st.noInv].join("\t"))}
@@ -4655,7 +4659,7 @@ async function cfSource(key,fam){
   const r=await fetch("calc/"+fam+".b64.txt");if(!r.ok)throw {code:"no_file",message:"לא הצלחתי לטעון את "+CF_LABEL[fam]};return {bytes:b64bytes(await r.text()),label:CF_LABEL[fam]}}
 const cfMonthName=ym=>{const [y,m]=ym.split("-").map(Number);return HE_MONTHS[m-1]+" "+y};
 // ימים שעוד לא התקיימו (כולל הכנה וזיכוי) לא נכנסים למחשבון שנשלח
-function cfYm(r){return r.cfMonth||(r.date||"").slice(0,7)}
+function cfYm(r){return billYm(r)}
 const cfNextYm=ym=>{const [y,m]=ym.split("-").map(Number);return m===12?(y+1)+"-01":y+"-"+pad(m+1)};
 // אפשר להעביר רק ימים שנמצאים בשבוע של ה-1 לחודש הבא — כי רק הם מופיעים בלשונית של החודש הבא באקסל
 const cfCanMove=r=>{if(!r.date)return false;const n1=cfNextYm(r.date.slice(0,7))+"-01";return r.date>=addDays(n1,-PayEngine.dow(n1))};
@@ -4678,7 +4682,7 @@ function cfRender(){const st=S.cf;if(!st)return;const all=cfProdRows(st.key);con
   const sum=inM.filter(r=>st.sel.has(r.id)).reduce((s,r)=>s+cfAmt(r),0),n=inM.filter(r=>st.sel.has(r.id)).length;
   const line=r=>{const c=calcFor(r);const prep=r.dayType==="prep";const hrs=prep?prepLabel(r):r.start&&r.end?`<span dir="ltr">${r.start}–${r.end}</span>`:`<span class="cfwarn">חסרות שעות</span>`;
     const s=cfState(r);const stc=s==="sent"?`<span class="chip on inv">נשלח ${r.calcSent.at.slice(8,10)}/${r.calcSent.at.slice(5,7)}</span>`:s==="changed"?`<span class="chip warn">שונה אחרי שליחה</span>`:"";
-    const fu=cfFut(r);return `<label class="cfday${fu?" fut":""}"><input type="checkbox" data-cfid="${esc(r.id)}" ${!fu&&st.sel.has(r.id)?"checked":""}${fu?" disabled":""}><span class="cfd">${fmtDate(r.date)}</span><span class="cfh">${hrs}</span>${fu?`<span class="chip">עוד לא התקיים</span>`:stc}<span class="cfa">${money(cfAmt(r))}</span></label>${r.cfMonth?`<div class="cfmv">נכנס למחשבון של ${cfMonthName(r.cfMonth)} <button type="button" class="linkbtn" data-cfmv="${esc(r.id)}" data-to="">החזר ל${cfMonthName(r.date.slice(0,7))}</button></div>`:""}`};
+    const fu=cfFut(r);return `<label class="cfday${fu?" fut":""}"><input type="checkbox" data-cfid="${esc(r.id)}" ${!fu&&st.sel.has(r.id)?"checked":""}${fu?" disabled":""}><span class="cfd">${fmtDate(r.date)}</span><span class="cfh">${hrs}</span>${fu?`<span class="chip">עוד לא התקיים</span>`:stc}<span class="cfa">${money(cfAmt(r))}</span></label>`};
   const canX=fam!=="custom";
   $("cfBody").innerHTML=`<div class="cfdays">${inM.map(line).join("")||'<div class="sub">אין ימים בחודש הזה</div>'}</div>
     <div class="cftot"><span>${n===1?"יום אחד":n+" ימים"}</span><b>${money(sum)}</b></div>
@@ -4755,7 +4759,7 @@ function cfMail(R,to){const ct=prodContact(R.f0.production)||{};const first=Stri
   return {subject,body}}
 async function cfSend(){const st=S.cf;const to=$("cfTo").value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){cfMsg("חסרה כתובת אימייל תקינה","err");$("cfTo").focus();return}
-  const all=cfProdRows(st.key);const f0=all.find(r=>r.date.slice(0,7)===st.ym)||all[0];const ct=prodContact(f0.production)||{};
+  const all=cfProdRows(st.key);const f0=all.find(r=>billYm(r)===st.ym)||all[0];const ct=prodContact(f0.production)||{};
   if(ct.email!==to)setProdContact(f0.production,ct.name,ct.phone,to);
   const b=$("cfSend");b.disabled=true;cfMsg("מכין את המחשבון…");let R;
   try{R=await cfBuild()}catch(e){cfMsg(cfErrText(e),"err");b.disabled=false;return}
@@ -4814,7 +4818,7 @@ function fmSiblings(){const e=S.editing;if(!e||e.kind!=="work")return null;const
     if(lock!==1)return;dx=X;side(dx>=0?1:-1);move()});
   const end=e=>{if(e.pointerId!==pid)return;if(!on||lock!==1||!G){on=false;return}on=false;quiet=Date.now()+500;finish(Math.abs(dx)>Math.min(90,innerWidth*.22))};
   ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",e=>{if(e.pointerId!==pid)return;if(G){dx=0;finish(false)}on=false})})();
-if(location.hostname==="localhost")window.__T={cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
+if(location.hostname==="localhost")window.__T={cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
 /* ---------- boot ---------- */
 if(SA&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
