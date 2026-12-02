@@ -2147,7 +2147,7 @@ async function initStore(){
         snap.docs.forEach(d=>{const v=d.data();if(!v)return;if(d.id==="settings"){if(S.pendSet>0)return;S.settings={...DEFAULT_SETTINGS,...v};delete S.settings.kind}else if(!(S.pendDel&&S.pendDel.has(d.id)))S.rows.set(d.id,{...v,id:d.id})});
         // שינויים מקומיים שעוד בדרך לשרת גוברים על תמונת מצב ביניים — כדי שלא יופיע מצב חלקי (למשל "שולם 1/2") לרגע
         if(S.pend)for(const [id,r] of S.pend)S.rows.set(id,r);
-        const srv=!(snap&&snap.metadata&&snap.metadata.fromCache);if(srv){loaded=true;S.srvLoaded=true;clearTimeout(t);hideStoreWarn()}
+        const srv=!(snap&&snap.metadata&&snap.metadata.fromCache);if(srv){loaded=true;S.srvLoaded=true;clearTimeout(t);hideStoreWarn();if(S.syncWait){const a=S.syncWait;S.syncWait=null;setTimeout(()=>syncFromCalendar(a),0)}}
         clockReconcile();if(typeof S.settings.theme==="string"&&S.settings.theme!==(document.documentElement.dataset.theme||""))applyTheme(S.settings.theme,false);render();if(srv)res();
       },err=>{clearTimeout(t);showStoreWarn("לא ניתן לשמור נתונים כרגע ("+err.code+"). שינויים לא יישמרו.");S.store="none";res()});
     });
@@ -2219,6 +2219,8 @@ function isWeekend(d){const w=PayEngine.dow(d);return w===5||w===6}
 function hasUserData(r){return !!(r.start||r.end||r.invoice||r.paid||r.invDoc||num(r.misc)||(r.notes||"").trim()||r.car||(r.otOverride!==undefined&&r.otOverride!==null&&r.otOverride!==""))}
 async function syncFromCalendar({manual=false,year=false}={}){
   if(!S.mcp)return;
+  // לא כותבים מהיומן על עותק מקומי ישן: מחכים לנתוני השרת, ואז הרענון רץ לבד
+  if(S.store==="db"&&!S.srvLoaded){S.syncWait={manual,year};setCal({state:"loading"});if(manual)toast("מחכה לנתונים מהשרת…");return}
   // רענון קודם שנתקע (למשל שמירה שמחכה לשרת) לא חוסם רענון חדש לנצח
   if(S.syncing&&Date.now()-(S.syncAt||0)<45e3){if(manual)toast("הרענון כבר רץ…");return}
   const run=S.syncRun=(S.syncRun||0)+1;
@@ -2302,7 +2304,7 @@ async function syncFromCalendar({manual=false,year=false}={}){
     for(const id of removals){await W(delRow(id));seen.add("__removed__"+id)}
     const removedSet=new Set(removals);
     // rows of this month linked to events that no longer exist (only judge events that would fall inside the fetched window)
-    // נמחק מהיומן → נמחק גם מהאפליקציה, אלא אם כבר יש לו חשבונית או שסומן שולם (אז רק מסומן "נמחק מהיומן")
+    // נמחק מהיומן → נמחק גם מהאפליקציה (כולל ימים עם חשבונית / שולם; אפשר לבטל מההודעה)
     const gone=[],unsure=evs.partial||!evs.total||!evs.length;
     if(unsure&&manual)toast("רשימת היומן לא מלאה — לא הוסרו ימים");
     for(const r of S.rows.values()){
@@ -2315,7 +2317,7 @@ async function syncFromCalendar({manual=false,year=false}={}){
     }
     for(const w of writes){await W(putRow(w))}
     // הגנות: רשימה חלקית או ריקה (גם אחרי שינוי צבע/יומן בהגדרות) — לא מוחקים. הרבה מחיקות בבת אחת — רק באישור.
-    if(gone.length>3){const ok=await confirmDlg(`להסיר ${gone.length} ימים שלא נמצאו ביומן?`,esc([...new Set(gone.map(r=>r.production||"יום עבודה"))].slice(0,6).join(", "))+`<br><span class="sub">ימים עם שעות, חשבונית או סימון שולם לא מוסרים.</span>`,"הסר");if(!ok){for(const r of gone)await putRow({...r,missing:true,keepGone:true});gone.length=0}}
+    if(gone.length>3){const ok=await confirmDlg(`להסיר ${gone.length} ימים שלא נמצאו ביומן?`,esc([...new Set(gone.map(r=>r.production||"יום עבודה"))].slice(0,6).join(", ")),"הסר");if(!ok){for(const r of gone)await putRow({...r,missing:true,keepGone:true});gone.length=0}}
     if(gone.length){for(const r of gone)await W(delRow(r.id));changed+=gone.length;
       const names=[...new Set(gone.map(r=>r.production||"יום עבודה"))].slice(0,3).join(", ");
       toastUndo(`נמחקו ${gone.length===1?"יום אחד":gone.length+" ימים"} שהוסרו מהיומן (${names})`,async()=>{for(const r of gone)await putRow({...r,missing:true,keepGone:true});render();toast("שוחזר")})}
@@ -2943,7 +2945,7 @@ async function csSync(manual){
   }catch(e){const m=String(e&&(e.message||e.code)||e||"");S.settings.csSync={at:Date.now(),ok:false,err:m.slice(0,200)};putSettings().catch(saveFail);if(manual)toast("החיפוש במייל נכשל")}
   finally{S.csBusy=false;if($("csMsg"))paintCsMsg()}
 }
-function csAuto(){if(S.csAutoDone||!S.mcp||!S.store||S.settings.csAuto===false)return;if(!S.cal||S.cal.state==="loading")return;S.csAutoDone=true;
+function csAuto(){if(S.csAutoDone||!S.mcp||!S.store||S.settings.csAuto===false)return;if(S.store==="db"&&!S.srvLoaded)return;if(!S.cal||S.cal.state==="loading")return;S.csAutoDone=true;
   // סריקה בכל פתיחה, ואז כל 10 דקות כשהאפליקציה פתוחה, ובכל חזרה אליה (אם עברו 3 דקות)
   setTimeout(()=>csSync(false),2000);
   const last=()=>num((S.settings.csSync||{}).at);
@@ -3103,7 +3105,7 @@ function clockAuto(){
   S.settings.clkAutoDone=key;S.settings.clkAutoAt=now;setClock({start:st,rowId:r.id,auto:true});
   if(!r.start)withTimeout(putRow({...r,start:from}),6000).then(()=>render()).catch(saveFail);
   toast(`השעון רץ מ-${from}`)}
-setInterval(()=>{try{if(S.store&&!getClock())clockAuto()}catch(e){}try{wrapRemind()}catch(e){}},60000);
+setInterval(()=>{try{if(S.store&&!(S.store==="db"&&!S.srvLoaded)&&!getClock())clockAuto()}catch(e){}try{wrapRemind()}catch(e){}},60000);
 /* שעה אחרי הראפ המשוער מהקולשיט, אם עוד אין שעת סיום אמיתית: תזכורת למלא סיום ולשלוח למתאמת */
 function wrapRemind(){
   if(!S.store||!S.settings||S.settings.wrapRem===false||S.wrapOpen)return;
@@ -4541,11 +4543,16 @@ async function voidInvoice(key){
   const rows=[...S.rows.values()].filter(r=>r.invDoc&&docKey(r.invDoc)===key);if(!rows.length)return;const d=rows[0].invDoc;
   const ok=await confirmDlg(`לבטל ולסגור את חשבונית ${d.number?"#"+d.number:""}?`,`המסמך ייסגר גם בחשבונית ירוקה, ו-${rows.length} ימים יחזרו לרשימת החשבוניות להגשה כדי להפיק חשבונית חדשה ומתוקנת.`,"בטל וסגור");
   if(!ok)return;const today=ymd(new Date());
+  // בלי מזהה מסמך אי אפשר לסגור מכאן — רק אחרי שנסגר ידנית בחשבונית ירוקה
+  if(!d.id&&!(await confirmDlg("אי אפשר לסגור מכאן","החשבונית לא מקושרת למסמך בחשבונית ירוקה. סגור אותה שם ידנית, ורק אז בטל כאן.","סגרתי — בטל")))return;
   // סגירה בחשבונית ירוקה; אם נכשלת — לא משנים כלום באפליקציה
   if(d.id){try{toast("סוגר בחשבונית ירוקה…");await giCall("close_document",{id:String(d.id)})}
     catch(e){const m=String(e&&e.message||e);if(!/already\s+closed|is\s+closed|כבר\s+סגור/i.test(m)){await confirmDlg("הסגירה בחשבונית ירוקה נכשלה",esc(giErr(e,false))+"<br><span class=\"sub\">שום דבר לא שונה. אפשר לסגור את המסמך ידנית בחשבונית ירוקה ולנסות שוב.</span>","הבנתי");return}}}
-  for(const r of rows)await putRow({...r,invoice:false,invDoc:null,invVoid:[...(r.invVoid||[]),{...d,voidedAt:today}]});
-  render();renderInv();toast(`חשבונית ${d.number?"#"+d.number:""} בוטלה — אפשר להפיק חדשה`)}
+  const failed=[];
+  for(const r0 of rows){const r=S.rows.get(r0.id)||r0;try{await putRow({...r,invoice:false,invDoc:null,invVoid:[...(r.invVoid||[]),{...d,voidedAt:today}]})}catch(e){failed.push(r.id)}}
+  render();renderInv();
+  if(failed.length||S.store==="none"){await confirmDlg("החשבונית נסגרה, אבל השמירה באפליקציה נכשלה",`${failed.length||rows.length} ימים לא עודכנו. בדוק חיבור, רענן ובטל שוב.`,"הבנתי");return}
+  toast(`חשבונית ${d.number?"#"+d.number:""} בוטלה — אפשר להפיק חדשה`)}
 function prepInvoice(g){
   const withInv=g.rows.find(r=>r.inv&&(r.inv.clientName||r.inv.taxId));
   const cl=(S.settings.clients||{})[g.company]||{};
@@ -4592,6 +4599,8 @@ async function createInvoice(){
   const failed=[];
   for(const id of rowIds){const r=S.rows.get(id);if(!r)continue;const n={...r,invoice:true,invDoc:doc,inv:{...(r.inv||{}),clientName:D.clientName,taxId:D.taxId,email:D.email,docDate:D.docDate,terms:D.terms,dueDate:D.dueDate}};
     try{await putRow(n)}catch(e){try{await putRow(n)}catch(e2){failed.push(id)}}}
+  // אחרי שגיאת חיבור למסד (S.store==="none") putRow לא שומר כלום — זה כשל, ושומרים את הגיבוי לשחזור
+  if(S.store==="none")for(const id of rowIds)if(S.rows.has(id)&&!failed.includes(id))failed.push(id);
   const cl=S.settings.clients||{};S.settings.clients={...cl,[D.company]:{clientName:D.clientName,taxId:D.taxId,email:D.email}};putSettings().catch(saveFail);
   if(!failed.length){try{localStorage.removeItem("worklog-lastdoc")}catch(_){}}
   invState.view="done";render();renderInv();

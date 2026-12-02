@@ -62,6 +62,7 @@
     });
   }
 
+  var NO_RETRY = { create_deal_invoice: 1, close_document: 1 };
   async function gate(path, body, withAuth) {
     if (!GATE) throw { code: "server_not_connected", message: "חסרה כתובת ה-Worker בהגדרות (config.js)" };
     var h = { "Content-Type": "application/json" };
@@ -71,10 +72,12 @@
       h.Authorization = "Bearer " + (await u.getIdToken());
     }
     var r;
-    // תקלת רשת רגעית (מעבר בין Wi-Fi לסלולר, טלפון שהתעורר): עוד שני ניסיונות לפני שמוותרים
-    for (var k = 0; k < 3 && !r; k++) {
+    // תקלת רשת רגעית (מעבר בין Wi-Fi לסלולר, טלפון שהתעורר): עוד שני ניסיונות לפני שמוותרים.
+    // לא בפעולות שיוצרות/סוגרות מסמך: ייתכן שהבקשה הגיעה לשרת והתשובה אבדה — ניסיון חוזר = חשבונית כפולה
+    var tries = body && NO_RETRY[body.tool] ? 1 : 3;
+    for (var k = 0; k < tries && !r; k++) {
       try { r = await fetch(GATE + path, { method: "POST", headers: h, body: JSON.stringify(body || {}) }); }
-      catch (e) { if (k === 2) throw { code: "server_unavailable", message: navigator.onLine === false ? "אין חיבור לאינטרנט" : "אין חיבור לשרת. נסה שוב בעוד רגע" }; await new Promise(function (ok) { setTimeout(ok, 1200 * (k + 1)); }); }
+      catch (e) { if (k === tries - 1) throw { code: "server_unavailable", message: navigator.onLine === false ? "אין חיבור לאינטרנט" : "אין חיבור לשרת. נסה שוב בעוד רגע" }; await new Promise(function (ok) { setTimeout(ok, 1200 * (k + 1)); }); }
     }
     var j = null; try { j = await r.json(); } catch (e) {}
     if (!r.ok) throw { code: (j && j.code) || (r.status === 401 ? "needs_reauth" : r.status === 429 ? "rate_limited" : "upstream_error"), message: (j && j.message) || ("שגיאת שרת " + r.status) };
