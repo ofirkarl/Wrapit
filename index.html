@@ -533,8 +533,10 @@ input::placeholder,textarea::placeholder{text-align:right}
 .rcard.paid:not(.rzg)>:not(.paidbtn):not(.r2b),.rcard.rzg.paid>:not(.paidbtn):not(.rzmid),.rcard.rzg.paid .rzmid>:not(.rzgt),.rcard.rzg.paid .rzgt>*,.rcard.r2.paid .r2b>:not(.r2end),[data-skin="riso"] .rcard.rz.rzg.paid::before,[data-skin="riso"] .rcard.rz.rzg.paid::after{filter:grayscale(1)}
 .rcard.pfx:not(.done):not(.rzg)>:not(.paidbtn):not(.r2b),.rcard.rzg.pfx:not(.done)>:not(.paidbtn):not(.rzmid),.rcard.rzg.pfx:not(.done) .rzmid>:not(.rzgt),.rcard.rzg.pfx:not(.done) .rzgt>*,.rcard.r2.pfx:not(.done) .r2b>:not(.r2end),[data-skin="riso"] .rcard.rz.rzg.pfx:not(.done)::before,[data-skin="riso"] .rcard.rz.rzg.pfx:not(.done)::after{animation:monoIn 1.4s ease both;animation-delay:var(--pfd,0ms)}
 .rcard.pfx:not(.paid):not(.done):not(.rzg)>:not(.paidbtn):not(.r2b),.rcard.rzg.pfx:not(.paid):not(.done)>:not(.paidbtn):not(.rzmid),.rcard.rzg.pfx:not(.paid):not(.done) .rzmid>:not(.rzgt),.rcard.rzg.pfx:not(.paid):not(.done) .rzgt>*,.rcard.r2.pfx:not(.paid):not(.done) .r2b>:not(.r2end),[data-skin="riso"] .rcard.rz.rzg.pfx:not(.paid):not(.done)::before,[data-skin="riso"] .rcard.rz.rzg.pfx:not(.paid):not(.done)::after{animation-name:monoOut}
+.rcard.paid{scale:.97}.rcard.pfx{animation:offIn 1.4s cubic-bezier(.4,0,.2,1) both;animation-delay:var(--pfd,0ms)}.rcard.pfx:not(.paid){animation-name:offOut}
+@keyframes offIn{from{scale:1}to{scale:.97}}@keyframes offOut{from{scale:.97}to{scale:1}}
 @keyframes monoIn{from{filter:grayscale(0)}to{filter:grayscale(1)}}@keyframes monoOut{from{filter:grayscale(1)}to{filter:grayscale(0)}}
-@media (prefers-reduced-motion:reduce){.rcard.pfx>*,.rcard.pfx .r2b>*,.rcard.rz.rzg.pfx::before,.rcard.rz.rzg.pfx::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.rcard.pfx,.rcard.pfx>*,.rcard.pfx .r2b>*,.rcard.rz.rzg.pfx::before,.rcard.rz.rzg.pfx::after{animation:none!important}}
 .rcard.r2.paid .amt{color:var(--ok)}
 .rcard.r2.paid .r2date,.rcard.r2.paid .r2c,.rcard.r2.paid .r2h{opacity:.6}
 .r2c{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:22px}
