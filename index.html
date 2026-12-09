@@ -1120,6 +1120,8 @@ body{overflow-x:clip}
 .cfday .chip{flex:none;font-size:12px}
 .cftot{display:flex;justify-content:space-between;align-items:baseline;padding:12px 2px 6px;font-weight:700}
 .cftot b{font-size:21px;font-variant-numeric:tabular-nums}
+.cfinc{display:flex;justify-content:space-between;align-items:center;padding:0 2px 8px;font-size:14px;opacity:.75;font-variant-numeric:tabular-nums}
+.cfinc span:first-child{display:inline-flex;align-items:center;gap:6px}
 #ovCalc label.f{margin-top:8px}
 .cfbtns{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px}
 .cfmsg{font-size:14px;margin-top:8px;text-align:center;min-height:0}
@@ -4769,8 +4771,11 @@ function cfRender(){const st=S.cf;if(!st)return;const all=cfProdRows(st.key);con
     const fu=cfFut(r);return `<label class="cfday${fu?" fut":""}"><input type="checkbox" data-cfid="${esc(r.id)}" ${!fu&&st.sel.has(r.id)?"checked":""}${fu?" disabled":""}><span class="cfd">${fmtDate(r.date)}</span><span class="cfh">${hrs}</span>${fu?`<span class="chip">עוד לא התקיים</span>`:stc}<span class="cfa">${money(cfAmt(r))}</span></label>`};
   const canX=fam!=="custom";
   const trSum=canX?inM.filter(r=>st.sel.has(r.id)).reduce((s,r)=>s+cfTrCalc(r,fam),0):0;
+  // נסיעות שהחישוב כבר כולל (טבעות, שעות נסיעה, סכום מוסכם) — כדי לראות שהן נלקחו בחשבון
+  const trIn=canX?inM.filter(r=>st.sel.has(r.id)).reduce((s,r)=>{const c=calcFor(r)||{};return s+num(c.rings)+num(c.travel)},0)-(st.tr?0:trSum):0;
   $("cfBody").innerHTML=`<div class="cfdays">${inM.map(line).join("")||'<div class="sub">אין ימים בחודש הזה</div>'}</div>
     <div class="cftot"><span>${n===1?"יום אחד":n+" ימים"}</span><b>${money(sum)}</b></div>
+    ${trIn>0.5?`<div class="cfinc"><span>${ico("car",16)} כולל נסיעות</span><span>${money(trIn)}</span></div>`:""}
     ${trSum?`<label class="cfday cftr"><input type="checkbox" id="cfTr" ${st.tr?"checked":""}><span class="cfd">הכנס נסיעה מחושבת</span><span class="cfh"></span><span class="cfa">${money(trSum)}</span></label>`:""}
     ${fld("אימייל של המתאמת",inp("cfTo",ct.email||"","email",'dir="ltr" inputmode="email" autocomplete="off" placeholder="name@example.com"'))}
     <div id="cfMsg"></div>
