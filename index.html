@@ -1960,6 +1960,9 @@ const CF_FAM={
   drama2:{r0:10,n:42,anchor:"C10",prev:true,noEve:true,vcols:["E","L","M","N","R","T","U","V","W","X","Y","AE","AJ","AL","AM","AR","AS","BC","BD","BE"],title:/^ריכוז ימים ושעות לחודש/,exc:"Q",bf:"AA",lunch:"AB",third:"AC",short:"AD",trAmt:"AH",misc:"AT",note:"AU",inputs:["F","H","Q","AA","AB","AC","AD","AF","AG","AH","AT"]},
   doco:{r0:10,n:42,anchor:"C10",vcols:["E","K","M","N","O","P","Q","R","S","U","V","X","Z","AC","AG","AH","AI","AJ","AK","AT","AU","AV"],title:/^ריכוז ימים ושעות לחודש/,lunch:"AA",short:"AB",t100:"AD",t150:"AE",t200:"AF",misc:"AL",note:"AM",inputs:["F","H","AA","AB","AD","AE","AF","AL"]},
   promo:{r0:12,n:7,anchor:"C12",lunch:"V",short:"X",ptype:"AA",night:"AD",misc:"AK",note:"AL",inputs:["F","H","V","X","AD","AK","AL"],week:true}};
+// נסיעה שהאפליקציה חישבה ליום, ושהאקסל לא יחשב בעצמו (אין לו עמודות טבעות/שעות נסיעה). סכום מוסכם ויום הכנה כבר נכנסים בכל מקרה
+function cfTrCalc(r,fam,c){const F=CF_FAM[fam];if(!F||F.ringGo||F.t100||fam==="promo"||r.dayType==="prep")return 0;
+  if(r.travelAmt!==undefined&&r.travelAmt!==null&&r.travelAmt!=="")return 0;c=c||calcFor(r)||{};return num(c.rings)+num(c.travel)}
 const cfMin=m=>{m=Math.round(num(m));return m>0?pad(Math.floor(m/60))+":"+pad(m%60):""};
 const cfSunday=ds=>{const d=PayEngine.dow(ds);return addDays(ds,-d)};
 function cfLabelCell(sh,re,r0,r1){const a=sh.find(re,r0,r1);if(!a)return null;const [c,n]=xlA(a);let best=null;
@@ -2071,7 +2074,9 @@ async function cfFill(buf,job){
       if(manualTr){if(F.trAmt)A.num(F.trAmt+R,num(r.travelAmt));else{misc+=num(r.travelAmt);notes.push("נסיעות")}}
       else{if(F.ringGo&&r.ringGo)A.str(F.ringGo+R,r.ringGo);if(F.ringBack&&r.ringBack)A.str(F.ringBack+R,r.ringBack);
         {const tv=c&&c.tr?{a:c.tr.t100,b:c.tr.t150,g:c.tr.t200}:{a:r.travel100,b:r.travel150,g:r.travel200};
-        if(F.t100&&num(tv.a))A.str(F.t100+R,cfMin(tv.a));if(F.t150&&num(tv.b))A.str(F.t150+R,cfMin(tv.b));if(F.t200&&num(tv.g))A.str(F.t200+R,cfMin(tv.g))}}
+        if(F.t100&&num(tv.a))A.str(F.t100+R,cfMin(tv.a));if(F.t150&&num(tv.b))A.str(F.t150+R,cfMin(tv.b));if(F.t200&&num(tv.g))A.str(F.t200+R,cfMin(tv.g))}
+        // נסיעה מחושבת (טבעות/שעות נסיעה) — רק כשסומן בחלון, ורק במחשבון שלא מחשב אותה בעצמו
+        if(job.trCalc){const v=cfTrCalc(r,job.fam,c);if(v){if(F.trAmt)A.num(F.trAmt+R,Math.round(v*100)/100);else{misc+=v;notes.push("נסיעות")}}}}
       if(F.ptype&&parseInt(r.promoType)>1)A.num(F.ptype+R,parseInt(r.promoType));
       if(F.night&&r.promoNight)A.str(F.night+R,"כן");
       if(r.otOverride!==undefined&&r.otOverride!==null&&r.otOverride!=="")warn.push({code:"ot_manual",date:r.date});
@@ -4760,8 +4765,10 @@ function cfRender(){const st=S.cf;if(!st)return;const all=cfProdRows(st.key);con
     const s=cfState(r);const stc=s==="sent"?`<span class="chip on inv">נשלח ${r.calcSent.at.slice(8,10)}/${r.calcSent.at.slice(5,7)}</span>`:s==="changed"?`<span class="chip warn">שונה אחרי שליחה</span>`:"";
     const fu=cfFut(r);return `<label class="cfday${fu?" fut":""}"><input type="checkbox" data-cfid="${esc(r.id)}" ${!fu&&st.sel.has(r.id)?"checked":""}${fu?" disabled":""}><span class="cfd">${fmtDate(r.date)}</span><span class="cfh">${hrs}</span>${fu?`<span class="chip">עוד לא התקיים</span>`:stc}<span class="cfa">${money(cfAmt(r))}</span></label>`};
   const canX=fam!=="custom";
+  const trSum=canX?inM.filter(r=>st.sel.has(r.id)).reduce((s,r)=>s+cfTrCalc(r,fam),0):0;
   $("cfBody").innerHTML=`<div class="cfdays">${inM.map(line).join("")||'<div class="sub">אין ימים בחודש הזה</div>'}</div>
     <div class="cftot"><span>${n===1?"יום אחד":n+" ימים"}</span><b>${money(sum)}</b></div>
+    ${trSum?`<label class="cfday cftr"><input type="checkbox" id="cfTr" ${st.tr?"checked":""}><span class="cfd">הכנס נסיעה מחושבת</span><span class="cfh"></span><span class="cfa">${money(trSum)}</span></label>`:""}
     ${fld("אימייל של המתאמת",inp("cfTo",ct.email||"","email",'dir="ltr" inputmode="email" autocomplete="off" placeholder="name@example.com"'))}
     <div id="cfMsg"></div>
     ${st.fb?`<div class="cfbtns"><a class="btn primary" id="cfGm" href="${esc(st.fb.url)}" target="_blank" rel="noopener">${ico("mail",16)} פתח את המייל</a><button type="button" class="btn icon" id="cfDl" aria-label="הורד את הקובץ" title="הורד את הקובץ">${ico("download",18)}</button></div>`
@@ -4774,6 +4781,7 @@ function cfRender(){const st=S.cf;if(!st)return;const all=cfProdRows(st.key);con
   $("cfBody").querySelectorAll("[data-cfmv]").forEach(b=>b.onclick=e=>{e.preventDefault();const r=S.rows.get(b.dataset.cfmv);if(!r)return;const n={...r};if(b.dataset.to)n.cfMonth=b.dataset.to;else delete n.cfMonth;
     putRow(n).catch(saveFail);st.sel.delete(r.id);if(b.dataset.to&&!months.includes(b.dataset.to)){} render();cfRender();toast(b.dataset.to?`${fmtDate(r.date)} יישלח עם המחשבון של ${cfMonthName(b.dataset.to)}`:`${fmtDate(r.date)} חזר למחשבון של ${cfMonthName(r.date.slice(0,7))}`)});
   $("cfBody").querySelectorAll("[data-cfid]").forEach(b=>b.onchange=()=>{b.checked?st.sel.add(b.dataset.cfid):st.sel.delete(b.dataset.cfid);const to=$("cfTo").value;cfRender();$("cfTo").value=to});
+  if($("cfTr"))$("cfTr").onchange=e=>{st.tr=e.target.checked;st.fb=null};
   if($("cfSend"))$("cfSend").onclick=()=>cfSend();
   if($("cfDl"))$("cfDl").onclick=()=>cfDownload();
   if($("cfUp"))$("cfUp").onclick=()=>pcUpload(f0.production,()=>cfRender());
@@ -4798,7 +4806,7 @@ async function cfBuild(){const st=S.cf;const all=cfProdRows(st.key);const inM=al
   const f0=sel.find(r=>r.dayType!=="prep")||sel[0];
   const rows=fam==="promo"?sel:[...sel,...all.filter(r=>cfYm(r)!==st.ym&&!r.cfMonth&&!cfFut(r))];
   const nm=(S.settings.calcName||CF_NAME0).trim(),role=(S.settings.calcRole||CF_ROLE0).trim();
-  const res=await cfFill(src.bytes,{fam,ym:st.ym,rows,calc:S.calc,prod:f0.production||st.key,company:f0.company||"",name:nm,role});
+  const res=await cfFill(src.bytes,{fam,ym:st.ym,rows,calc:S.calc,prod:f0.production||st.key,company:f0.company||"",name:nm,role,trCalc:!!st.tr});
   const fname=("מחשבון "+(f0.production||st.key)+" "+cfMonthName(st.ym)+" - "+nm).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()+".xlsx";
   return {...res,fam,sel,f0,fname,nm,src}}
 function cfErrText(e){const m=e&&(e.message||e.code)||"";if(e&&e.code==="no_month")return "אין בקובץ המחשבון לשונית ל"+e.month+".";
