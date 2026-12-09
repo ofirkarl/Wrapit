@@ -79,7 +79,7 @@
       }
       r = null; j = null;
       try { r = await fetch(GATE + path, { method: "POST", headers: h, body: JSON.stringify(body || {}) }); }
-      catch (e) { if (k === tries - 1) throw { code: "server_unavailable", message: navigator.onLine === false ? "אין חיבור לאינטרנט" : "אין חיבור לשרת. נסה שוב בעוד רגע" }; await wait(k); continue; }
+      catch (e) { if (k === tries - 1) throw { code: "server_unavailable", message: navigator.onLine === false ? "אין חיבור לאינטרנט" : "הטלפון לא הגיע ל-Worker: " + ((e && e.message) || "שגיאת רשת") }; await wait(k); continue; }
       try { j = await r.json(); } catch (e) {}
       if (r.ok) return j || {};
       // אסימון ההתחברות נדחה (פג תוקף בדיוק עכשיו / מפתחות התחלפו): פעם אחת עם אסימון חדש

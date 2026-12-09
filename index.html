@@ -4334,7 +4334,8 @@ function giErr(e,isWrite){
       return "חשבונית ירוקה החזירה שגיאה: "+m}
     case "not_granted":case "capability_disabled":case "capability_removed":return "החיבור לא זמין בתצוגה הזו. פתח את הדף מתוך claude.ai.";
     case "server_unavailable":case "upstream_error":case "rate_limited":
-      return isWrite?"החיבור נקטע באמצע. ייתכן שהחשבונית נוצרה — בדוק בחשבונית ירוקה לפני שתנסה שוב.":"השרת של חשבונית ירוקה לא ענה. נסה שוב בעוד רגע.";
+      {const why=e&&e.message&&!/^השרת של חשבונית ירוקה לא ענה$/.test(e.message)?" ("+e.message+")":"";// הסיבה המדויקת — כדי לדעת באיזה שלב זה נשבר
+      return (isWrite?"החיבור נקטע באמצע. ייתכן שהחשבונית נוצרה — בדוק בחשבונית ירוקה לפני שתנסה שוב.":"השרת של חשבונית ירוקה לא ענה. נסה שוב בעוד רגע.")+why}
     default:return (isWrite?"ייתכן שהחשבונית לא נוצרה או נוצרה חלקית — בדוק בחשבונית ירוקה. ":"")+(e&&e.message||"שגיאה לא צפויה");
   }
 }

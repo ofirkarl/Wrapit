@@ -157,7 +157,7 @@ async function mcpOnce(env, body) {
     body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method: "tools/call", params: { name: body.tool, arguments: body.input || {} } }),
   });
   const text = await r.text();
-  return { status: r.status, j: parseRpc(text) };
+  return { status: r.status, j: parseRpc(text), text };
 }
 async function mcpCall(env, h, body) {
   if (!MCP_TOOLS.has(body.tool)) return fail(h, 400, "tool_not_found", "כלי לא מוכר");
@@ -173,9 +173,9 @@ async function mcpCall(env, h, body) {
       (res && res.isError && /timeout|timed out|ECONN|fetch failed|network|token|401|429|5\d\d|unavailable|נסה שוב/i.test(txt));
     if (!flaky) break;
   }
-  if (out.err) return fail(h, 502, "server_unavailable", "השרת של חשבונית ירוקה לא ענה");
+  if (out.err) return fail(h, 502, "server_unavailable", "Worker → חשבונית ירוקה: " + String((out.err && out.err.message) || out.err).slice(0, 200));
   const j = out.j;
-  if (!j) return fail(h, 502, "upstream_error", "תשובה לא צפויה מהשרת (" + out.status + ")");
+  if (!j) return fail(h, 502, "upstream_error", "תשובה לא צפויה מחשבונית ירוקה (" + out.status + (out.text ? ": " + out.text.slice(0, 160) : "") + ")");
   if (j.error) return fail(h, 400, "tool_error", j.error.message || "שגיאה");
   const res = j.result || {};
   const txt = ((res.content || []).find((c) => c.type === "text") || {}).text || "";
@@ -201,7 +201,7 @@ export default {
       if (path === "/mcp") return await mcpCall(env, h, body);
       return fail(h, 404, "not_found", "not found");
     } catch (e) {
-      return fail(h, 500, "upstream_error", "שגיאה בשרת");
+      return fail(h, 500, "upstream_error", "שגיאה ב-Worker: " + String((e && e.message) || e).slice(0, 200));
     }
   },
 };
