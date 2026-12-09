@@ -1120,13 +1120,6 @@ body{overflow-x:clip}
 .cfday .chip{flex:none;font-size:12px}
 .cftot{display:flex;justify-content:space-between;align-items:baseline;padding:12px 2px 6px;font-weight:700}
 .cftot b{font-size:21px;font-variant-numeric:tabular-nums}
-.cfday.hasch{border-bottom:0;padding-bottom:4px}
-.cfch{display:flex;flex-wrap:wrap;gap:6px;padding:0 30px 10px 2px;border-bottom:1px solid color-mix(in srgb,var(--ink,#000) 12%,transparent)}
-.cfch label{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border-radius:999px;font-size:13px;background:color-mix(in srgb,var(--ink,#000) 7%,transparent);cursor:pointer}
-.cfch label b{font-variant-numeric:tabular-nums}
-.cfch input{width:16px;height:16px;margin:0;accent-color:var(--fl,var(--accent))}
-.cfch .lock{cursor:default;opacity:.7}
-.cfch .offc{opacity:.55}.cfch .offc b{text-decoration:line-through}
 #ovCalc label.f{margin-top:8px}
 .cfbtns{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px}
 .cfmsg{font-size:14px;margin-top:8px;text-align:center;min-height:0}
@@ -1970,23 +1963,10 @@ const CF_FAM={
 // נסיעה שהאפליקציה חישבה ליום, ושהאקסל לא יחשב בעצמו (אין לו עמודות טבעות/שעות נסיעה). סכום מוסכם ויום הכנה כבר נכנסים בכל מקרה
 function cfTrCalc(r,fam,c){const F=CF_FAM[fam];if(!F||F.ringGo||F.t100||fam==="promo"||r.dayType==="prep")return 0;
   if(r.travelAmt!==undefined&&r.travelAmt!==null&&r.travelAmt!=="")return 0;c=c||calcFor(r)||{};return num(c.rings)+num(c.travel)}
-// חיובים בסיכום שלפני הוצאת מחשבון: כל חיוב שנכנס למחשבון מופיע כתיבת סימון.
-// מה שנכתב לקובץ כקלט (נסיעות, ארוחות, לילה בפרסומות) — אפשר להוריד. מה שהאקסל גוזר מהשעות (יומית, נוספות, לילה, מעבר, שבת, מנוחה) — נעול.
+// שורות "נסיעה" בסיכום שלפני הוצאת מחשבון: שורה לכל תאריך שיש בו נסיעה. הורדת הסימון = הנסיעה של היום לא נכנסת לקובץ ולסכום
 const cfNoAmt=r=>r.travelAmt===undefined||r.travelAmt===null||r.travelAmt==="";
-const CF_TR0={ringGo:"",ringBack:"",trGo:0,trBack:0,travel100:0,travel150:0,travel200:0};
-const CF_OPT=[
-  {k:"trAmt",l:()=>"נסיעות (סכום מוסכם)",has:r=>!cfNoAmt(r),clr:{...CF_TR0,travelAmt:null}},
-  {k:"ringGo",l:r=>"הלוך · "+r.ringGo,has:r=>cfNoAmt(r)&&!!r.ringGo,clr:{ringGo:""}},
-  {k:"ringBack",l:r=>"חזור · "+r.ringBack,has:r=>cfNoAmt(r)&&!!r.ringBack,clr:{ringBack:""}},
-  {k:"trGo",l:r=>"נסיעה הלוך · "+cfMin(r.trGo),has:r=>cfNoAmt(r)&&num(r.trGo)>0,clr:{trGo:0}},
-  {k:"trBack",l:r=>"נסיעה חזור · "+cfMin(r.trBack),has:r=>cfNoAmt(r)&&num(r.trBack)>0,clr:{trBack:0}},
-  {k:"trH",l:()=>"שעות נסיעה",has:r=>cfNoAmt(r)&&!num(r.trGo)&&!num(r.trBack)&&!!(num(r.travel100)||num(r.travel150)||num(r.travel200)),clr:{travel100:0,travel150:0,travel200:0}},
-  {k:"bf",l:()=>"דילוג ארוחת בוקר",has:r=>!!r.bfSkip,clr:{bfSkip:false}},
-  {k:"lunch",l:()=>"איחור צהריים",has:r=>num(r.lunchLate)>0,clr:{lunchLate:0}},
-  {k:"third",l:()=>"איחור ארוחה שלישית",has:r=>num(r.thirdLate)>0,clr:{thirdLate:0}},
-  {k:"short",l:()=>"ארוחה מקוצרת",has:r=>num(r.mealShort)>0,clr:{mealShort:0}},
-  {k:"pnight",l:()=>"תוספת לילה",has:r=>!!r.promoNight,clr:{promoNight:false}}];
-const CF_LOCK=[["base",r=>r.dayType==="prep"?prepLabel(r):"יומית"],["ot",()=>"שעות נוספות"],["night",()=>"לילה"],["turn",()=>"מעבר"],["shabbat",()=>"שבת"],["weekly",()=>"מנוחה שבועית"]];
+const CF_OPT=[{k:"tr",has:r=>!cfNoAmt(r)||!!(r.ringGo||r.ringBack||num(r.trGo)||num(r.trBack)||num(r.travel100)||num(r.travel150)||num(r.travel200)),
+  clr:{ringGo:"",ringBack:"",trGo:0,trBack:0,travel100:0,travel150:0,travel200:0,travelAmt:null}}];
 function cfEff(r,off){if(!off||!off.size)return r;let n=r;for(const o of CF_OPT)if(off.has(r.id+"|"+o.k)&&o.has(r))n={...n,...o.clr};return n}
 const cfCalcCache=new Map();
 function cfCalcWith(off){const key=[...(off||[])].sort().join(",");if(!key)return S.calc;
@@ -4795,18 +4775,17 @@ function cfRender(){const st=S.cf;if(!st)return;const all=cfProdRows(st.key);con
     <div class="cfmon${months.length<2?" one":""}"><button type="button" class="btn icon" id="cfPrev" aria-label="חודש קודם" ${mi>0?"":"disabled"}><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><b>${cfMonthName(st.ym)}</b><button type="button" class="btn icon" id="cfNext" aria-label="חודש הבא" ${mi<months.length-1?"":"disabled"}><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>`;
   const cur=cfCalcWith(st.off);const cAmt=r=>cfAmtC(r,cur.get(r.id));
   const sum=inM.filter(r=>st.sel.has(r.id)).reduce((s,r)=>s+cAmt(r),0),n=inM.filter(r=>st.sel.has(r.id)).length;
-  // תיבות החיובים של יום: נעולים (מהשעות) ואז מה שאפשר להוריד
-  const chips=r=>{if(!st.sel.has(r.id)||cfFut(r))return "";const c=cur.get(r.id)||{};const out=[];
-    for(const [k,l] of CF_LOCK){if(k==="night"&&r.promoNight)continue;const v=num(c[k]);if(v>0.5)out.push(`<label class="lock"><input type="checkbox" checked disabled>${esc(l(r))} <b>${money(v)}</b></label>`)}
-    for(const o of CF_OPT){if(!o.has(r))continue;const id=r.id+"|"+o.k,on=!st.off.has(id);
-      const alt=new Set(st.off);on?alt.add(id):alt.delete(id);const a2=cfAmtC(r,cfCalcWith(alt).get(r.id)),v=Math.abs(cAmt(r)-a2);
-      if(v<0.5)continue;out.push(`<label${on?"":' class="offc"'}><input type="checkbox" data-cfo="${esc(id)}" ${on?"checked":""}>${esc(o.l(r))} <b>${money(v)}</b></label>`)}
-    return out.length?`<div class="cfch">${out.join("")}</div>`:""};
+  // סכום הנסיעה של יום (ההפרש בין היום עם הנסיעה לבלעדיה). היום עצמו מוצג בלי הנסיעה
+  const trOf=r=>{if(cfFut(r)||!CF_OPT[0].has(r))return 0;const id=r.id+"|tr",on=!st.off.has(id);const alt=new Set(st.off);on?alt.add(id):alt.delete(id);
+    const v=Math.abs(cAmt(r)-cfAmtC(r,cfCalcWith(alt).get(r.id)));return v>=0.5?v:0};
+  const dayAmt=r=>cAmt(r)-(st.off.has(r.id+"|tr")?0:trOf(r));
+  const trLine=r=>{const v=trOf(r);if(!v||!st.sel.has(r.id))return "";const on=!st.off.has(r.id+"|tr");
+    return `<label class="cfday"><input type="checkbox" data-cftr="${esc(r.id)}" ${on?"checked":""}><span class="cfd">${fmtDate(r.date)}</span><span class="cfh">נסיעה</span><span class="cfa">${money(v)}</span></label>`};
   const line=r=>{const c=calcFor(r);const prep=r.dayType==="prep";const hrs=prep?prepLabel(r):r.start&&r.end?`<span dir="ltr">${r.start}–${r.end}</span>`:`<span class="cfwarn">חסרות שעות</span>`;
     const s=cfState(r);const stc=s==="sent"?`<span class="chip on inv">נשלח ${r.calcSent.at.slice(8,10)}/${r.calcSent.at.slice(5,7)}</span>`:s==="changed"?`<span class="chip warn">שונה אחרי שליחה</span>`:"";
-    const fu=cfFut(r),ch=chips(r);return `<label class="cfday${fu?" fut":""}${ch?" hasch":""}"><input type="checkbox" data-cfid="${esc(r.id)}" ${!fu&&st.sel.has(r.id)?"checked":""}${fu?" disabled":""}><span class="cfd">${fmtDate(r.date)}</span><span class="cfh">${hrs}</span>${fu?`<span class="chip">עוד לא התקיים</span>`:stc}<span class="cfa">${money(cAmt(r))}</span></label>${ch}`};
+    const fu=cfFut(r);return `<label class="cfday${fu?" fut":""}"><input type="checkbox" data-cfid="${esc(r.id)}" ${!fu&&st.sel.has(r.id)?"checked":""}${fu?" disabled":""}><span class="cfd">${fmtDate(r.date)}</span><span class="cfh">${hrs}</span>${fu?`<span class="chip">עוד לא התקיים</span>`:stc}<span class="cfa">${money(dayAmt(r))}</span></label>`};
   const canX=fam!=="custom";
-  $("cfBody").innerHTML=`<div class="cfdays">${inM.map(line).join("")||'<div class="sub">אין ימים בחודש הזה</div>'}</div>
+  $("cfBody").innerHTML=`<div class="cfdays">${inM.map(line).join("")+inM.map(trLine).join("")||'<div class="sub">אין ימים בחודש הזה</div>'}</div>
     <div class="cftot"><span>${n===1?"יום אחד":n+" ימים"}</span><b>${money(sum)}</b></div>
     ${fld("אימייל של המתאמת",inp("cfTo",ct.email||"","email",'dir="ltr" inputmode="email" autocomplete="off" placeholder="name@example.com"'))}
     <div id="cfMsg"></div>
@@ -4820,7 +4799,7 @@ function cfRender(){const st=S.cf;if(!st)return;const all=cfProdRows(st.key);con
   $("cfBody").querySelectorAll("[data-cfmv]").forEach(b=>b.onclick=e=>{e.preventDefault();const r=S.rows.get(b.dataset.cfmv);if(!r)return;const n={...r};if(b.dataset.to)n.cfMonth=b.dataset.to;else delete n.cfMonth;
     putRow(n).catch(saveFail);st.sel.delete(r.id);if(b.dataset.to&&!months.includes(b.dataset.to)){} render();cfRender();toast(b.dataset.to?`${fmtDate(r.date)} יישלח עם המחשבון של ${cfMonthName(b.dataset.to)}`:`${fmtDate(r.date)} חזר למחשבון של ${cfMonthName(r.date.slice(0,7))}`)});
   $("cfBody").querySelectorAll("[data-cfid]").forEach(b=>b.onchange=()=>{b.checked?st.sel.add(b.dataset.cfid):st.sel.delete(b.dataset.cfid);const to=$("cfTo").value;cfRender();$("cfTo").value=to});
-  $("cfBody").querySelectorAll("[data-cfo]").forEach(b=>b.onchange=()=>{b.checked?st.off.delete(b.dataset.cfo):st.off.add(b.dataset.cfo);st.fb=null;const to=$("cfTo").value;cfRender();$("cfTo").value=to});
+  $("cfBody").querySelectorAll("[data-cftr]").forEach(b=>b.onchange=()=>{const id=b.dataset.cftr+"|tr";b.checked?st.off.delete(id):st.off.add(id);st.fb=null;const to=$("cfTo").value;cfRender();$("cfTo").value=to});
   if($("cfSend"))$("cfSend").onclick=()=>cfSend();
   if($("cfDl"))$("cfDl").onclick=()=>cfDownload();
   if($("cfUp"))$("cfUp").onclick=()=>pcUpload(f0.production,()=>cfRender());
