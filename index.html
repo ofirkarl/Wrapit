@@ -4364,7 +4364,8 @@ async function giLookup(name,box,onPick){
     if(list.length===1||exact.length===1){box.innerHTML="";onPick(list.length===1?list[0]:exact[0]);return}
     box.innerHTML='<div class="sub" style="padding:4px 2px 6px">נמצאו כמה לקוחות — בחר:</div><div class="gilist">'+list.map((c,i)=>`<button type="button" data-ci="${i}"><b>${esc(c.name)}</b><span class="sub">${c.taxId?"ח.פ "+esc(c.taxId):"בלי ח.פ"}${c.emails&&c.emails[0]?" · "+esc(c.emails[0]):""}</span></button>`).join("")+'</div>';
     box.querySelectorAll("[data-ci]").forEach(b=>b.onclick=()=>{onPick(list[+b.dataset.ci]);box.innerHTML=""});
-  }catch(e){box.innerHTML=`<div class="errbox">${esc(giErr(e,false))}</div>`}
+  }catch(e){box.innerHTML=`<div class="errbox">${esc(giErr(e,false))} <button type="button" class="linkbtn" data-giretry>נסה שוב</button></div>`;
+    box.querySelector("[data-giretry]").onclick=()=>giLookup(name,box,onPick)}
 }
 /* render a base64 PDF with pdf.js (loaded on demand) */
 let pdfjsReady=null;
@@ -4500,12 +4501,14 @@ function rebuildLines(D){
   D.lines=buildLines(rows).map(l=>{const o=old.get(l.key);return {...l,on:o?o.on:true,description:o&&o.edited?o.description:l.description,edited:!!(o&&o.edited)}});
 }
 async function openInvoices(){
-  invState={view:"list"};renderInv();openOv("ovInv");
-  const st=$("giStatus");
+  invState={view:"list"};renderInv();openOv("ovInv");giCheck()}
+async function giCheck(){
+  const st=$("giStatus");st.className="note";
   if(!S.mcp){st.textContent="החיבור לחשבונית ירוקה זמין רק כשהדף פתוח מתוך claude.ai.";return}
   st.innerHTML='<span style="display:inline-flex;gap:8px;align-items:center"><span class="spin"></span>בודק חיבור לחשבונית ירוקה…</span>';
   try{const p=await giCall("check_connection",{});st.innerHTML=`מחובר לחשבונית ירוקה${p&&p.business?` — <b>${esc(p.business)}</b>`:""}${p&&p.sandbox?" (סביבת ניסוי)":""}`;invState.ok=true}
-  catch(e){st.textContent=giErr(e,false);st.className="note errbox"}
+  catch(e){st.innerHTML=`${esc(giErr(e,false))} <button type="button" class="linkbtn" id="giRetry">נסה שוב</button>`;st.className="note errbox";
+    $("giRetry").onclick=async()=>{await giCheck();if(invState&&invState.ok&&invState.view!=="list")renderInv()}}
 }
 function renderInv(){
   const b=$("invBody");const [y,m]=S.month.split("-").map(Number);

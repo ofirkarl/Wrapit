@@ -65,23 +65,30 @@
   var NO_RETRY = { create_deal_invoice: 1, close_document: 1 };
   async function gate(path, body, withAuth) {
     if (!GATE) throw { code: "server_not_connected", message: "חסרה כתובת ה-Worker בהגדרות (config.js)" };
-    var h = { "Content-Type": "application/json" };
-    if (withAuth) {
-      var f = await fb(); var u = f.auth.currentUser;
-      if (!u) throw { code: "needs_reauth", message: "צריך להתחבר" };
-      h.Authorization = "Bearer " + (await u.getIdToken());
-    }
-    var r;
-    // תקלת רשת רגעית (מעבר בין Wi-Fi לסלולר, טלפון שהתעורר): עוד שני ניסיונות לפני שמוותרים.
-    // לא בפעולות שיוצרות/סוגרות מסמך: ייתכן שהבקשה הגיעה לשרת והתשובה אבדה — ניסיון חוזר = חשבונית כפולה
-    var tries = body && NO_RETRY[body.tool] ? 1 : 3;
-    for (var k = 0; k < tries && !r; k++) {
+    // תקלה רגעית (רשת, השרת לא ענה, 5xx, עומס): עוד שני ניסיונות לפני שמוותרים.
+    // לא בפעולות שיוצרות/סוגרות מסמך, ולא בהחלפת קוד ההתחברות (חד־פעמי): ייתכן שהבקשה הגיעה לשרת והתשובה אבדה — ניסיון חוזר = חשבונית כפולה
+    var once = (body && NO_RETRY[body.tool]) || path === "/auth/code";
+    var tries = once ? 1 : 3, fresh = false, r = null, j = null;
+    var wait = function (k) { return new Promise(function (ok) { setTimeout(ok, 1200 * (k + 1)); }); };
+    for (var k = 0; k < tries; k++) {
+      var h = { "Content-Type": "application/json" };
+      if (withAuth) {
+        var f = await fb(); var u = f.auth.currentUser;
+        if (!u) throw { code: "needs_reauth", message: "צריך להתחבר" };
+        h.Authorization = "Bearer " + (await u.getIdToken(fresh));
+      }
+      r = null; j = null;
       try { r = await fetch(GATE + path, { method: "POST", headers: h, body: JSON.stringify(body || {}) }); }
-      catch (e) { if (k === tries - 1) throw { code: "server_unavailable", message: navigator.onLine === false ? "אין חיבור לאינטרנט" : "אין חיבור לשרת. נסה שוב בעוד רגע" }; await new Promise(function (ok) { setTimeout(ok, 1200 * (k + 1)); }); }
+      catch (e) { if (k === tries - 1) throw { code: "server_unavailable", message: navigator.onLine === false ? "אין חיבור לאינטרנט" : "אין חיבור לשרת. נסה שוב בעוד רגע" }; await wait(k); continue; }
+      try { j = await r.json(); } catch (e) {}
+      if (r.ok) return j || {};
+      // אסימון ההתחברות נדחה (פג תוקף בדיוק עכשיו / מפתחות התחלפו): פעם אחת עם אסימון חדש
+      if (r.status === 401 && withAuth && !fresh && j && j.code === "needs_reauth") { fresh = true; if (k === tries - 1) tries++; continue; }
+      var transient = r.status === 429 || r.status >= 500;
+      if (!transient || k === tries - 1) break;
+      await wait(k);
     }
-    var j = null; try { j = await r.json(); } catch (e) {}
-    if (!r.ok) throw { code: (j && j.code) || (r.status === 401 ? "needs_reauth" : r.status === 429 ? "rate_limited" : "upstream_error"), message: (j && j.message) || ("שגיאת שרת " + r.status) };
-    return j || {};
+    throw { code: (j && j.code) || (r.status === 401 ? "needs_reauth" : r.status === 429 ? "rate_limited" : "upstream_error"), message: (j && j.message) || ("שגיאת שרת " + r.status) };
   }
 
   var tok = null, tokP = null;

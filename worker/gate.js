@@ -39,13 +39,19 @@ function b64urlDecode(s) {
   for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
   return u;
 }
-async function jwks(url) {
+// מפתחות החתימה של Google. כשהבקשה ל-Google נכשלת — ממשיכים עם המפתחות הקודמים במקום לנתק את המשתמש
+async function jwks(url, force) {
   const c = jwksCache[url];
-  if (c && c.exp > Date.now()) return c.keys;
-  const r = await fetch(url);
-  const j = await r.json();
-  const m = /max-age=(\d+)/.exec(r.headers.get("Cache-Control") || "");
-  jwksCache[url] = { keys: j.keys || [], exp: Date.now() + (m ? +m[1] : 3600) * 1000 };
+  if (!force && c && c.exp > Date.now()) return c.keys;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("jwks " + r.status);
+    const j = await r.json();
+    const m = /max-age=(\d+)/.exec(r.headers.get("Cache-Control") || "");
+    jwksCache[url] = { keys: j.keys || [], exp: Date.now() + (m ? +m[1] : 3600) * 1000 };
+  } catch (e) {
+    if (!c) throw e;
+  }
   return jwksCache[url].keys;
 }
 // אימות JWT בחתימת RS256 מול מפתחות Google
@@ -55,7 +61,9 @@ async function verifyJwt(token, url, check) {
   const head = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[0])));
   const body = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[1])));
   if (head.alg !== "RS256") throw new Error("bad alg");
-  const jwk = (await jwks(url)).find((k) => k.kid === head.kid);
+  // מפתח שלא מוכר = Google החליפה מפתחות: טוענים מחדש פעם אחת
+  let jwk = (await jwks(url)).find((k) => k.kid === head.kid);
+  if (!jwk) jwk = (await jwks(url, true)).find((k) => k.kid === head.kid);
   if (!jwk) throw new Error("unknown key");
   const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
   const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlDecode(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
@@ -127,29 +135,47 @@ async function authToken(env, h, user) {
 }
 
 const MCP_TOOLS = new Set(["check_connection", "find_client", "preview_deal_invoice", "create_deal_invoice", "search_documents", "get_document_links", "diffrent_revenues", "close_document"]);
+// כלים שרק קוראים — מותר לנסות שוב. יצירה/סגירה של מסמך: לעולם לא (חשבונית כפולה)
+const MCP_READ = new Set(["check_connection", "find_client", "preview_deal_invoice", "search_documents", "get_document_links", "diffrent_revenues"]);
+// תשובת SSE יכולה להכיל כמה אירועים (התראות לפני התוצאה) — לוקחים את זה שיש בו result/error
+function parseRpc(text) {
+  try { return JSON.parse(text); } catch (e) {}
+  let last = null;
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^data:\s*(.+)$/.exec(line);
+    if (!m) continue;
+    try { const o = JSON.parse(m[1]); if (o && (o.result !== undefined || o.error)) return o; last = o; } catch (e) {}
+  }
+  return last;
+}
+async function mcpOnce(env, body) {
+  // Worker לא יכול לקרוא ל-Worker אחר באותו חשבון דרך workers.dev — לכן Service Binding (GI) כשיש
+  const call = env.GI ? (u, o) => env.GI.fetch(u, o) : fetch;
+  const r = await call(env.MCP_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method: "tools/call", params: { name: body.tool, arguments: body.input || {} } }),
+  });
+  const text = await r.text();
+  return { status: r.status, j: parseRpc(text) };
+}
 async function mcpCall(env, h, body) {
   if (!MCP_TOOLS.has(body.tool)) return fail(h, 400, "tool_not_found", "כלי לא מוכר");
-  let r;
-  try {
-    // Worker לא יכול לקרוא ל-Worker אחר באותו חשבון דרך workers.dev — לכן Service Binding (GI) כשיש
-    const call = env.GI ? (u, o) => env.GI.fetch(u, o) : fetch;
-    r = await call(env.MCP_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method: "tools/call", params: { name: body.tool, arguments: body.input || {} } }),
-    });
-  } catch (e) {
-    return fail(h, 502, "server_unavailable", "השרת של חשבונית ירוקה לא ענה");
+  const tries = MCP_READ.has(body.tool) ? 3 : 1;
+  let out = null;
+  for (let k = 0; k < tries; k++) {
+    if (k) await new Promise((ok) => setTimeout(ok, 700 * k));
+    try { out = await mcpOnce(env, body); } catch (e) { out = { err: e }; continue; }
+    const res = out.j && out.j.result;
+    const txt = res ? ((res.content || []).find((c) => c.type === "text") || {}).text || "" : "";
+    // תקלה רגעית: אין תשובה תקינה, 5xx/429, או שגיאה מחשבונית ירוקה שנראית זמנית (טוקן שפג, timeout, עומס)
+    const flaky = !out.j || out.status >= 500 || out.status === 429 ||
+      (res && res.isError && /timeout|timed out|ECONN|fetch failed|network|token|401|429|5\d\d|unavailable|נסה שוב/i.test(txt));
+    if (!flaky) break;
   }
-  const text = await r.text();
-  let j;
-  try {
-    j = JSON.parse(text);
-  } catch (e) {
-    const m = /data:\s*(\{.*\})/.exec(text); // תשובה בפורמט SSE
-    try { j = m && JSON.parse(m[1]); } catch (e2) {}
-  }
-  if (!j) return fail(h, 502, "upstream_error", "תשובה לא צפויה מהשרת (" + r.status + ")");
+  if (out.err) return fail(h, 502, "server_unavailable", "השרת של חשבונית ירוקה לא ענה");
+  const j = out.j;
+  if (!j) return fail(h, 502, "upstream_error", "תשובה לא צפויה מהשרת (" + out.status + ")");
   if (j.error) return fail(h, 400, "tool_error", j.error.message || "שגיאה");
   const res = j.result || {};
   const txt = ((res.content || []).find((c) => c.type === "text") || {}).text || "";
