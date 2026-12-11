@@ -1970,6 +1970,8 @@ const CF_OPT=[{k:"tr",has:r=>!cfNoAmt(r)||!!(r.ringGo||r.ringBack||num(r.trGo)||
 function cfEff(r,off){if(!off||!off.size)return r;let n=r;for(const o of CF_OPT)if(off.has(r.id+"|"+o.k)&&o.has(r))n={...n,...o.clr};return n}
 const cfCalcCache=new Map();
 function cfCalcWith(off){const key=[...(off||[])].sort().join(",");if(!key)return S.calc;
+  // המטמון תקף רק לחישוב הנוכחי: כל שינוי בימים/בהגדרות יוצר S.calc חדש ומנקה אותו
+  if(cfCalcCache.src!==S.calc){cfCalcCache.clear();cfCalcCache.src=S.calc}
   if(cfCalcCache.has(key))return cfCalcCache.get(key);if(cfCalcCache.size>40)cfCalcCache.clear();
   const m=computeAll([...S.rows.values()].map(migrate).map(r=>cfEff(r,off)));cfCalcCache.set(key,m);return m}
 const cfAmtC=(r,c)=>c?c.total-num(c.car)-num(c.equip)-num(c.fuel):total(r);
