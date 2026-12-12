@@ -17,6 +17,7 @@
 2. [x] ה-Worker מחובר ל-`gate.ofiwan.com` (Custom domain).
 3. [x] נבדק: הכתובת החדשה עונה כמו הישנה (405 ל-GET, 401 ל-POST בלי התחברות, CORS ל-`https://ofirkarl.github.io`).
 4. [x] `gateUrl` ב-`config.js` עודכן ל-`https://gate.ofiwan.com`. `ALLOWED_ORIGINS` לא השתנה.
+4א. [x] 13/12: האפליקציה עצמה עברה ל-`https://wrapit.ofiwan.com` (CNAME ב-Cloudflare, origin נוסף ב-Google OAuth, ב-Firebase Authorized domains וב-`ALLOWED_ORIGINS`). בטלפון צריך להתקין מחדש למסך הבית ולהתחבר שוב.
 5. [ ] המשתמש בודק בסלולר, בלי Wi-Fi: חשבונית ירוקה, טעינת קולשיט ויומן.
 6. [ ] signit: המשתמש מדווח על אותה בעיה במשיכת נתונים. צריך לבדוק אם גם היא פונה לכתובת `workers.dev`, ואם כן, לחבר אותה ל-`signit.ofiwan.com`. המאגר של signit עוד לא נבדק.
 
