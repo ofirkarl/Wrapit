@@ -16,7 +16,7 @@ service = "green-invoice-ofir"
 [vars]
 GOOGLE_CLIENT_ID = "64711186711-mupvc3dcjbqb35k42ggembit3tppqq48.apps.googleusercontent.com"
 FIREBASE_PROJECT_ID = "wrapit-315b2"
-ALLOWED_ORIGINS = "https://ofirkarl.github.io"
+ALLOWED_ORIGINS = "https://wrapit.ofiwan.com,https://ofirkarl.github.io"
 
 # סודות (לא בקובץ הזה):
 #   wrangler secret put GOOGLE_CLIENT_SECRET
