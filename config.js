@@ -7,6 +7,6 @@ window.WRAPIT_CONFIG = {
     appId: "1:64711186711:web:d8ddf0e4aaf3c7fb60bf52",
   },
   googleClientId: "64711186711-mupvc3dcjbqb35k42ggembit3tppqq48.apps.googleusercontent.com",
-  // כתובת ה-Worker (worker/gate.js) אחרי פריסה
-  gateUrl: "https://wrapit-gate.ofirkarl.workers.dev",
+  // כתובת ה-Worker (worker/gate.js) — דומיין משלנו, כי פלאפון חוסמת את workers.dev
+  gateUrl: "https://gate.ofiwan.com",
 };

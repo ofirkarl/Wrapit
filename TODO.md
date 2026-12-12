@@ -1,6 +1,6 @@
 # wrapit — משימות פתוחות
 
-> עודכן: 11/12/2026. החוקים עצמם נמצאים ב-`RULES.md`. כאן רק מה שעוד לא נסגר.
+> עודכן: 12/12/2026. החוקים עצמם נמצאים ב-`RULES.md`. כאן רק מה שעוד לא נסגר.
 
 ## 1. פלאפון חוסמת את `workers.dev` (דחוף)
 
@@ -13,12 +13,12 @@
 **הפתרון שסוכם:** דומיין משלך ב-Cloudflare, עם תת־כתובת לכל אפליקציה.
 
 **שלבים:**
-1. [ ] המשתמש קונה דומיין `.com` ב-Cloudflare: Domain Registration ← Register Domains.
-2. [ ] המשתמש מחבר את הדומיין ל-Worker: Workers & Pages ← `wrapit-gate` ← Settings ← Domains & Routes ← Add ← Custom domain ← `gate.<הדומיין>`.
-3. [ ] בודקים שה-Worker עונה בכתובת החדשה. GET ל-`/mcp` צריך להחזיר `{"code":"method","message":"POST only"}`.
-4. [ ] מעדכנים את `gateUrl` ב-`config.js` לכתובת החדשה ומעלים ל-`main`. `ALLOWED_ORIGINS` ב-`worker/wrangler.toml` לא משתנה, כי ה-origin של האפליקציה נשאר `https://ofirkarl.github.io`.
+1. [x] נקנה הדומיין `ofiwan.com` ב-Cloudflare (12/12).
+2. [x] ה-Worker מחובר ל-`gate.ofiwan.com` (Custom domain).
+3. [x] נבדק: הכתובת החדשה עונה כמו הישנה (405 ל-GET, 401 ל-POST בלי התחברות, CORS ל-`https://ofirkarl.github.io`).
+4. [x] `gateUrl` ב-`config.js` עודכן ל-`https://gate.ofiwan.com`. `ALLOWED_ORIGINS` לא השתנה.
 5. [ ] המשתמש בודק בסלולר, בלי Wi-Fi: חשבונית ירוקה, טעינת קולשיט ויומן.
-6. [ ] signit: המשתמש מדווח על אותה בעיה במשיכת נתונים. צריך לבדוק אם גם היא פונה לכתובת `workers.dev`, ואם כן, לחבר אותה ל-`signit.<הדומיין>`. המאגר של signit עוד לא נבדק.
+6. [ ] signit: המשתמש מדווח על אותה בעיה במשיכת נתונים. צריך לבדוק אם גם היא פונה לכתובת `workers.dev`, ואם כן, לחבר אותה ל-`signit.ofiwan.com`. המאגר של signit עוד לא נבדק.
 
 ## 2. לבדוק קובץ מחשבון אחרי הורדת סימון מנסיעה
 
@@ -33,5 +33,5 @@
 
 ## לידיעה
 
-- נוצרה סביבת ענן אישית בשם "Wrapit" שמאפשרת גישה ל-`wrapit-gate.ofirkarl.workers.dev`. כך סשן ענן יכול לבדוק את ה-Worker ישירות. כשתעבור הכתובת לדומיין החדש, צריך להוסיף גם אותו לסביבה.
+- נוצרה סביבת ענן אישית בשם "Wrapit" שמאפשרת גישה ל-`wrapit-gate.ofirkarl.workers.dev`. כך סשן ענן יכול לבדוק את ה-Worker ישירות. צריך להוסיף לסביבה גם את `gate.ofiwan.com`.
 - הודעות השגיאה של חשבונית ירוקה מציינות בסוגריים איפה החיבור נשבר: בין הטלפון ל-Worker, בין ה-Worker לחשבונית ירוקה, או בתשובה לא תקינה.
