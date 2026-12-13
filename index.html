@@ -2284,7 +2284,7 @@ async function syncFromCalendar({manual=false,year=false}={}){
       const own=parseRate(e.description);
       for(const d of days){
         const sp=calTitleSplit(name);
-        const it={eventId:e.id,date:d,calName:name,prep,credit:crd,span,production:baseName(sp.prod),company:sp.company,htmlLink:e.htmlLink||""};
+        const it={eventId:e.id,date:d,calName:name,prep,credit:crd,span,production:baseName(sp.prod),company:sp.company,htmlLink:e.htmlLink||"",updated:e.updated||""};
         if(prep){
           const own2=own;const b=own2?null:bestMatch(name,d,rated);
           const shootRate=own2?own2*2:(b?b.rate:null);
@@ -2313,11 +2313,15 @@ async function syncFromCalendar({manual=false,year=false}={}){
         const r={id:"c_"+it.eventId.slice(0,40)+"_"+it.date.replace(/-/g,""),kind:"work",calc:(knc&&knc.calc)||S.settings.defaultCalc||"drama",date:it.date,company:comp,production:it.production,
           dayType:it.prep?"prep":"shoot",...(it.credit?{prepKind:"credit"}:{}),start:"",end:"",daily:it.prep?0:(it.daily??null),misc:0,
           prep:it.prep?(it.prepAmt??null):0,invoice:false,paid:false,notes:"",calEventId:it.eventId,calSpan:it.span,calName:it.calName,
-          calLink:it.htmlLink,rateNote:it.rateNote,source:"calendar",missing:false};
+          calLink:it.htmlLink,rateNote:it.rateNote,source:"calendar",missing:false,...(it.updated?{calUpd:it.updated}:{})};
         writes.push(r);added++;
       }else{
         const r={...ex};
         r.calName=it.calName;r.calSpan=it.span;r.calLink=it.htmlLink;r.rateNote=it.rateNote;r.missing=false;
+        // השינוי האחרון גובר: אירוע שהשתנה ביומן אחרי עריכה ידנית מבטל את ההגנה של העריכה
+        if(it.updated){const t=Date.parse(it.updated);
+          if(ex.calUpd&&it.updated!==ex.calUpd&&(!ex.manualAt||t>ex.manualAt))for(const f of ["manualName","manualDaily","manualDt","manualCompany","manualAt"])delete r[f];
+          r.calUpd=it.updated}
         if(!r.manualName)r.production=it.production;
         if(!r.manualDt){r.dayType=it.prep?"prep":"shoot";if(it.credit)r.prepKind="credit";else if(!it.prep)delete r.prepKind}
         if(!r.manualDaily){if(it.prep){r.prep=it.prepAmt??r.prep;r.daily=0}else{r.daily=it.daily??r.daily}}
@@ -3819,9 +3823,9 @@ function wireWorkForm(){
   const upd=(src)=>{
     if(src==="f_ot")d.otManualEdit=true;
     readForm();
-    if(src==="f_daily"&&S.editing)d.manualDaily=true;
-    if(src==="f_prep"&&S.editing)d.manualDaily=true;
-    if(src==="f_production")d.manualName=!!S.editing;
+    if(src==="f_daily"&&S.editing){d.manualDaily=true;d.manualAt=Date.now()}
+    if(src==="f_prep"&&S.editing){d.manualDaily=true;d.manualAt=Date.now()}
+    if(src==="f_production"){d.manualName=!!S.editing;if(S.editing)d.manualAt=Date.now()}
     if(src==="f_production"&&$("f_ctName")&&!$("f_ctName").value.trim()&&!$("f_ctPhone").value.trim()){const ct=prodContact($("f_production").value);if(ct){$("f_ctName").value=ct.name||"";$("f_ctPhone").value=ct.phone||"";if($("f_ctEmail")&&!$("f_ctEmail").value.trim())$("f_ctEmail").value=ct.email||""}}
     if(src==="f_production"||src==="init"){
       const af=d._af||(d._af={});const kn=src==="f_production"?knownFor(d.production,S.editing&&S.editing.id):null;
@@ -3957,6 +3961,24 @@ $("form").addEventListener("submit",async e=>{
   if($("f_ctName")&&d.production)setProdContact(d.production,$("f_ctName").value,$("f_ctPhone").value,$("f_ctEmail")?$("f_ctEmail").value:undefined);
   if(isNew)d.id=uid();
   const r={...d};
+  // שינוי יומית / שם הפקה ביום אחד: שאלה אם להחיל על שאר ימי ההפקה. ימים שבחשבונית לא משתנים
+  const pre=new Map();
+  if(r.kind==="work"&&prev&&prev.production){
+    const k0=baseName(prev.production),nameCh=!!r.production&&baseName(r.production)!==k0,dailyCh=r.dayType!=="prep"&&r.daily!=null&&num(prev.daily)!==num(r.daily);
+    if(nameCh||dailyCh){
+      const others=[...S.rows.values()].filter(o=>o.id!==r.id&&o.kind==="work"&&o.production&&baseName(o.production)===k0&&!o.invDoc&&!o.invoice&&(nameCh||(o.dayType!=="prep"&&num(o.daily)!==num(r.daily))));
+      if(others.length){
+        const what=[nameCh?`שם: ${esc(r.production)}`:"",dailyCh?`יומית: ${money(num(r.daily))}`:""].filter(Boolean).join(" · ");
+        const no=$("cNo"),nt=no.textContent;no.textContent="רק היום הזה";
+        const ok=await confirmDlg("לשנות בכל ימי ההפקה?",`${what}<br>גם ב־${others.length} הימים האחרים של ${esc(k0)}?`,"כל ימי ההפקה");
+        no.textContent=nt;if(ok===null)return;
+        if(ok){const t=Date.now();for(const o of others){const n={...o};
+          if(nameCh){n.production=r.production;n.manualName=true;if(r.company)n.company=r.company}
+          if(dailyCh&&o.dayType!=="prep"){n.daily=r.daily;n.manualDaily=true}
+          n.manualAt=t;S.rows.set(n.id,n);pre.set(n.id,n)}}
+      }
+    }
+  }
   // remember company per production
   // ---- copy project details to every other day of the same production
   const propagate=[];
@@ -3989,6 +4011,7 @@ $("form").addEventListener("submit",async e=>{
       if(ch)propagate.push(n);
     }
   }
+  {const ids=new Set(propagate.map(x=>x.id));for(const n of pre.values())if(!ids.has(n.id))propagate.push(n)}
   const extraMsg=propagate.length?` · עודכנו עוד ${propagate.length} ימים בהפקה`:"";
   const clkMsg=clockFromForm(r);
   $("fSave").disabled=true;
@@ -4297,7 +4320,7 @@ function pgEditForm(key,all){const f=all[0];
     <div class="foot"><span></span><div class="r"><button type="button" class="btn" id="pgmBack">חזרה</button><button type="button" class="btn primary" id="pgmSave">שמור</button></div></div>`;
   $("pgmB").onclick=null;$("pgmBack").onclick=()=>pgMenu(key);
   $("pgmSave").onclick=()=>{const np=$("pgm_p").value.trim(),nc=$("pgm_c").value.trim();if(!np){toast("חסר שם הפקה");return}
-    const before=all.map(r=>({...r}));for(const r of all){const n={...r};if(np!==r.production){n.production=np;n.manualName=true}if(nc!==(r.company||"")&&!r.invDoc)n.company=nc;S.rows.set(r.id,n);putRow(n).catch(()=>toast("לא נשמר"))}
+    const before=all.map(r=>({...r}));for(const r of all){const n={...r};if(np!==r.production){n.production=np;n.manualName=true;n.manualAt=Date.now()}if(nc!==(r.company||"")&&!r.invDoc)n.company=nc;S.rows.set(r.id,n);putRow(n).catch(()=>toast("לא נשמר"))}
     if(nc){S.settings.companies={...(S.settings.companies||{}),[baseName(np)]:nc};putSettings().catch(saveFail)}
     closeOv("ovPg");render();toastUndo(`עודכן: ${np} · ${all.length} ימים`,()=>{for(const o of before){S.rows.set(o.id,o);putRow(o).catch(saveFail)}render()})};
   setTimeout(()=>$("pgm_p").focus(),30)}
