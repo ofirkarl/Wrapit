@@ -108,6 +108,9 @@ tr.pgsum,.rcard.pgsum{background:color-mix(in srgb,var(--pc) 9%,transparent)}
 .dmy:focus-within .dmyv{outline:2px solid var(--accent);outline-offset:1px}
 tr.done>td,.rcard.done>:not(.paidbtn):not(.r2b){filter:grayscale(1);opacity:.5}.rcard.r2.done .r2b>:not(.r2end){filter:grayscale(1);opacity:.5}
 .futnote{font-weight:400;font-size:12px;opacity:.85}
+/* קיפול/פתיחה של כל קבוצות ההפקה: חץ כפול ורוד, מסתובב */
+#foldAll,#foldAll:hover{color:var(--pink,var(--accent))}.foldall .chevs{transition:transform .45s cubic-bezier(.3,1.6,.5,1)}.foldall.up .chevs{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.foldall .chevs{transition:none}}
 .vatsw{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:4px 2px;color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:38px}.vatsw[hidden]{display:none}.vatsw{-webkit-tap-highlight-color:transparent}.vatsw:focus:not(:focus-visible){outline:none;box-shadow:none}.vatsw i{position:relative;width:36px;height:21px;border-radius:999px;background:color-mix(in srgb,currentColor 22%,transparent);transition:background .2s}.vatsw i::after{content:"";position:absolute;top:2.5px;right:2.5px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.vatsw[aria-checked="true"] i{background:#2fd16a;animation:vatneon 2.4s ease-in-out infinite}@keyframes vatneon{0%,100%{box-shadow:0 0 3px #2fd16a,0 0 7px rgba(47,209,106,.45)}50%{box-shadow:0 0 6px #2fd16a,0 0 15px rgba(47,209,106,.7)}}@media (prefers-reduced-motion:reduce){.vatsw[aria-checked="true"] i{animation:none;box-shadow:0 0 6px rgba(47,209,106,.6)}}.vatsw[aria-checked="true"] i::after{transform:translateX(-15px)}
 .vatl{display:block;font-size:10px;font-weight:600;opacity:.65;white-space:nowrap;line-height:1.1;text-align:left;direction:rtl}
 #cmpBody .cmpst{margin:12px 0 10px;padding:10px 12px;border-radius:12px;font-weight:700}#cmpBody .cmpst.ok{background:var(--ok-soft,#e8f3d6);color:var(--ok)}#cmpBody .cmpst.bad{background:var(--warn-soft,#fdf1df);color:var(--warn)}
@@ -258,6 +261,7 @@ input.tc{text-align:center}
 .otline:has(#otHint:empty):has(#f_otReset[hidden]){display:none}
 .carrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:38px}
 .carprice{display:inline-flex;align-items:center;gap:4px}
+#eqWrap{flex:1 1 auto;min-width:0;flex-wrap:wrap;row-gap:8px}#f_eqDesc{flex:1 1 150px;min-width:0;width:auto}
 .carprice input{width:90px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--bg);font-size:15px;min-height:34px}
 .gilist{border:1px solid var(--line);border-radius:8px;margin-top:6px;max-height:220px;overflow:auto;background:var(--surface)}
 .gilist button{display:block;width:100%;text-align:right;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 10px;cursor:pointer}
@@ -1185,6 +1189,7 @@ body{overflow-x:clip}
             <option value="m-desc">חודש — חדש למעלה</option><option value="m-asc">חודש — ישן למעלה</option>
             <option value="t-desc">סכום — גבוה למעלה</option><option value="t-asc">סכום — נמוך למעלה</option>
             <option value="d-desc">ימי צילום — הרבה למעלה</option><option value="u-desc">ממתין לתשלום — גבוה למעלה</option></select>
+          <button type="button" class="btn icon ghost foldall" id="foldAll" aria-label="קפל את כל ההפקות" title="קפל את כל ההפקות" hidden><svg class="chevs" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6l5 5 5-5M7 13l5 5 5-5"/></svg></button>
           <button type="button" class="vatsw" id="vatSw" role="switch" aria-checked="false" aria-label="הצג סכומים כולל מע״מ"><span>מע״מ</span><i aria-hidden="true"></i></button>
           <button type="button" class="btn icon ghost" id="srchBtn" aria-label="חיפוש וסינון" title="חיפוש וסינון" aria-expanded="false"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
           <button type="button" class="btn icon ghost" id="copyBtn" aria-label="העתק לאקסל" title="העתק לאקסל"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>
@@ -2450,7 +2455,7 @@ function render(){if(!S.pgForce&&S.pgLock&&Date.now()<S.pgLock){clearTimeout(S.p
   $("tabWork").setAttribute("aria-selected",S.tab==="work");$("tabGear").setAttribute("aria-selected",S.tab==="gear");$("tabYear").setAttribute("aria-selected",S.tab==="year");$("tabInc").setAttribute("aria-selected",S.tab==="inc");
   document.querySelector(".card").classList.toggle("inc",S.tab==="inc");$("incBox").hidden=S.tab!=="inc";
   {const sp=$("srchPanel"),open=!!(S.srchOpen||(S.q||"").trim()||S.filterCompany)&&(S.tab==="work"||S.tab==="year");sp.hidden=!open;$("srchBtn").setAttribute("aria-expanded",open);$("srchBtn").classList.toggle("on",open||!!S.filterCompany||!!(S.q||"").trim());
-   $("srchBtn").hidden=!(S.tab==="work"||S.tab==="year");$("vatSw").hidden=S.tab!=="work";$("vatSw").setAttribute("aria-checked",vatOn);$("ySort").hidden=S.tab!=="year";$("ySort").value=S.ySort||"m-desc";
+   $("srchBtn").hidden=!(S.tab==="work"||S.tab==="year");$("vatSw").hidden=S.tab!=="work";if(S.tab!=="work")$("foldAll").hidden=true;$("vatSw").setAttribute("aria-checked",vatOn);$("ySort").hidden=S.tab!=="year";$("ySort").value=S.ySort||"m-desc";
    $("lbTitle").textContent=S.tab==="year"?"סיכום לפי חודשים · "+S.month.slice(0,4):S.tab==="work"?((S.q||"").trim()?"תוצאות חיפוש":HE_MONTHS[+S.month.slice(5)-1]+" · "+w.length+" ימים"):"";}
   const srch=S.tab==="work"&&(S.q||"").trim();$("srchWrap").hidden=S.tab!=="work";$("srchBox").hidden=!srch;
   paintDiffBadge();
@@ -2570,7 +2575,8 @@ function renderWork(rows,allTime){
   const tbl=$("tbl"),cards=$("cards");
   if(!rows.length){const e=emptyHtml(S.filterCompany?"אין ימי עבודה לחברה הזו בחודש הזה":"אין ימי עבודה בחודש הזה",S.mcp?"ימים שתסמן ביומן בצבע "+colorName()+" יופיעו כאן אוטומטית.":"");tbl.innerHTML=`<tbody><tr><td>${e}</td></tr></tbody>`;cards.innerHTML=e;return}
   const sums={daily:0,overtime:0,extras:0,prep:0,total:0,hours:0};
-  const PG=pgInfo(rows);S.PG=PG;const pgOf=r=>PG.get(baseName(r.production));
+  const PG=pgInfo(rows);S.PG=PG;{const fa=$("foldAll"),open=[...PG.values()].some(g=>!g.collapsed);fa.hidden=!PG.size;fa.classList.toggle("up",!open);const l=open?"קפל את כל ההפקות":"פתח את כל ההפקות";fa.setAttribute("aria-label",l);fa.title=l}
+const pgOf=r=>PG.get(baseName(r.production));
   const pgBtn=g=>`<button type="button" class="pgt${g.collapsed?" shut":""}" data-pg="${esc(g.key)}" aria-expanded="${!g.collapsed}" aria-label="${g.collapsed?"פתח":"קפל"} ימי ההפקה" title="${g.collapsed?"פתח":"קפל"} ${g.list.length} ימים">${ico("down",14)}</button>`;
   const pgIdx=(g,r)=>`<span class="pgday">יום ${g.list.indexOf(r)+1} מתוך ${g.list.length}</span>`;
   const pgSumData=g=>{let h=0,vb=0,vo=0,ve=0,vp=0,t=0,inv=0,paid=0;g.list.forEach(r=>{const c=calcFor(r)||{};const isP=r.dayType==="prep";vb+=isP?0:num(c.base);vo+=num(c.ot);ve+=num(c.extras);vp+=isP?num(c.base):0;t+=total(r);h+=num(c.worked);if(r.invoice)inv++;if(r.paid)paid++});return {h,vb,vo,ve,vp,t,inv,paid,n:g.list.length,d1:g.list[0].date,d2:g.list[g.list.length-1].date,company:g.list[0].company,name:g.list[0].production}};
@@ -3686,7 +3692,7 @@ function openForm(r,preset){
         <span class="sub" id="carHint"></span></div>
       <div class="carrow full"><label class="check"><input type="checkbox" id="f_eq" ${x.eq?"checked":""}> ציוד שלי (השכרה)</label>
         <span class="carprice" id="eqWrap" ${x.eq?"":"hidden"}><input id="f_eqPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת ציוד ליום" value="${esc(x.eqPrice??"")}"><span class="sub">₪</span>
-        <input id="f_eqDesc" type="text" placeholder="איזה ציוד? (למשל מוניטור פוקוס)" aria-label="תיאור הציוד" value="${esc(x.eqDesc||"")}" style="width:220px"></span></div>
+        <input id="f_eqDesc" type="text" placeholder="איזה ציוד? (למשל מוניטור פוקוס)" aria-label="תיאור הציוד" value="${esc(x.eqDesc||"")}"></span></div>
       <div class="full grid shootOnly" style="padding:0">
         ${fld("החרגה",`<select id="f_exc"><option value="">ללא</option><option value="partial">יום חלקי</option><option value="act">אישור אקט</option></select><span class="hint" id="excHint"></span>`,"c-drama")}
         ${fld("סוג יום",`<select id="f_ptype"><option value="1">יום צילום רגיל</option><option value="2">הכנות וסיורים</option><option value="3">צילום ילדים</option></select>`,"c-promo")}
@@ -4470,6 +4476,9 @@ function mv(x){return money(vatOn?num(x)*(1+VAT_RATE):num(x))}
 function vatToggle(){vatOn=!vatOn;try{localStorage.setItem("worklog-vat",vatOn?"1":"0")}catch(_){}render()}
 const vatL=()=>`<small class="vatl">${vatOn?"כולל מע״מ":"לפני מע״מ"}</small>`;
 $("vatSw").onclick=vatToggle;
+$("foldAll").onclick=()=>{const PG=S.PG;if(!PG||!PG.size)return;const open=[...PG.values()].some(g=>!g.collapsed);
+  for(const k of PG.keys()){const id=S.month+"|"+k;open?PG_COLLAPSED.add(id):PG_COLLAPSED.delete(id)}
+  try{localStorage.setItem("worklog-pgc",JSON.stringify([...PG_COLLAPSED].slice(-200)))}catch(e){}S.pgForce=1;try{render()}finally{S.pgForce=0}};
 // השוואת חשבונית שהופקה מול מה שהאפליקציה מחשבת היום לאותם ימים — שורה מול שורה
 const invCmpCache={};
 async function invCompare(key){
