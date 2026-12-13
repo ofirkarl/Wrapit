@@ -227,6 +227,19 @@ tfoot td{font-weight:700;border-bottom:0}
 .grid .full{grid-column:1/-1}
 @media (max-width:480px){.grid{grid-template-columns:1fr}}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+/* שדה מיילים עם צ'יפים */
+label.f .emchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--bg);min-height:38px;cursor:text}
+[data-skin="v2"] label.f .emchips{border-radius:12px;background:var(--up);min-height:44px}
+[data-skin="riso"] label.f .emchips{border:0;border-radius:14px;background:var(--up);min-height:48px;padding:7px 10px}
+label.f .emchips:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+label.f .emchips.bad{outline:2px solid var(--err);outline-offset:2px}
+label.f .emchips input.emtyp{flex:1 1 140px;width:auto;min-width:0;border:0;background:transparent;min-height:32px;padding:4px 2px;outline:none;box-shadow:none;font-size:15px;color:var(--ink)}
+.emchip{display:inline-flex;align-items:center;gap:2px;max-width:100%;border:1.5px solid color-mix(in srgb,var(--accent) 65%,transparent);border-radius:999px;padding:2px 2px 2px 10px;font-size:14px;line-height:1.3;color:var(--ink);background:color-mix(in srgb,var(--accent) 10%,transparent);animation:emIn .22s cubic-bezier(.3,1.4,.5,1)}
+.emchip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emchip.bad{border-color:var(--err);background:color-mix(in srgb,var(--err) 10%,transparent)}
+.emchip button{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;width:26px;height:26px;border-radius:50%;cursor:pointer;padding:0}
+@keyframes emIn{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.emchip{animation:none}}
 label.f input,label.f select,label.f textarea{min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);font-size:15px;color:var(--ink);min-height:38px}
 label.f textarea{min-height:60px;resize:vertical}
 .check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
@@ -3367,7 +3380,7 @@ function invFold(x){
       ${fld("שם הלקוח",inp("i_client",inv.clientName,"text",'autocomplete="off" list="dlClients"')+`<button type="button" class="linkbtn" id="i_lookup">משוך פרטים מחשבונית ירוקה</button>`)}
       <div class="full" id="i_results"></div>
       ${fld("ח.פ / ע.מ",inp("i_tax",inv.taxId,"text",'autocomplete="off" maxlength="9"')+`<span class="hint" id="taxHint"></span>`)}
-      ${fld("כתובת אימייל",inp("i_email",inv.email,"text",'inputmode="email" autocomplete="off" dir="ltr" placeholder="name@company.co.il, …"')+`<span class="hint" id="emailHint"></span>`,"full")}
+      ${fld("כתובת אימייל",inp("i_email",inv.email,"text",'inputmode="email" autocomplete="off" dir="ltr" placeholder="name@company.co.il"')+`<span class="hint" id="emailHint"></span>`,"full")}
       ${fld("תאריך המסמך",inp("i_doc",inv.docDate||ymd(new Date()),"date"))}
       ${fld("תנאי תשלום",`<select id="i_terms">${Object.entries(TERMS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select>`)}
       ${fld("תאריך תשלום",inp("i_due",inv.dueDate,"date"))}
@@ -3383,6 +3396,7 @@ function wireInv(d,onChange){
   if(!$("i_client").value&&!$("i_tax").value){fillFromCompany(false);if(!$("i_client").value&&d.company)$("i_client").value=d.company}
   const sync=(src)=>{
     inv.title=$("i_title").value.trim();inv.clientName=$("i_client").value.trim();inv.taxId=$("i_tax").value.replace(/\D/g,"");inv.email=$("i_email").value.trim();
+    if($("i_email")._chipSync)$("i_email")._chipSync();
     const em=emBad(inv.email);$("emailHint").textContent=em?"כתובת לא תקינה":"";$("emailHint").style.color=em?"var(--err)":"";inv.docDate=$("i_doc").value;inv.terms=$("i_terms").value;
     if(src==="i_due")inv.terms="manual",$("i_terms").value="manual";
     if(inv.terms!=="manual"){inv.dueDate=dueFor(inv.docDate,inv.terms);$("i_due").value=inv.dueDate}else inv.dueDate=$("i_due").value;
@@ -3404,6 +3418,7 @@ function wireInv(d,onChange){
   $("i_lookup").onclick=()=>{const q=$("i_client").value.trim()||(d.company||"");if(!q){$("i_results").innerHTML='<div class="sub">כתוב שם לקוח או חברת הפקה לחיפוש.</div>';return}
     giLookup(q,$("i_results"),c=>{$("i_client").value=c.name||"";$("i_tax").value=c.taxId||"";if(c.emails&&c.emails[0])$("i_email").value=c.emails[0];sync("lookup");toast("הפרטים הושלמו מחשבונית ירוקה")})};
   if(!S.mcp)$("i_lookup").hidden=true;
+  emChips("i_email");
   sync("init");
 }
 const MIN_OPTS=(max,stepM)=>{let o='<option value="0">—</option>';for(let m=stepM;m<=max;m+=stepM)o+=`<option value="${m}">${Math.floor(m/60)?Math.floor(m/60)+":"+pad(m%60):m+" דק׳"}</option>`;return o};
@@ -3510,6 +3525,26 @@ function waPhone(p){let d=String(p||"").replace(/[^\d+]/g,"");if(d.startsWith("+
 function prodContact(prod){const k=baseName(prod);return k&&S.settings.contacts&&S.settings.contacts[k]||null}
 // כמה כתובות מייל בשדה אחד: מופרדות בפסיק, נקודה־פסיק או רווח
 const emList=t=>String(t||"").split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean),emBad=t=>emList(t).some(x=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+// שדה מיילים כמו בחשבונית ירוקה: כתובת + Enter (או פסיק/רווח) → נהיית "צ'יפ" עם מסגרת עדינה, והסמן נשאר לכתובת הבאה.
+// השדה המקורי (id) נשאר מוסתר ומחזיק את כל הכתובות מופרדות בפסיק — כך שאר הקוד לא משתנה
+function emChips(id){const h=$(id);if(!h)return;if(h._chipSync){h._chipSync();return}
+  const w=document.createElement("div");w.className="emchips";w.dir="ltr";
+  const t=document.createElement("input");t.type="email";t.inputMode="email";t.autocomplete="off";t.className="emtyp";t.setAttribute("enterkeyhint","next");t.setAttribute("aria-label","כתובת מייל — Enter להוספה");
+  const ph=h.getAttribute("placeholder")||"";let list=[];
+  const push=()=>{h.value=[...list,t.value.trim()].filter(Boolean).join(", ");h.dispatchEvent(new Event("input",{bubbles:true}))};
+  const draw=()=>{w.querySelectorAll(".emchip").forEach(x=>x.remove());list.forEach((e,i)=>{const c=document.createElement("span");c.className="emchip"+(emBad(e)?" bad":"");
+      c.innerHTML=`<span>${esc(e)}</span><button type="button" aria-label="הסר ${esc(e)}">×</button>`;c.querySelector("button").onclick=ev=>{ev.preventDefault();list.splice(i,1);draw();push();t.focus()};w.insertBefore(c,t)});
+    t.placeholder=list.length?"":ph};
+  const commit=()=>{const v=emList(t.value);if(!v.length){t.value="";return}if(v.some(x=>emBad(x))){w.classList.add("bad");return}
+    for(const x of v)if(!list.includes(x))list.push(x);t.value="";w.classList.remove("bad");draw();push()};
+  t.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===","||e.key===";"||(e.key===" "&&t.value.trim())){e.preventDefault();commit()}
+    else if(e.key==="Backspace"&&!t.value&&list.length){e.preventDefault();list.pop();draw();push()}});
+  t.addEventListener("input",()=>{w.classList.remove("bad");if(/[,;\s]/.test(t.value))commit();else push()});
+  t.addEventListener("blur",commit);
+  w.addEventListener("click",e=>{if(e.target===w){e.preventDefault();t.focus()}});
+  // ערך שנכתב מבחוץ (השלמה מלקוח קיים / חשבונית ירוקה) → מצייר מחדש
+  h._chipSync=()=>{const cur=[...list,t.value.trim()].filter(Boolean).join(", ");if(h.value===cur)return;list=emList(h.value);t.value="";draw()};
+  h.type="hidden";h.after(w);w.appendChild(t);list=emList(h.value);draw()}
 function setProdContact(prod,name,phone,email){const k=baseName(prod);if(!k)return;const cur=prodContact(prod)||{};name=(name||"").trim();phone=(phone||"").trim();email=email===undefined?(cur.email||""):(email||"").trim();
   if(cur.name===name&&cur.phone===phone&&(cur.email||"")===email)return;const all={...(S.settings.contacts||{})};if(!name&&!phone&&!email)delete all[k];else all[k]=email?{name,phone,email}:{name,phone};S.settings.contacts=all;putSettings().catch(()=>toast("איש הקשר לא נשמר"))}
 function clockSummary(row,start,end,elapsedMs,mode){
@@ -4595,7 +4630,7 @@ function renderInv(){
       ${fld("שם הלקוח",`<input id="iv_client" list="dlClients" autocomplete="off" value="${esc(D.clientName)}"><button type="button" class="linkbtn" id="iv_lookup">משוך פרטים מחשבונית ירוקה</button>`)}
       <div class="full" id="iv_results"></div>
       ${fld("ח.פ / ע.מ",`<input id="iv_tax" autocomplete="off" maxlength="9" value="${esc(D.taxId)}"><span class="hint" id="iv_taxHint"></span>`)}
-      ${fld("מייל הלקוח (לא חובה)",`<input id="iv_email" type="text" inputmode="email" dir="ltr" autocomplete="off" placeholder="אפשר כמה, מופרדות בפסיק" value="${esc(D.email)}"><span class="hint" id="iv_emailHint"></span>`)}
+      ${fld("מייל הלקוח (לא חובה)",`<input id="iv_email" type="text" inputmode="email" dir="ltr" autocomplete="off" placeholder="כתובת ואז Enter" value="${esc(D.email)}"><span class="hint" id="iv_emailHint"></span>`)}
       <label class="check" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="iv_send" ${D.sendEmail?"checked":""}> חשבונית ירוקה תשלח ללקוח במייל</label>
       ${fld("תאריך המסמך",`<input id="iv_doc" type="date" value="${esc(D.docDate)}">`)}
       ${fld("תנאי תשלום",`<select id="iv_terms">${Object.entries(TERMS).map(([k,l])=>`<option value="${k}" ${k===D.terms?"selected":""}>${l}</option>`).join("")}</select>`)}
@@ -4610,7 +4645,7 @@ function renderInv(){
     <div id="iv_msg" style="margin-top:10px"></div>
     <div id="iv_pv"></div>
     <div class="foot" style="margin-top:12px"><button class="btn" id="iv_back">חזרה</button><div class="r"><button class="btn" id="iv_preview">תצוגה מקדימה</button><button class="btn primary" id="iv_go">הנפק חשבונית עסקה</button></div></div>`;
-    const syncD=(src)=>{D.clientName=$("iv_client").value.trim();D.taxId=$("iv_tax").value.replace(/\D/g,"");D.email=$("iv_email").value.trim();D.sendEmail=$("iv_send").checked;
+    const syncD=(src)=>{if($("iv_email")._chipSync)$("iv_email")._chipSync();D.clientName=$("iv_client").value.trim();D.taxId=$("iv_tax").value.replace(/\D/g,"");D.email=$("iv_email").value.trim();D.sendEmail=$("iv_send").checked;
       D.docDate=$("iv_doc").value;D.terms=$("iv_terms").value;if(src==="iv_desc"){D.description=$("iv_desc").value;D.descEdited=true}
       if(src==="iv_due"){D.terms="manual";$("iv_terms").value="manual"}
       if(D.terms!=="manual"){D.dueDate=dueFor(D.docDate,D.terms);$("iv_due").value=D.dueDate}else D.dueDate=$("iv_due").value;
@@ -4646,6 +4681,7 @@ function renderInv(){
         const m=list.find(c=>norm(c.name)===norm(D.clientName))||(list.length===1?list[0]:null);
         if(m&&invState.view==="draft"){D.phone=D.phone||m.phone||"";if(!D.taxId&&m.taxId)$("iv_tax").value=m.taxId;if(!D.email&&m.emails&&m.emails[0])$("iv_email").value=m.emails[0];$("iv_client").value=m.name;syncD("lookup");$("iv_results").innerHTML='<div class="sub" style="color:var(--ok)">✓ פרטי הלקוח הושלמו מחשבונית ירוקה</div>'}
         else if(list.length>1&&invState.view==="draft"){$("iv_results").innerHTML='<div class="sub">נמצאו כמה לקוחות דומים בחשבונית ירוקה — לחץ "משוך פרטים" כדי לבחור.</div>'}}).catch(()=>{})}
+    emChips("iv_email");
     syncD("init");
     if(!invState.ok)$("iv_msg").innerHTML='<div class="errbox">אין חיבור לחשבונית ירוקה — ראה הודעה למעלה.</div>';
     return;
