@@ -3366,8 +3366,8 @@ function invFold(x){
       ${fld("כותרת / תיאור החשבונית",inp("i_title",inv.title,"text",`autocomplete="off" placeholder="${esc((x.production||"שם ההפקה")+" — "+HE_MONTHS[+((x.date?billYm(x):ymd(new Date())).slice(5,7))-1]+" "+(x.date||ymd(new Date())).slice(0,4))}"`)+`<span class="hint">ריק = שם ההפקה והחודש. מועתק לכל הימים של ההפקה.</span>`,"full")}
       ${fld("שם הלקוח",inp("i_client",inv.clientName,"text",'autocomplete="off" list="dlClients"')+`<button type="button" class="linkbtn" id="i_lookup">משוך פרטים מחשבונית ירוקה</button>`)}
       <div class="full" id="i_results"></div>
-      ${fld("ח.פ / ע.מ",inp("i_tax",inv.taxId,"text",'inputmode="numeric" autocomplete="off" maxlength="9"')+`<span class="hint" id="taxHint"></span>`)}
-      ${fld("כתובת אימייל",inp("i_email",inv.email,"email",'inputmode="email" autocomplete="off" dir="ltr" placeholder="name@company.co.il"')+`<span class="hint" id="emailHint"></span>`,"full")}
+      ${fld("ח.פ / ע.מ",inp("i_tax",inv.taxId,"text",'autocomplete="off" maxlength="9"')+`<span class="hint" id="taxHint"></span>`)}
+      ${fld("כתובת אימייל",inp("i_email",inv.email,"text",'inputmode="email" autocomplete="off" dir="ltr" placeholder="name@company.co.il, …"')+`<span class="hint" id="emailHint"></span>`,"full")}
       ${fld("תאריך המסמך",inp("i_doc",inv.docDate||ymd(new Date()),"date"))}
       ${fld("תנאי תשלום",`<select id="i_terms">${Object.entries(TERMS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select>`)}
       ${fld("תאריך תשלום",inp("i_due",inv.dueDate,"date"))}
@@ -3383,7 +3383,7 @@ function wireInv(d,onChange){
   if(!$("i_client").value&&!$("i_tax").value){fillFromCompany(false);if(!$("i_client").value&&d.company)$("i_client").value=d.company}
   const sync=(src)=>{
     inv.title=$("i_title").value.trim();inv.clientName=$("i_client").value.trim();inv.taxId=$("i_tax").value.replace(/\D/g,"");inv.email=$("i_email").value.trim();
-    const em=inv.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inv.email);$("emailHint").textContent=em?"כתובת לא תקינה":"";$("emailHint").style.color=em?"var(--err)":"";inv.docDate=$("i_doc").value;inv.terms=$("i_terms").value;
+    const em=emBad(inv.email);$("emailHint").textContent=em?"כתובת לא תקינה":"";$("emailHint").style.color=em?"var(--err)":"";inv.docDate=$("i_doc").value;inv.terms=$("i_terms").value;
     if(src==="i_due")inv.terms="manual",$("i_terms").value="manual";
     if(inv.terms!=="manual"){inv.dueDate=dueFor(inv.docDate,inv.terms);$("i_due").value=inv.dueDate}else inv.dueDate=$("i_due").value;
     const v=validTaxId(inv.taxId);$("taxHint").textContent=v===false?"המספר לא נראה תקין — בדוק שוב":"";$("taxHint").style.color=v===false?"var(--err)":"";
@@ -3508,6 +3508,8 @@ async function copyText(txt){try{await Promise.race([navigator.clipboard.writeTe
 /* mode: "clock" (אחרי עצירת שעון) או "form" (מתוך עריכת יום) */
 function waPhone(p){let d=String(p||"").replace(/[^\d+]/g,"");if(d.startsWith("+"))d=d.slice(1);else if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="972"+d.slice(1);return d.length>=9?d:""}
 function prodContact(prod){const k=baseName(prod);return k&&S.settings.contacts&&S.settings.contacts[k]||null}
+// כמה כתובות מייל בשדה אחד: מופרדות בפסיק, נקודה־פסיק או רווח
+const emList=t=>String(t||"").split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean),emBad=t=>emList(t).some(x=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
 function setProdContact(prod,name,phone,email){const k=baseName(prod);if(!k)return;const cur=prodContact(prod)||{};name=(name||"").trim();phone=(phone||"").trim();email=email===undefined?(cur.email||""):(email||"").trim();
   if(cur.name===name&&cur.phone===phone&&(cur.email||"")===email)return;const all={...(S.settings.contacts||{})};if(!name&&!phone&&!email)delete all[k];else all[k]=email?{name,phone,email}:{name,phone};S.settings.contacts=all;putSettings().catch(()=>toast("איש הקשר לא נשמר"))}
 function clockSummary(row,start,end,elapsedMs,mode){
@@ -4592,8 +4594,8 @@ function renderInv(){
     b.innerHTML=`<div class="grid">
       ${fld("שם הלקוח",`<input id="iv_client" list="dlClients" autocomplete="off" value="${esc(D.clientName)}"><button type="button" class="linkbtn" id="iv_lookup">משוך פרטים מחשבונית ירוקה</button>`)}
       <div class="full" id="iv_results"></div>
-      ${fld("ח.פ / ע.מ",`<input id="iv_tax" inputmode="numeric" maxlength="9" value="${esc(D.taxId)}"><span class="hint" id="iv_taxHint"></span>`)}
-      ${fld("מייל הלקוח (לא חובה)",`<input id="iv_email" type="email" value="${esc(D.email)}">`)}
+      ${fld("ח.פ / ע.מ",`<input id="iv_tax" autocomplete="off" maxlength="9" value="${esc(D.taxId)}"><span class="hint" id="iv_taxHint"></span>`)}
+      ${fld("מייל הלקוח (לא חובה)",`<input id="iv_email" type="text" inputmode="email" dir="ltr" autocomplete="off" placeholder="אפשר כמה, מופרדות בפסיק" value="${esc(D.email)}"><span class="hint" id="iv_emailHint"></span>`)}
       <label class="check" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="iv_send" ${D.sendEmail?"checked":""}> חשבונית ירוקה תשלח ללקוח במייל</label>
       ${fld("תאריך המסמך",`<input id="iv_doc" type="date" value="${esc(D.docDate)}">`)}
       ${fld("תנאי תשלום",`<select id="iv_terms">${Object.entries(TERMS).map(([k,l])=>`<option value="${k}" ${k===D.terms?"selected":""}>${l}</option>`).join("")}</select>`)}
@@ -4621,6 +4623,7 @@ function renderInv(){
       $("iv_go").disabled=!D.clientName||!D.lines.some(l=>l.on)||!invState.ok;
       $("iv_preview").disabled=$("iv_go").disabled;
       if(src!=="init"&&$("iv_pv").innerHTML){$("iv_pv").innerHTML='<div class="note">הפרטים השתנו — לחץ שוב על "תצוגה מקדימה" כדי לראות את הגרסה המעודכנת.</div>'}
+      {const eb=emBad(D.email);$("iv_emailHint").textContent=eb?"כתובת לא תקינה":"";$("iv_emailHint").style.color="var(--err)";if(eb&&D.sendEmail)$("iv_go").disabled=true}
       $("iv_send").disabled=!D.email;if(!D.email){$("iv_send").checked=false;D.sendEmail=false}
     };
     const drawLines=()=>{$("iv_lines").innerHTML=D.lines.length?D.lines.map((l,i)=>`<tr><td><input type="checkbox" data-li="${i}" ${l.on?"checked":""} aria-label="כלול שורה"></td><td class="ldc"><textarea data-ld="${i}" rows="1" aria-label="תיאור השורה">${esc(l.description)}</textarea></td><td class="num">${money(l.quantity*l.price)}${l.quantity>1?`<div class="sub">${l.quantity} × ${money(l.price)}</div>`:""}</td></tr>`).join(""):'<tr><td></td><td colspan="2" class="sub">לא נבחרו ימים</td></tr>';
@@ -4698,7 +4701,7 @@ function prepInvoice(g){
 function invInput(){
   const D=invState.draft;const lines=D.lines.filter(l=>l.on);const today=ymd(new Date());
   const input={clientName:D.clientName,lines:lines.map(l=>({description:l.description,quantity:l.quantity,price:l.price})),date:D.docDate&&D.docDate!==today?D.docDate:undefined,dueDate:D.dueDate||undefined,description:D.description||undefined,sendEmail:!!D.sendEmail};
-  if(D.taxId)input.taxId=D.taxId;if(D.email&&D.sendEmail)input.emails=[D.email];
+  if(D.taxId)input.taxId=D.taxId;if(D.email&&D.sendEmail)input.emails=emList(D.email);
   return JSON.parse(JSON.stringify(input));
 }
 async function previewInvoice(){
@@ -4715,7 +4718,7 @@ async function previewInvoice(){
 }
 async function createInvoice(){
   const D=invState.draft,btn=$("iv_go");const lines=D.lines.filter(l=>l.on);const sumL=lines.reduce((s,l)=>s+l.quantity*l.price,0);const rowIds=[...D.sel];
-  const ok=await confirmDlg("להנפיק חשבונית עסקה?",`תיווצר חשבונית עסקה אמיתית בחשבונית ירוקה ל<b>${esc(D.clientName)}</b> עם ${lines.length} שורות (${rowIds.length} ימים/רשומות), סה״כ ${money(sumL)} לפני מע״מ${D.sendEmail?", והיא תישלח במייל ל-"+esc(D.email):""}.`,"הנפק חשבונית");
+  const ok=await confirmDlg("להנפיק חשבונית עסקה?",`תיווצר חשבונית עסקה אמיתית בחשבונית ירוקה ל<b>${esc(D.clientName)}</b> עם ${lines.length} שורות (${rowIds.length} ימים/רשומות), סה״כ ${money(sumL)} לפני מע״מ${D.sendEmail?", והיא תישלח במייל ל-"+esc(emList(D.email).join(", ")):""}.`,"הנפק חשבונית");
   if(!ok)return;
   btn.disabled=true;btn.innerHTML='<span class="spin"></span> מנפיק…';$("iv_msg").innerHTML="";
   let res;
