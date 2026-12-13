@@ -3756,6 +3756,15 @@ function openForm(r,preset){
     const no=$("cNo"),nt=no.textContent;no.textContent="רק היום הזה";
     const ok=await confirmDlg("רכב בשאר ימי ההפקה?",`לחייב רכב גם ב־${others.length} הימים האחרים של ${esc(pr)}?`,"כל ימי ההפקה");
     no.textContent=nt;S.fCarAll=!!ok})}
+  // ציוד: אותו דבר כמו רכב — סימון שואל אם לחייב גם את שאר ימי ההפקה; הסרת סימון חלה על היום הזה בלבד
+  S.fEqAll=null;{const fe=$("f_eq");if(fe)fe.addEventListener("change",async()=>{
+    if(!fe.checked){S.fEqAll=false;return}
+    const pr=($("f_production")&&$("f_production").value||x.production||"").trim();
+    const others=x.kind==="work"&&pr?[...S.rows.values()].filter(o=>o.id!==x.id&&o.kind==="work"&&o.production&&baseName(o.production)===baseName(pr)&&!o.invDoc&&!o.invoice):[];
+    if(!others.length){S.fEqAll=null;return}
+    const no=$("cNo"),nt=no.textContent;no.textContent="רק היום הזה";
+    const ok=await confirmDlg("ציוד בשאר ימי ההפקה?",`לחייב ציוד גם ב־${others.length} הימים האחרים של ${esc(pr)}?`,"כל ימי ההפקה");
+    no.textContent=nt;S.fEqAll=!!ok})}
   if(kind==="work"){
     $("f_exc").value=x.exc||"";$("f_lunch").value=String(num(x.lunchLate));$("f_third").value=String(num(x.thirdLate));$("f_short").value=String(num(x.mealShort));
     $("f_ringGo").value=x.ringGo||"";$("f_ringBack").value=x.ringBack||"";
@@ -3783,7 +3792,7 @@ function readForm(){
     d.travel100=num(v("f_t100"));d.travel150=num(v("f_t150"));d.travel200=num(v("f_t200"));d.promoType=num(v("f_ptype"))||1;d.promoNight=$("f_pnight").checked;d.calc=d.calc||"drama";
     for(const [k,id] of [["wkAmt","f_wkAmt"]]){const vv=v(id);if(vv==="")delete d[k];else d[k]=num(vv)}
     if(v("f_wkType"))d.wkType=v("f_wkType");else delete d.wkType;
-    ["cBase","cHourly","cT1h","cT1p","cT2h","cT2p","cRestP"].forEach(k=>delete d[k]);d.car=$("f_car").checked;if(S.fCarAll!=null)d.carOwn=!S.fCarAll;d.eq=$("f_eq").checked;{const ep=v("f_eqPrice");d.eqPrice=ep===""?null:num(ep)}d.eqDesc=v("f_eqDesc").trim();{const cp=v("f_carPrice");d.carPrice=cp===""||num(cp)===num(actSettings().carRate)?null:num(cp)}{const it=[...document.querySelectorAll("#miscRows .mrow")].map(r=>{const i=r.querySelectorAll("input");return {d:i[0].value.trim(),a:num(i[1].value)}}).filter(m=>m.d||m.a);d.misc=it.reduce((t,m)=>t+m.a,0);d.miscDesc=it.map(m=>m.d).filter(Boolean).join(" · ");if(it.length>1)d.miscItems=it;else delete d.miscItems}{const ta=v("f_travelAmt");d.travelAmt=ta===""?null:num(ta)}d.fuelAmt=num(v("f_fuelAmt"))||0;
+    ["cBase","cHourly","cT1h","cT1p","cT2h","cT2p","cRestP"].forEach(k=>delete d[k]);d.car=$("f_car").checked;if(S.fCarAll!=null)d.carOwn=!S.fCarAll;d.eq=$("f_eq").checked;if(S.fEqAll!=null)d.eqOwn=!S.fEqAll;{const ep=v("f_eqPrice");d.eqPrice=ep===""?null:num(ep)}d.eqDesc=v("f_eqDesc").trim();{const cp=v("f_carPrice");d.carPrice=cp===""||num(cp)===num(actSettings().carRate)?null:num(cp)}{const it=[...document.querySelectorAll("#miscRows .mrow")].map(r=>{const i=r.querySelectorAll("input");return {d:i[0].value.trim(),a:num(i[1].value)}}).filter(m=>m.d||m.a);d.misc=it.reduce((t,m)=>t+m.a,0);d.miscDesc=it.map(m=>m.d).filter(Boolean).join(" · ");if(it.length>1)d.miscItems=it;else delete d.miscItems}{const ta=v("f_travelAmt");d.travelAmt=ta===""?null:num(ta)}d.fuelAmt=num(v("f_fuelAmt"))||0;
     d.prep=num(v("f_prep"));if(d.dayType==="prep")d.prepLen=v("f_prepLen")||"half";delete d.extras;delete d.overtime;delete d.otManual;delete d.hours;
     if(d.otManualEdit){d.otOverride=v("f_ot")===""?null:num(v("f_ot"))}
   }else{d.equipment=v("f_equipment").trim();d.total=v("f_total_g")===""?null:num(v("f_total_g"))}
@@ -3988,6 +3997,7 @@ $("form").addEventListener("submit",async e=>{
     const invKeys=["title","clientName","taxId","email","terms"];
     // החברה השתנתה: שם הלקוח בחשבונית עובר אחריה (אלא אם שונה ידנית באותה עריכה)
     const compCh=!!(r.company&&r.company!==prevComp);
+    const eqAll=S.fEqAll===true;const eqCh=!!(prev?(!!prev.eq!==!!r.eq||(prev.eqPrice??null)!==(r.eqPrice??null)||(prev.eqDesc||"")!==(r.eqDesc||"")):r.eq);
     const carAll=S.fCarAll===true;const carCh=!!(prev?(!!prev.car!==!!r.car||(prev.carPrice??null)!==(r.carPrice??null)):r.car);
     if(compCh&&!r.invDoc&&(ri.clientName||"")===(pi.clientName||"")){const cl=(S.settings.clients||{})[r.company]||{};
       Object.assign(ri,{clientName:cl.clientName||r.company,taxId:cl.taxId||"",email:cl.email||""});if(cl.terms)ri.terms=cl.terms;r.inv=ri}
@@ -4001,6 +4011,9 @@ $("form").addEventListener("submit",async e=>{
       if(!o.invDoc&&!o.invoice&&carCh&&!r.carOwn&&(!o.carOwn||carAll)){if(carAll&&o.carOwn){n.carOwn=false;ch=true}const mon=r.car&&num(r.carPrice)>CAR_MONTH_MIN;
         if(mon){if(o.date&&billYm(o)===billYm(r)&&o.car){n.car=false;ch=true}}
         else if(o.car!==r.car||(r.car&&(o.carPrice??null)!==(r.carPrice??null))){n.car=r.car;n.carPrice=r.carPrice??null;ch=true}}
+      // ציוד: סימון/מחיר/תיאור שהשתנו בעריכה הזו עוברים לשאר ימי ההפקה, חוץ מימים שסומנו "רק היום הזה"
+      if(!o.invDoc&&!o.invoice&&eqCh&&!r.eqOwn&&(!o.eqOwn||eqAll)&&(!prev||!!prev.eq!==!!r.eq||o.eq||eqAll)){if(eqAll&&o.eqOwn){n.eqOwn=false;ch=true}
+        if(!!o.eq!==!!r.eq||(r.eq&&((o.eqPrice??null)!==(r.eqPrice??null)||(o.eqDesc||"")!==(r.eqDesc||"")))){n.eq=r.eq;n.eqPrice=r.eqPrice??null;n.eqDesc=r.eqDesc||"";ch=true}}
       if(!o.invDoc&&!o.invoice){
         if(r.dayType!=="prep"&&o.dayType!=="prep"&&r.calc&&o.calc!==r.calc&&(!prev||o.calc===(prev.calc||"drama")||!o.calc)){n.calc=r.calc;ch=true}
         const oi={...(o.inv||{})};let ich=false;
