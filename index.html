@@ -1047,6 +1047,9 @@ body{overflow-x:clip}
 [data-skin="riso"] .rcard.rz .paidbtn,[data-skin="riso"] .rcard.rz .paidbtn.on{border-color:var(--paidRing)!important}
 #form.dlg{position:relative}
 .xdlg{position:relative}.xdlg>h2{padding-left:44px}
+/* כותרת הטופס (שם הפקה + תאריך + X) נשארת למעלה בזמן גלילה */
+.fstick{position:sticky;top:-24px;z-index:4;background:inherit;margin:-18px -18px 0;padding:18px 18px 10px;border-top-left-radius:inherit;border-top-right-radius:inherit}
+.fstick .fhead{margin-bottom:2px}
 .fX{position:absolute;top:12px;left:12px;width:40px;height:40px;z-index:3}
 #fInv{width:100%;margin-top:14px;justify-content:center}
 [data-skin="riso"] #fInv{border-color:var(--pink);color:var(--ink)}
@@ -1201,8 +1204,10 @@ body{overflow-x:clip}
 <!-- Work / gear form -->
 <div class="ov" id="ovForm" role="dialog" aria-modal="true" aria-labelledby="fTitle">
   <form class="dlg" id="form" novalidate>
-    <button type="button" class="btn ghost icon fX" id="fX" aria-label="סגור"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <h2 id="fTitle">יום עבודה</h2>
+    <div class="fstick" id="fStick">
+      <button type="button" class="btn ghost icon fX" id="fX" aria-label="סגור"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 id="fTitle">יום עבודה</h2>
+    </div>
     <div id="formBody"></div>
     <button type="button" class="btn full" id="fInv" hidden></button>
     <div class="foot">
@@ -3746,6 +3751,7 @@ function openForm(r,preset){
       ${fld("הערות",`<textarea id="f_notes">${esc(x.notes)}</textarea>`,"full")}
     </div>`;
   }
+  $("fStick").querySelectorAll(".fhead").forEach(e=>e.remove());
   $("formBody").innerHTML=h;
   // רכב: כשמסמנים — שאלה אם לחייב גם את שאר ימי ההפקה. הסרת סימון חלה על היום הזה בלבד
   S.fCarAll=null;{const fc=$("f_car");if(fc)fc.addEventListener("change",async()=>{
@@ -3773,6 +3779,7 @@ function openForm(r,preset){
     wireWorkForm();
   }
   wireInv(S.draft);
+  {const fh=$("formBody").querySelector(".fhead");if(fh)$("fStick").appendChild(fh)}
   t24($("ovForm"));openOv("ovForm");setTimeout(()=>{try{S.formSnap=JSON.stringify(readForm())}catch(e){S.formSnap=null}},0);
 }
 function defaultDate(){const t=ymd(new Date());return t.slice(0,7)===S.month?t:S.month+"-01"}
