@@ -3753,24 +3753,15 @@ function openForm(r,preset){
   }
   $("fStick").querySelectorAll(".fhead").forEach(e=>e.remove());
   $("formBody").innerHTML=h;
-  // רכב: כשמסמנים — שאלה אם לחייב גם את שאר ימי ההפקה. הסרת סימון חלה על היום הזה בלבד
-  S.fCarAll=null;{const fc=$("f_car");if(fc)fc.addEventListener("change",async()=>{
-    if(!fc.checked){S.fCarAll=false;return}
-    const pr=($("f_production")&&$("f_production").value||x.production||"").trim();
-    const others=x.kind==="work"&&pr?[...S.rows.values()].filter(o=>o.id!==x.id&&o.kind==="work"&&o.production&&baseName(o.production)===baseName(pr)&&!o.invDoc&&!o.invoice):[];
-    if(!others.length){S.fCarAll=null;return}
+  // רכב / ציוד: סימון או הסרת סימון שואלים אם להחיל גם על שאר ימי ההפקה ("כל ימי ההפקה" / "רק היום הזה")
+  const allAsk=(id,key,flag,name)=>{S[flag]=null;const el=$(id);if(el)el.addEventListener("change",async()=>{
+    const on=el.checked,pr=($("f_production")&&$("f_production").value||x.production||"").trim();
+    const others=x.kind==="work"&&pr?[...S.rows.values()].filter(o=>o.id!==x.id&&o.kind==="work"&&o.production&&baseName(o.production)===baseName(pr)&&!o.invDoc&&!o.invoice&&(on||o[key])):[];
+    if(!others.length){S[flag]=null;return}
     const no=$("cNo"),nt=no.textContent;no.textContent="רק היום הזה";
-    const ok=await confirmDlg("רכב בשאר ימי ההפקה?",`לחייב רכב גם ב־${others.length} הימים האחרים של ${esc(pr)}?`,"כל ימי ההפקה");
-    no.textContent=nt;S.fCarAll=!!ok})}
-  // ציוד: אותו דבר כמו רכב — סימון שואל אם לחייב גם את שאר ימי ההפקה; הסרת סימון חלה על היום הזה בלבד
-  S.fEqAll=null;{const fe=$("f_eq");if(fe)fe.addEventListener("change",async()=>{
-    if(!fe.checked){S.fEqAll=false;return}
-    const pr=($("f_production")&&$("f_production").value||x.production||"").trim();
-    const others=x.kind==="work"&&pr?[...S.rows.values()].filter(o=>o.id!==x.id&&o.kind==="work"&&o.production&&baseName(o.production)===baseName(pr)&&!o.invDoc&&!o.invoice):[];
-    if(!others.length){S.fEqAll=null;return}
-    const no=$("cNo"),nt=no.textContent;no.textContent="רק היום הזה";
-    const ok=await confirmDlg("ציוד בשאר ימי ההפקה?",`לחייב ציוד גם ב־${others.length} הימים האחרים של ${esc(pr)}?`,"כל ימי ההפקה");
-    no.textContent=nt;S.fEqAll=!!ok})}
+    const ok=await confirmDlg(`${name} בשאר ימי ההפקה?`,on?`לחייב ${name} גם ב־${others.length} הימים האחרים של ${esc(pr)}?`:`להוריד ${name} גם מ־${others.length} הימים האחרים של ${esc(pr)}?`,"כל ימי ההפקה");
+    no.textContent=nt;S[flag]=!!ok})};
+  allAsk("f_car","car","fCarAll","רכב");allAsk("f_eq","eq","fEqAll","ציוד");
   if(kind==="work"){
     $("f_exc").value=x.exc||"";$("f_lunch").value=String(num(x.lunchLate));$("f_third").value=String(num(x.thirdLate));$("f_short").value=String(num(x.mealShort));
     $("f_ringGo").value=x.ringGo||"";$("f_ringBack").value=x.ringBack||"";
