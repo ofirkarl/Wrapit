@@ -3416,7 +3416,15 @@ function wireInv(d,onChange){
     d._lastCompany=$("f_company").value.trim();sync("company")}));
   d._lastCompany=d.company||"";
   $("i_lookup").onclick=()=>{const q=$("i_client").value.trim()||(d.company||"");if(!q){$("i_results").innerHTML='<div class="sub">כתוב שם לקוח או חברת הפקה לחיפוש.</div>';return}
-    giLookup(q,$("i_results"),c=>{$("i_client").value=c.name||"";$("i_tax").value=c.taxId||"";if(c.emails&&c.emails[0])$("i_email").value=c.emails[0];sync("lookup");toast("הפרטים הושלמו מחשבונית ירוקה")})};
+    const fill=c=>{$("i_client").value=c.name||"";$("i_tax").value=c.taxId||"";if(c.emails&&c.emails[0])$("i_email").value=c.emails[0];sync("lookup")};
+    giLookup(q,$("i_results"),c=>{fill(c);toast("הפרטים הושלמו מחשבונית ירוקה")},async()=>{
+      // הפקה וחברה הפוכות? מחפשים גם את שם ההפקה
+      const fp=$("f_production"),fc=$("f_company"),prod=(fp?fp.value:d.production||"").trim(),comp=(fc?fc.value:d.company||"").trim();
+      const c=await giSwapFind(prod,comp);if(!c||S.draft!==d||!await giSwapAsk(comp,c)||S.draft!==d)return;
+      const {np,nc,now}=giSwapApply(prod,comp,c);
+      Object.assign(d,{production:np,company:nc,manualName:true,manualCompany:true,manualAt:now});d._lastCompany=nc;
+      if(fp)fp.value=np;if(fc)fc.value=nc;fill(c);fp&&fp.dispatchEvent(new Event("input",{bubbles:true}));
+      $("i_results").innerHTML='<div class="sub" style="color:var(--ok)">✓ השמות תוקנו ופרטי הלקוח הושלמו מחשבונית ירוקה</div>'})};
   if(!S.mcp)$("i_lookup").hidden=true;
   emChips("i_email");
   sync("init");
@@ -4724,24 +4732,27 @@ async function voidInvoice(key){
   if(failed.length||S.store==="none"){await confirmDlg("החשבונית נסגרה, אבל השמירה באפליקציה נכשלה",`${failed.length||rows.length} ימים לא עודכנו. בדוק חיבור, רענן ובטל שוב.`,"הבנתי");return}
   toast(`חשבונית ${d.number?"#"+d.number:""} בוטלה — אפשר להפיק חדשה`)}
 // החברה לא נמצאה בחשבונית ירוקה, אבל שם ההפקה כן → כנראה הסדר בכותרת ביומן הפוך. שואלים, ובאישור מחליפים בכל ימי ההפקה שעוד לא בחשבונית
-async function giSwapCheck(D){
-  const prod=(D.production||"").trim(),comp=(D.company||"").trim();if(!prod||!comp||D.swapAsked)return;D.swapAsked=true;
-  let list=[];try{const p=await giCall("find_client",{name:baseName(prod)||prod});list=(p&&p.clients)||[]}catch(e){return}
+async function giSwapFind(prod,comp){prod=(prod||"").trim();comp=(comp||"").trim();if(!prod||!comp||compKey(prod)===compKey(comp))return null;
+  let list=[];try{const p=await giCall("find_client",{name:baseName(prod)||prod});list=(p&&p.clients)||[]}catch(e){return null}
   const pk=compKey(baseName(prod)||prod),hits=list.filter(c=>{const ck=compKey(c.name);return ck&&pk&&(ck===pk||compSame(ck,pk))});
-  if(hits.length!==1||invState.draft!==D||invState.view!=="draft")return;
-  const c=hits[0],np=comp,nc=c.name;
-  const ok=await confirmDlg("ההפקה והחברה הפוכות?",`<b>${esc(comp)}</b> לא נמצא בחשבונית ירוקה, אבל <b>${esc(nc)}</b> כן — וזה שם ההפקה.<br>לתקן ל: הפקה <b>${esc(np)}</b> · חברה <b>${esc(nc)}</b>?`,"תקן");
-  if(!ok||invState.draft!==D)return;
-  const bk=baseName(prod),ck=compKey(comp),now=Date.now();
+  return hits.length===1?hits[0]:null}
+const giSwapAsk=(comp,c)=>confirmDlg("ההפקה והחברה הפוכות?",`<b>${esc(comp)}</b> לא נמצא בחשבונית ירוקה, אבל <b>${esc(c.name)}</b> כן — וזה שם ההפקה.<br>לתקן ל: הפקה <b>${esc(comp)}</b> · חברה <b>${esc(c.name)}</b>?`,"תקן");
+function giSwapApply(prod,comp,c){const np=comp,nc=c.name,bk=baseName(prod),ck=compKey(comp),now=Date.now();
   const tgt=[...S.rows.values()].filter(r=>r.kind==="work"&&!r.invDoc&&!r.invoice&&baseName(r.production)===bk&&(!r.company||compSame(compKey(r.company),ck)));
   const before=tgt.map(r=>({...r})),sc0={...(S.settings.companies||{})};
   for(const r of tgt){const n={...r,production:np,company:nc,manualName:true,manualCompany:true,manualAt:now};S.rows.set(r.id,n);putRow(n).catch(saveFail)}
   const sc={...sc0};delete sc[bk];sc[baseName(np)]=nc;S.settings.companies=sc;putSettings().catch(saveFail);
+  render();toastUndo(`תוקן: ${np} · ${nc} · ${tgt.length} ימים`,()=>{for(const o of before){S.rows.set(o.id,o);putRow(o).catch(saveFail)}S.settings.companies=sc0;putSettings().catch(saveFail);render()});
+  return {np,nc,now}}
+async function giSwapCheck(D){
+  if(D.swapAsked)return;D.swapAsked=true;const comp=(D.company||"").trim(),prod=(D.production||"").trim();
+  const c=await giSwapFind(prod,comp);if(!c||invState.draft!==D||invState.view!=="draft")return;
+  if(!await giSwapAsk(comp,c)||invState.draft!==D)return;
+  const {np,nc}=giSwapApply(prod,comp,c);
   D.company=nc;D.production=np;D.rows=D.rows.map(r=>S.rows.get(r.id)||r);D.clientName=nc;D.phone=D.phone||c.phone||"";
   if(!D.taxId&&c.taxId)D.taxId=c.taxId;if(!D.email&&c.emails&&c.emails[0])D.email=c.emails[0];
   rebuildLines(D);if(!D.descEdited)D.description=defaultDesc(D);
-  render();renderInv();$("iv_results").innerHTML='<div class="sub" style="color:var(--ok)">✓ השמות תוקנו ופרטי הלקוח הושלמו מחשבונית ירוקה</div>';
-  toastUndo(`תוקן: ${np} · ${nc} · ${tgt.length} ימים`,()=>{for(const o of before){S.rows.set(o.id,o);putRow(o).catch(saveFail)}S.settings.companies=sc0;putSettings().catch(saveFail);render()})}
+  renderInv();$("iv_results").innerHTML='<div class="sub" style="color:var(--ok)">✓ השמות תוקנו ופרטי הלקוח הושלמו מחשבונית ירוקה</div>'}
 function prepInvoice(g){
   const withInv=g.rows.find(r=>r.inv&&(r.inv.clientName||r.inv.taxId));
   const cl=(S.settings.clients||{})[g.company]||{};
