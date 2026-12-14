@@ -4443,12 +4443,12 @@ function shareButtons(doc){
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;
   try{await navigator.clipboard.writeText(b.dataset.copy);toast("הקישור הועתק")}catch(_){const ta=document.createElement("textarea");ta.value=b.dataset.copy;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(__){}ta.remove();toast(ok?"הקישור הועתק":"ההעתקה נחסמה — לחץ על הקישור ושמור משם")}});
 /* lookup client in Green Invoice and let the user pick */
-async function giLookup(name,box,onPick){
+async function giLookup(name,box,onPick,onNone){
   box.innerHTML='<div class="sub" style="padding:8px"><span class="spin" style="display:inline-block;vertical-align:middle"></span> מחפש בחשבונית ירוקה…</div>';
   try{
     const p=await giCall("find_client",{name:String(name).trim()});
     const list=(p&&p.clients)||[];
-    if(!list.length){box.innerHTML='<div class="sub" style="padding:8px">לא נמצא לקוח בשם הזה בחשבונית ירוקה. אפשר לחפש בשם אחר או להשלים ידנית.</div>';return}
+    if(!list.length){box.innerHTML='<div class="sub" style="padding:8px">לא נמצא לקוח בשם הזה בחשבונית ירוקה. אפשר לחפש בשם אחר או להשלים ידנית.</div>';if(onNone)onNone();return}
     // לקוח אחד (או התאמה מדויקת אחת לשם) — ממלאים ישר, בלי רשימה לבחירה
     const nq=String(name).trim().replace(/["״׳']/g,""),exact=list.filter(c=>(c.name||"").replace(/["״׳']/g,"").trim()===nq);
     if(list.length===1||exact.length===1){box.innerHTML="";onPick(list.length===1?list[0]:exact[0]);return}
@@ -4670,7 +4670,7 @@ function renderInv(){
     b.querySelectorAll(".grid input,.grid select").forEach(el=>el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",()=>syncD(el.id)));
     $("iv_back").onclick=()=>{invState.view="list";renderInv()};
     $("iv_go").onclick=()=>createInvoice();
-    $("iv_lookup").onclick=()=>{const q=$("iv_client").value.trim()||D.company;giLookup(q,$("iv_results"),c=>{D.phone=c.phone||"";$("iv_client").value=c.name||"";$("iv_tax").value=c.taxId||"";if(c.emails&&c.emails[0])$("iv_email").value=c.emails[0];syncD("lookup");invState.pvStale=true;toast("הפרטים הושלמו מחשבונית ירוקה")})};
+    $("iv_lookup").onclick=()=>{const q=$("iv_client").value.trim()||D.company;giLookup(q,$("iv_results"),c=>{D.phone=c.phone||"";$("iv_client").value=c.name||"";$("iv_tax").value=c.taxId||"";if(c.emails&&c.emails[0])$("iv_email").value=c.emails[0];syncD("lookup");invState.pvStale=true;toast("הפרטים הושלמו מחשבונית ירוקה")},()=>{D.swapAsked=false;giSwapCheck(D)})};
     $("iv_preview").onclick=()=>previewInvoice();
     $("iv_client").addEventListener("input",()=>{const k=matchClient($("iv_client").value);if(!k)return;let f=false;
       if(k.taxId&&!$("iv_tax").value){$("iv_tax").value=k.taxId;f=true}if(k.email&&!$("iv_email").value){$("iv_email").value=k.email;f=true}
@@ -4680,7 +4680,8 @@ function renderInv(){
       giCall("find_client",{name:D.clientName||D.company}).then(p=>{const list=(p&&p.clients)||[];const norm=x=>String(x||"").replace(/["'״׳’\s]|בע.?מ/g,"");
         const m=list.find(c=>norm(c.name)===norm(D.clientName))||(list.length===1?list[0]:null);
         if(m&&invState.view==="draft"){D.phone=D.phone||m.phone||"";if(!D.taxId&&m.taxId)$("iv_tax").value=m.taxId;if(!D.email&&m.emails&&m.emails[0])$("iv_email").value=m.emails[0];$("iv_client").value=m.name;syncD("lookup");$("iv_results").innerHTML='<div class="sub" style="color:var(--ok)">✓ פרטי הלקוח הושלמו מחשבונית ירוקה</div>'}
-        else if(list.length>1&&invState.view==="draft"){$("iv_results").innerHTML='<div class="sub">נמצאו כמה לקוחות דומים בחשבונית ירוקה — לחץ "משוך פרטים" כדי לבחור.</div>'}}).catch(()=>{})}
+        else if(list.length>1&&invState.view==="draft"){$("iv_results").innerHTML='<div class="sub">נמצאו כמה לקוחות דומים בחשבונית ירוקה — לחץ "משוך פרטים" כדי לבחור.</div>'}
+        else if(!list.length)giSwapCheck(D)}).catch(()=>{})}
     emChips("iv_email");
     syncD("init");
     if(!invState.ok)$("iv_msg").innerHTML='<div class="errbox">אין חיבור לחשבונית ירוקה — ראה הודעה למעלה.</div>';
@@ -4722,13 +4723,32 @@ async function voidInvoice(key){
   render();renderInv();
   if(failed.length||S.store==="none"){await confirmDlg("החשבונית נסגרה, אבל השמירה באפליקציה נכשלה",`${failed.length||rows.length} ימים לא עודכנו. בדוק חיבור, רענן ובטל שוב.`,"הבנתי");return}
   toast(`חשבונית ${d.number?"#"+d.number:""} בוטלה — אפשר להפיק חדשה`)}
+// החברה לא נמצאה בחשבונית ירוקה, אבל שם ההפקה כן → כנראה הסדר בכותרת ביומן הפוך. שואלים, ובאישור מחליפים בכל ימי ההפקה שעוד לא בחשבונית
+async function giSwapCheck(D){
+  const prod=(D.production||"").trim(),comp=(D.company||"").trim();if(!prod||!comp||D.swapAsked)return;D.swapAsked=true;
+  let list=[];try{const p=await giCall("find_client",{name:baseName(prod)||prod});list=(p&&p.clients)||[]}catch(e){return}
+  const pk=compKey(baseName(prod)||prod),hits=list.filter(c=>{const ck=compKey(c.name);return ck&&pk&&(ck===pk||compSame(ck,pk))});
+  if(hits.length!==1||invState.draft!==D||invState.view!=="draft")return;
+  const c=hits[0],np=comp,nc=c.name;
+  const ok=await confirmDlg("ההפקה והחברה הפוכות?",`<b>${esc(comp)}</b> לא נמצא בחשבונית ירוקה, אבל <b>${esc(nc)}</b> כן — וזה שם ההפקה.<br>לתקן ל: הפקה <b>${esc(np)}</b> · חברה <b>${esc(nc)}</b>?`,"תקן");
+  if(!ok||invState.draft!==D)return;
+  const bk=baseName(prod),ck=compKey(comp),now=Date.now();
+  const tgt=[...S.rows.values()].filter(r=>r.kind==="work"&&!r.invDoc&&!r.invoice&&baseName(r.production)===bk&&(!r.company||compSame(compKey(r.company),ck)));
+  const before=tgt.map(r=>({...r})),sc0={...(S.settings.companies||{})};
+  for(const r of tgt){const n={...r,production:np,company:nc,manualName:true,manualCompany:true,manualAt:now};S.rows.set(r.id,n);putRow(n).catch(saveFail)}
+  const sc={...sc0};delete sc[bk];sc[baseName(np)]=nc;S.settings.companies=sc;putSettings().catch(saveFail);
+  D.company=nc;D.production=np;D.rows=D.rows.map(r=>S.rows.get(r.id)||r);D.clientName=nc;D.phone=D.phone||c.phone||"";
+  if(!D.taxId&&c.taxId)D.taxId=c.taxId;if(!D.email&&c.emails&&c.emails[0])D.email=c.emails[0];
+  rebuildLines(D);if(!D.descEdited)D.description=defaultDesc(D);
+  render();renderInv();$("iv_results").innerHTML='<div class="sub" style="color:var(--ok)">✓ השמות תוקנו ופרטי הלקוח הושלמו מחשבונית ירוקה</div>';
+  toastUndo(`תוקן: ${np} · ${nc} · ${tgt.length} ימים`,()=>{for(const o of before){S.rows.set(o.id,o);putRow(o).catch(saveFail)}S.settings.companies=sc0;putSettings().catch(saveFail);render()})}
 function prepInvoice(g){
   const withInv=g.rows.find(r=>r.inv&&(r.inv.clientName||r.inv.taxId));
   const cl=(S.settings.clients||{})[g.company]||{};
   const inv=withInv?withInv.inv:{};
   const [y,m]=S.month.split("-").map(Number);
   const docDate=ymd(new Date()),terms=inv.terms&&inv.terms!=="manual"?inv.terms:(cl.terms||"net30");
-  invState.draft={company:g.company,clientName:inv.clientName||cl.clientName||g.company,taxId:inv.taxId||cl.taxId||"",email:inv.email||cl.email||"",sendEmail:false,
+  invState.draft={company:g.company,production:g.production||"",clientName:inv.clientName||cl.clientName||g.company,taxId:inv.taxId||cl.taxId||"",email:inv.email||cl.email||"",sendEmail:false,
     docDate,terms,dueDate:dueFor(docDate,terms),description:"",descEdited:false,monthLabel:`${HE_MONTHS[m-1]} ${y}`,
     rows:g.rows,sel:new Set(g.rows.filter(r=>!r.invDoc).map(r=>r.id)),lines:[]};
   rebuildLines(invState.draft);{const t=g.rows.find(r=>!r.invDoc&&r.inv&&r.inv.title);if(t){invState.draft.description=t.inv.title;invState.draft.descEdited=true}else invState.draft.description=defaultDesc(invState.draft)}
