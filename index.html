@@ -2394,17 +2394,30 @@ async function syncFromCalendar({manual=false,year=false}={}){
 }
 
 /* push a row to calendar (create / update) — only from a click */
-async function pushRow(r){
+// כותרת מלאה "הפקה. חברה". עדכון אירוע קיים: קוראים אותו קודם, שומרים על השעות ועל שאר התיאור, ומזיזים תאריך רק אם השתנה
+const calTitle=r=>(r.dayType==="prep"?prepLabel(r)+" ":"")+(r.production||r.company||"יום עבודה")+(r.production&&r.company?". "+r.company:"");
+function calDescWith(d0,daily){d0=String(d0||"");const v=String(Math.round(daily));if(parseRate(d0)==null)return d0.trim()?d0.replace(/\s+$/,"")+"\n"+v:v;
+  return d0.replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{3,6}(?:\.\d+)?/,v)}
+async function pushRow(r,prev){
   if(!S.mcp||!S.settings.autoPush)return {skipped:true};
-  const name=(r.dayType==="prep"?prepLabel(r)+" ":"")+(r.production||r.company||"יום עבודה");
+  const name=calTitle(r);
   const desc=r.dayType==="shoot"&&num(r.daily)?String(Math.round(num(r.daily))):"";
-  const base={summary:name,startTime:r.date+"T00:00:00",endTime:addDays(r.date,1)+"T00:00:00",allDay:true};
   const calId=S.settings.calendarId&&S.settings.calendarId!=="primary"?{calendarId:S.settings.calendarId}:{};
   if(r.calEventId){
     if((r.calSpan||1)>1)return {skipped:"multi"};
-    await cal("update_event",{eventId:r.calEventId,...base,description:desc,colorId:String(S.settings.colorId),...calId});
+    const pd=(prev&&prev.date)||r.date;
+    const ev=(await listGrape(addDays(pd,-1),addDays(pd,1))).find(e=>e.id===r.calEventId);
+    if(!ev)return {skipped:"notfound"};
+    const up={eventId:r.calEventId,summary:name,colorId:String(S.settings.colorId),...calId};
+    if(r.dayType==="shoot"&&num(r.daily)&&parseRate(ev.description)!==Math.round(num(r.daily)))up.description=calDescWith(ev.description,num(r.daily));
+    if(r.date!==pd){
+      if(ev.start&&ev.start.date)Object.assign(up,{startTime:r.date+"T00:00:00",endTime:addDays(r.date,1)+"T00:00:00",allDay:true});
+      else if(ev.start&&ev.start.dateTime){const diff=Math.round((Date.parse(r.date+"T12:00:00Z")-Date.parse(pd+"T12:00:00Z"))/864e5),ed=(ev.end&&ev.end.dateTime)||ev.start.dateTime;
+        Object.assign(up,{startTime:r.date+ev.start.dateTime.slice(10,19),endTime:addDays(ed.slice(0,10),diff)+ed.slice(10,19),allDay:false})}}
+    await cal("update_event",up);r.calName=name;
     return {updated:true};
   }
+  const base={summary:name,startTime:r.date+"T00:00:00",endTime:addDays(r.date,1)+"T00:00:00",allDay:true};
   const p=await cal("create_event",{...base,description:desc,colorId:String(S.settings.colorId),useDefaultReminders:false,...calId});
   const id=findId(p);if(id){r.calEventId=id;r.calSpan=1;r.calName=name;r.source=r.source||"app";if(p.htmlLink)r.calLink=p.htmlLink}
   return {created:true,id};
@@ -4078,7 +4091,7 @@ $("form").addEventListener("submit",async e=>{
   const clkMsg=clockFromForm(r);
   $("fSave").disabled=true;
   try{
-    const needPush=r.kind==="work"&&S.mcp&&S.settings.autoPush&&(isNew&&!r.calEventId||(r.calEventId&&(r.calSpan||1)===1&&prev&&(prev.date!==r.date||prev.production!==r.production||num(prev.daily)!==num(r.daily)||prev.dayType!==r.dayType)));
+    const needPush=r.kind==="work"&&S.mcp&&S.settings.autoPush&&(isNew&&!r.calEventId||(r.calEventId&&(r.calSpan||1)===1&&prev&&(prev.date!==r.date||prev.production!==r.production||(prev.company||"")!==(r.company||"")||num(prev.daily)!==num(r.daily)||prev.dayType!==r.dayType)));
     if(needPush)r.pendingPush=true;
     await putRow(r);
     for(const o of propagate)await putRow(o);
@@ -4088,7 +4101,7 @@ $("form").addEventListener("submit",async e=>{
     if(needPush){
       // בזמן שהיומן מתעדכן אפשר כבר לשלוח מחשבון / לסמן ביום דברים — לכן כותבים על הגרסה העדכנית של היום, ולא על העותק מתחילת השמירה
       const fresh=()=>{const cur=S.rows.get(r.id);const n=cur&&cur!==r?{...cur}:r;for(const k of ["calEventId","calSpan","calName","calLink","source"])if(r[k]!==undefined)n[k]=r[k];delete n.pendingPush;return n};
-      try{const res=await pushRow(r);delete r.pendingPush;await putRow(fresh());toast((res.created?"נשמר ונוסף ליומן":res.updated?"נשמר ועודכן ביומן":"נשמר")+extraMsg+clkMsg)}
+      try{const res=await pushRow(r,prev);delete r.pendingPush;await putRow(fresh());toast((res.created?"נשמר ונוסף ליומן":res.updated?"נשמר ועודכן ביומן":res.skipped==="notfound"?"נשמר כאן. האירוע לא נמצא ביומן, לכן לא עודכן":"נשמר")+extraMsg+clkMsg)}
       catch(err){delete r.pendingPush;await putRow(fresh());const x=calErrText(err);toast("נשמר כאן, אבל לא ביומן: "+x.msg);setCal({state:"error",err})}
     }else toast("נשמר"+extraMsg+clkMsg);
   }catch(err){S.afterSave=null;S.swipeSave=false;toast(err&&err.code==="quota_exceeded"?"נגמר המקום לשמירת נתונים. מחק רשומות ישנות ונסה שוב.":"לא הצלחתי לשמור. נסה שוב.")}
