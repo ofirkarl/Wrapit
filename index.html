@@ -114,6 +114,8 @@ tr.done>td,.rcard.done>:not(.paidbtn):not(.r2b){filter:grayscale(1);opacity:.5}.
 .vatsw{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:4px 2px;color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:38px}.vatsw[hidden]{display:none}.vatsw{-webkit-tap-highlight-color:transparent}.vatsw:focus:not(:focus-visible){outline:none;box-shadow:none}.vatsw i{position:relative;width:36px;height:21px;border-radius:999px;background:color-mix(in srgb,currentColor 22%,transparent);transition:background .2s}.vatsw i::after{content:"";position:absolute;top:2.5px;right:2.5px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.vatsw[aria-checked="true"] i{background:#2fd16a;animation:vatneon 2.4s ease-in-out infinite}@keyframes vatneon{0%,100%{box-shadow:0 0 3px #2fd16a,0 0 7px rgba(47,209,106,.45)}50%{box-shadow:0 0 6px #2fd16a,0 0 15px rgba(47,209,106,.7)}}@media (prefers-reduced-motion:reduce){.vatsw[aria-checked="true"] i{animation:none;box-shadow:0 0 6px rgba(47,209,106,.6)}}.vatsw[aria-checked="true"] i::after{transform:translateX(-15px)}
 .vatl{display:block;font-size:10px;font-weight:600;opacity:.65;white-space:nowrap;line-height:1.1;text-align:left;direction:rtl}
 #cmpBody .cmpst{margin:12px 0 10px;padding:10px 12px;border-radius:12px;font-weight:700}#cmpBody .cmpst.ok{background:var(--ok-soft,#e8f3d6);color:var(--ok)}#cmpBody .cmpst.bad{background:var(--warn-soft,#fdf1df);color:var(--warn)}
+.tile.tlink{cursor:pointer;position:relative}.tile.tlink:hover{border-color:var(--accent)}.tile.tlink:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.tile .tchev{color:var(--muted);margin-inline-start:4px;vertical-align:-2px;display:inline-flex}
+#ovIncD .dlg{max-width:min(560px,100%);overflow:hidden;display:flex;flex-direction:column;max-height:90vh}#idBody{overflow:auto;margin-top:8px}#idBody table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}#idBody th,#idBody td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;overflow-wrap:anywhere}#idBody th{font-size:12px;color:var(--muted);font-weight:600}#idBody td.num,#idBody th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}#idBody tr.ygrp td{background:var(--bg);font-weight:700;color:var(--muted)}#idBody tfoot td{font-weight:700;border-bottom:0}#idBody tr[data-incrow],#idBody tr[data-incy]{cursor:pointer}
 #ovCmp .dlg{max-width:min(560px,100%);overflow:hidden}#cmpBody table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}#cmpBody th.num{width:23%}#cmpBody td.num,#cmpBody th.num{padding-left:2px;padding-right:4px}#cmpBody td:first-child{white-space:normal;overflow-wrap:anywhere}#cmpBody td.num{font-size:13px}#cmpBody th,#cmpBody td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}#cmpBody th{font-size:12px;color:var(--muted);font-weight:600}
 #cmpBody td.num,#cmpBody th.num{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}#cmpBody tr.diff td{background:var(--warn-soft,#fdf1df)}#cmpBody tr.diff td.num b{color:var(--warn)}#cmpBody td.miss{color:var(--muted)}
 #cmpBody tfoot td{font-weight:700;border-bottom:0}#cmpBody tfoot tr.vat td{font-weight:400;color:var(--muted);font-size:13px}#cmpBody .cmpbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -1417,6 +1419,13 @@ body{overflow-x:clip}
     <div id="cmpBody"></div>
   </div>
 </div>
+<div class="ov" id="ovIncD" role="dialog" aria-modal="true" aria-labelledby="idT">
+  <div class="dlg xdlg" style="max-width:560px">
+    <button type="button" class="btn ghost icon fX" id="idX" aria-label="סגור"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="idT"></h2><div class="sub" id="idS"></div>
+    <div id="idBody"></div>
+  </div>
+</div>
 <div class="ov" id="ovConfirm" role="alertdialog" aria-modal="true" aria-labelledby="cTitle">
   <div class="dlg xdlg" style="max-width:420px">
     <button type="button" class="btn ghost icon fX" id="cX" aria-label="סגור"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -2497,7 +2506,7 @@ function render(){if(!S.pgForce&&S.pgLock&&Date.now()<S.pgLock){clearTimeout(S.p
 function hmm(h){const m=Math.round(h*60),H=Math.floor(m/60),M=m%60;return M?`${H}:${String(M).padStart(2,"0")}`:String(H)}
 function fmtH(h){return (Math.round(h*100)/100).toString()}
 const CHEVS='<svg class="chevs" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6l5 5 5-5M7 13l5 5 5-5"/></svg>';
-const ICP={dollar:'<path d="M12 3.5v17"/><path d="M16.2 7.6c-.6-1.5-2.2-2.4-4.2-2.4-2.5 0-4.2 1.3-4.2 3.1 0 4.2 8.6 2.5 8.6 6.9 0 1.9-1.9 3.3-4.4 3.3-2.3 0-4-1-4.6-2.7"/>',fileok:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14.5l2 2 4-4.5"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',plus:'<path d="M12 5v14M5 12h14"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',fold:'<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',send:'<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',up:'<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',clock:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.3 2.3M9.5 2.5h5M12 2.5V6"/>',calc:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5v3.5M8.5 18h.01M12 18h.01"/>',off:'<path d="M3 3l18 18"/><path d="M5 12.5a10 10 0 0 1 4-2.3M14.6 10.2A10 10 0 0 1 19 12.5M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/>',reset:'<path d="M3 4v5h5"/><path d="M4 13a8 8 0 1 0 2.3-6.3L3 9"/>',pin:'<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',car:'<path d="M3.5 17.5V13l2-5.2A2 2 0 0 1 7.4 6.5h9.2a2 2 0 0 1 1.9 1.3l2 5.2v4.5"/><path d="M3.5 13h17M3.5 17.5h1.6M18.9 17.5h1.6M9.6 17.5h4.8"/><circle cx="7.4" cy="17.5" r="2"/><circle cx="16.6" cy="17.5" r="2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',download:'<path d="M12 3.5v11.5M7 10l5 5 5-5M5 20.5h14"/>',alert:'<path d="M10.3 4L2 18.2a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17.3h.01"/>',undo:'<path d="M9 14.5l-5-5 5-5"/><path d="M4 9.5h10.5a5.5 5.5 0 0 1 0 11H11"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>'};
+const ICP={chevl:'<path d="M15 6l-6 6 6 6"/>',dollar:'<path d="M12 3.5v17"/><path d="M16.2 7.6c-.6-1.5-2.2-2.4-4.2-2.4-2.5 0-4.2 1.3-4.2 3.1 0 4.2 8.6 2.5 8.6 6.9 0 1.9-1.9 3.3-4.4 3.3-2.3 0-4-1-4.6-2.7"/>',fileok:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14.5l2 2 4-4.5"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',plus:'<path d="M12 5v14M5 12h14"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',fold:'<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',send:'<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',up:'<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',clock:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.3 2.3M9.5 2.5h5M12 2.5V6"/>',calc:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5v3.5M8.5 18h.01M12 18h.01"/>',off:'<path d="M3 3l18 18"/><path d="M5 12.5a10 10 0 0 1 4-2.3M14.6 10.2A10 10 0 0 1 19 12.5M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/>',reset:'<path d="M3 4v5h5"/><path d="M4 13a8 8 0 1 0 2.3-6.3L3 9"/>',pin:'<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',car:'<path d="M3.5 17.5V13l2-5.2A2 2 0 0 1 7.4 6.5h9.2a2 2 0 0 1 1.9 1.3l2 5.2v4.5"/><path d="M3.5 13h17M3.5 17.5h1.6M18.9 17.5h1.6M9.6 17.5h4.8"/><circle cx="7.4" cy="17.5" r="2"/><circle cx="16.6" cy="17.5" r="2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',download:'<path d="M12 3.5v11.5M7 10l5 5 5-5M5 20.5h14"/>',alert:'<path d="M10.3 4L2 18.2a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17.3h.01"/>',undo:'<path d="M9 14.5l-5-5 5-5"/><path d="M4 9.5h10.5a5.5 5.5 0 0 1 0 11H11"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>'};
 function ico(n,s){s=s||18;return `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[n]}</svg>`}
 const ICO_STOP='<svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>';
 const ICO_PLAY='<svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
@@ -2765,6 +2774,7 @@ function incSplitEditor(l){
     <div class="hint" data-sleft></div>
     <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn" data-sev="half">חצי-חצי</button><button type="button" class="btn primary" data-sev="save">שמור פיצול</button><button type="button" class="btn" data-sev="cancel">ביטול</button></div>
   </div></td></tr>`}
+const TC=" tlink",TI=`<span class="tchev">${ico("chevl",14)}</span>`,TD=k=>`data-incd="${k}" role="button" tabindex="0"`;
 function incDash(L,yrs,sum,inc,rev){
   const total=inc();const car=sum("car"),eq=sum("equip");
   const yv=yrs.map((yy,i)=>({label:yy,v:inc(yy),c:`var(--y${Math.min(i,5)+1})`})).filter(x=>x.v>0);
@@ -2791,31 +2801,78 @@ function incDash(L,yrs,sum,inc,rev){
       <ul class="dleg dleg-row"><li><span class="sw" style="background:var(--c-car)"></span>רכב</li><li><span class="sw" style="background:var(--c-eq)"></span>ציוד</li></ul></div>`})();
   const revSum=rev.reduce((s,l)=>s+l.amount,0);
   const kpis=`<div class="dkpis">
-    <div class="tile"><div class="l">רכב</div><div class="v">${money(car)}</div><div class="sub">${pct(car)} מהסה״כ</div></div>
-    <div class="tile"><div class="l">ציוד</div><div class="v">${money(eq)}</div><div class="sub">${pct(eq)} מהסה״כ</div></div>
-    <div class="tile"><div class="l">ממוצע לשנה</div><div class="v">${money(yv.length?total/yv.length:0)}</div><div class="sub">${yv.length} שנים עם הכנסה</div></div>
-    <div class="tile main"><div class="l">סה״כ הכנסות רכב וציוד</div><div class="v">${money(total)}</div><div class="sub">${yrs.length?yrs[0]+"–"+yrs[yrs.length-1]:""} · לפני מע״מ</div></div></div>`;
+    <div class="tile${TC}" ${TD("car")}><div class="l">רכב${TI}</div><div class="v">${money(car)}</div><div class="sub">${pct(car)} מהסה״כ</div></div>
+    <div class="tile${TC}" ${TD("equip")}><div class="l">ציוד${TI}</div><div class="v">${money(eq)}</div><div class="sub">${pct(eq)} מהסה״כ</div></div>
+    <div class="tile${TC}" ${TD("avg")}><div class="l">ממוצע לשנה${TI}</div><div class="v">${money(yv.length?total/yv.length:0)}</div><div class="sub">${yv.length} שנים עם הכנסה</div></div>
+    <div class="tile main${TC}" ${TD("all")}><div class="l">סה״כ הכנסות רכב וציוד${TI}</div><div class="v">${money(total)}</div><div class="sub">${yrs.length?yrs[0]+"–"+yrs[yrs.length-1]:""} · לפני מע״מ</div></div></div>`;
   return `<div class="dash">${kpis}<div class="dgrid">${donut(cv,[money(total).replace(/\.00$/,""),"סה״כ"],"רכב מול ציוד")}${donut(yv,[String(yv.length),"שנים"],"חלוקה לפי שנים")}${bars}</div></div>`;
 }
+async function incDocOpen(b){
+    if(b.dataset.url){window.open(b.dataset.url,"_blank","noopener");return}
+    const n=b.textContent;b.disabled=true;b.textContent="פותח…";
+    try{const p=await giCall("get_document_links",{id:b.dataset.incdoc});const L=(p&&p.links)||p||{};const url=typeof L==="string"?L:(L.he||L.origin||L.en||"");
+      if(!url)throw {code:"tool_error",message:"לא התקבל קישור"};
+      b.dataset.url=url;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.className="linkbtn";a.innerHTML=esc(n.replace(" ↗","").trim())+" · פתח PDF "+ico("ext",13);b.replaceWith(a);
+      const w=window.open(url,"_blank","noopener");if(!w)toast("הקישור מוכן — לחץ עליו כדי לפתוח")}
+    catch(e){b.disabled=false;b.textContent=n;toast(giErr(e,false))}}
+/* לחיצה על ריבוע סיכום: פירוט מדויק של מה שנכנס לסכום */
+function incDetail(kind){
+  const dd=d=>d.split("-").reverse().join("/"),H={car:"רכב",equip:"ציוד",all:"סה״כ הכנסות רכב וציוד",avg:"ממוצע לשנה",exp:"עוד לא בחשבונית",inv:"בחשבונית, לא שולם",paid:"שולם — כבר נכנס",noamt:"מוזכר רכב/ציוד בלי סכום"};
+  let sub="",html="";
+  if(["car","equip","all","avg"].includes(kind)){
+    const L=incLines(),cats=kind==="all"||kind==="avg"?INC_INCOME:[kind];
+    const items=L.flatMap(l=>l.parts.filter(p=>cats.includes(p.cat)&&p.amount).map(p=>({l,cat:p.cat,amount:p.amount}))).sort((a,b)=>b.l.date.localeCompare(a.l.date));
+    const tot=items.reduce((s,x)=>s+x.amount,0),yrs=[...new Set(items.map(x=>x.l.date.slice(0,4)))].sort().reverse();
+    const ys=(yy,c)=>items.filter(x=>x.l.date.slice(0,4)===yy&&(!c||x.cat===c)).reduce((s,x)=>s+x.amount,0);
+    if(kind==="avg"){
+      sub=`${yrs.length} שנים · ממוצע ${money(yrs.length?tot/yrs.length:0)}`;
+      html=`<table><thead><tr><th>שנה</th><th class="num">רכב</th><th class="num">ציוד</th><th class="num">סה״כ</th></tr></thead><tbody>${yrs.map(yy=>`<tr data-incy="${yy}" tabindex="0"><td><b>${yy}</b><div class="sub">${items.filter(x=>x.l.date.startsWith(yy)).length} שורות</div></td><td class="num">${money(ys(yy,"car"))}</td><td class="num">${money(ys(yy,"equip"))}</td><td class="num"><b>${money(ys(yy))}</b></td></tr>`).join("")}</tbody>
+        <tfoot><tr><td>סה״כ</td><td class="num">${money(items.filter(x=>x.cat==="car").reduce((s,x)=>s+x.amount,0))}</td><td class="num">${money(items.filter(x=>x.cat==="equip").reduce((s,x)=>s+x.amount,0))}</td><td class="num">${money(tot)}</td></tr><tr><td colspan="3">ממוצע לשנה (סה״כ ÷ ${yrs.length})</td><td class="num">${money(yrs.length?tot/yrs.length:0)}</td></tr></tfoot></table>`;
+    }else{
+      sub=`${items.length===1?"שורה אחת":items.length+" שורות"} · ${money(tot)} · לפני מע״מ`;
+      html=items.length?`<table><colgroup><col style="width:64px"><col><col style="width:96px"></colgroup><thead><tr><th>תאריך</th><th>פירוט</th><th class="num">סכום</th></tr></thead><tbody>${yrs.map(yy=>`<tr class="ygrp"><td colspan="2">${yy}</td><td class="num">${money(ys(yy))}</td></tr>`+
+        items.filter(x=>x.l.date.slice(0,4)===yy).map(x=>{const l=x.l;return `<tr><td>${dd(l.date).slice(0,5)}</td><td><b>${esc(l.client||"")}</b><div dir="auto">${esc(l.line||"")}${l.qty>1?` <span class="sub">(${l.qty}×${money(l.price)})</span>`:""}</div><div class="sub">${l.ext?esc(l.doc||""):incDocLink(l)}${kind==="all"?` · ${INC_CAT[x.cat]}`:""}${l.cat==="split"?` · חלק מ-${money(l.amount)}`:""}</div></td><td class="num">${money(x.amount)}</td></tr>`}).join("")).join("")}</tbody>
+        <tfoot><tr><td colspan="2">סה״כ</td><td class="num">${money(tot)}</td></tr></tfoot></table>`:'<div class="note">אין שורות.</div>';
+    }
+  }else{
+    const {rows,st}=incExpRows(),list=rows.filter(x=>st(x)===kind).sort((a,b)=>b.r.date.localeCompare(a.r.date));
+    const tot=list.reduce((s,x)=>s+x.car+x.equip,0);
+    sub=`${list.length===1?"יום אחד":list.length+" ימים"}${kind==="noamt"?"":" · "+money(tot)}`;
+    html=list.length?`<table><colgroup><col style="width:64px"><col><col style="width:96px"></colgroup><thead><tr><th>תאריך</th><th>הפקה</th><th class="num">סכום</th></tr></thead><tbody>${list.map(x=>{const r=x.r;return `<tr data-incrow="${esc(r.id)}" tabindex="0"><td>${dd(r.date).slice(0,5)}<div class="sub">${r.date.slice(0,4)}</div></td><td><b>${esc(r.production||"")}</b>${r.company?`<div class="sub">${esc(r.company)}</div>`:""}${r.eqDesc?`<div class="sub">ציוד: ${esc(r.eqDesc)}</div>`:""}${r.invDoc&&r.invDoc.number?`<div class="sub">חשבונית #${esc(r.invDoc.number)}</div>`:""}</td><td class="num">${kind==="noamt"?"—":money(x.car+x.equip)}${x.car&&x.equip?`<div class="sub">רכב ${money(x.car)}</div><div class="sub">ציוד ${money(x.equip)}</div>`:x.car?'<div class="sub">רכב</div>':x.equip?'<div class="sub">ציוד</div>':""}</td></tr>`}).join("")}</tbody>
+      ${kind==="noamt"?"":`<tfoot><tr><td colspan="2">סה״כ</td><td class="num">${money(tot)}</td></tr></tfoot>`}</table>`:'<div class="note">אין ימים.</div>';
+  }
+  $("idT").textContent=H[kind]||"";$("idS").textContent=sub;$("idBody").innerHTML=html;
+  $("idBody").querySelectorAll("[data-incdoc]").forEach(b=>b.onclick=e=>{e.stopPropagation();incDocOpen(b)});
+  $("idBody").onclick=e=>{const tr=e.target.closest("tr[data-incrow]");if(tr){const r=S.rows.get(tr.dataset.incrow);if(r){closeOv("ovIncD");openForm(r)}return}
+    const y=e.target.closest("tr[data-incy]");if(y)incDetailYear(y.dataset.incy)};
+  if(!$("ovIncD").classList.contains("open"))openOv("ovIncD");$("idBody").scrollTop=0;
+}
+function incDetailYear(yy){incDetail("all");const b=$("idBody");$("idT").textContent="הכנסות רכב וציוד "+yy;
+  let keep=false;b.querySelectorAll("tbody tr").forEach(tr=>{if(tr.classList.contains("ygrp"))keep=tr.textContent.startsWith(yy);if(!keep)tr.remove()});
+  const t=b.querySelector(".ygrp .num");if(t){const f=b.querySelector("tfoot .num");if(f)f.textContent=t.textContent}const n=b.querySelectorAll("tbody tr:not(.ygrp)").length;$("idS").textContent=`${n===1?"שורה אחת":n+" שורות"} · ${t?t.textContent:""} · לפני מע״מ`}
 function incTipWire(box){
   let tip=document.getElementById("dtip");if(!tip){tip=document.createElement("div");tip.id="dtip";tip.className="dtip";tip.hidden=true;document.body.appendChild(tip)}
   box.querySelectorAll("[data-tip]").forEach(el=>{el.addEventListener("mousemove",e=>{tip.textContent=el.dataset.tip;tip.hidden=false;tip.style.left=(e.clientX+12)+"px";tip.style.top=(e.clientY+12)+"px"});el.addEventListener("mouseleave",()=>tip.hidden=true)});
 }
-function incExpected(){
+function incExpRows(){
   const today=ymd(new Date());
   if(!S.settings.incTrackFrom){S.settings.incTrackFrom=today;putSettings().catch(saveFail)}
   const from=S.settings.incTrackFrom;const kw=/רכב|ציוד/;
   const rows=[...S.rows.values()].filter(r=>r.kind==="work"&&r.date&&r.date>=from&&passF(r)).map(r=>{const c=calcFor(r)||{};
     const mention=[r.production,r.notes,r.calName,r.inv&&r.inv.title,r.eqDesc].some(t=>kw.test(String(t||"")));
     return {r,car:c.car||0,equip:c.equip||0,mention}}).filter(x=>x.car||x.equip||x.mention).sort((a,b)=>a.r.date.localeCompare(b.r.date));
-  const st=x=>x.r.paid?"paid":(x.r.invoice||x.r.invDoc)?"inv":"exp";
-  const T={exp:0,inv:0,paid:0};rows.forEach(x=>T[st(x)]+=x.car+x.equip);
+  const st=x=>!x.car&&!x.equip?"noamt":x.r.paid?"paid":(x.r.invoice||x.r.invDoc)?"inv":"exp";
+  return {rows,st,from}}
+function incExpected(){
+  const {rows,st,from}=incExpRows();
+  const T={exp:0,inv:0,paid:0,noamt:0};rows.forEach(x=>T[st(x)]+=x.car+x.equip);
   const noAmt=rows.filter(x=>!x.car&&!x.equip).length;
-  const tiles=`<div class="dkpis" style="margin-top:12px">
-    <div class="tile main"><div class="l">הכנסות צפויות (טרם חשבונית)</div><div class="v">${money(T.exp)}</div><div class="sub">רכב וציוד מימי עבודה מ-${from.split("-").reverse().join("/")}</div></div>
-    <div class="tile"><div class="l">בחשבונית — ממתין לתשלום</div><div class="v">${money(T.inv)}</div></div>
-    <div class="tile"><div class="l">שולם</div><div class="v">${money(T.paid)}</div></div>
-    ${noAmt?`<div class="tile warnt"><div class="l">מוזכר רכב/ציוד בלי סכום</div><div class="v">${noAmt}</div><div class="sub">פתח את היום והזן מחיר</div></div>`:""}</div>`;
+  const C={exp:0,inv:0,paid:0,noamt:0};rows.forEach(x=>C[st(x)]++);const dn=n=>n===1?"יום אחד":n+" ימים";
+  const tiles=`<div class="dtitle" style="margin-top:16px">רכב וציוד מימי עבודה — איפה עומד הכסף</div><div class="sub" style="margin:-4px 0 8px">מימי העבודה מ-${from.split("-").reverse().join("/")} שסומן בהם רכב או ציוד</div><div class="dkpis">
+    <div class="tile main${TC}" ${TD("exp")}><div class="l">עוד לא בחשבונית${TI}</div><div class="v">${money(T.exp)}</div><div class="sub">${dn(C.exp)} · צריך להוציא חשבונית</div></div>
+    <div class="tile${TC}" ${TD("inv")}><div class="l">בחשבונית, לא שולם${TI}</div><div class="v">${money(T.inv)}</div><div class="sub">${dn(C.inv)} · מחכה לתשלום מההפקה</div></div>
+    <div class="tile${TC}" ${TD("paid")}><div class="l">שולם${TI}</div><div class="v">${money(T.paid)}</div><div class="sub">${dn(C.paid)} · כבר נכנס</div></div>
+    ${noAmt?`<div class="tile warnt${TC}" ${TD("noamt")}><div class="l">מוזכר רכב/ציוד בלי סכום${TI}</div><div class="v">${noAmt}</div><div class="sub">פתח את היום והזן מחיר</div></div>`:""}</div>`;
   const stl={exp:'<span class="chip warn">צפוי</span>',inv:'<span class="chip">בחשבונית</span>',paid:'<span class="chip on">✓ שולם</span>'};
   const table=`<details class="fold" style="margin-top:12px"><summary><span>הכנסות צפויות מעבודות (${rows.length})</span><span class="sum">מ-${from.split("-").reverse().join("/")} · ${money(T.exp+T.inv+T.paid)}</span></summary>
     <div class="irow"><label>לעקוב מתאריך<input type="date" id="incTrack" value="${esc(from)}"></label><span class="hint">כל יום עבודה מהתאריך הזה עם "רכב שלי", "ציוד שלי" או אזכור של רכב/ציוד בשם, בהערות או ביומן.</span></div>
@@ -3276,20 +3333,15 @@ function renderInc(){
   if($("incSetGo"))$("incSetGo").onclick=()=>{openSettings();setTimeout(()=>{const f=$("setInc");if(f){f.open=true;f.scrollIntoView({block:"start"})}},50)};
   {const ef=$("extFold");if(ef){ef.addEventListener("toggle",()=>{if(ef.open)diffMarkSeen()});if(S.diffOpen){ef.open=true;S.diffOpen=false;diffMarkSeen()}}}
   if(false)$("incTrack").onchange=()=>{const v=$("incTrack").value;if(!v)return;S.settings.incTrackFrom=v;putSettings().catch(saveFail);const open=[...box.querySelectorAll("details")].map(d=>d.open);renderInc();box.querySelectorAll("details").forEach((d,i)=>{if(open[i])d.open=true})};
-  box.onclick=e=>{const row=e.target.closest("tr[data-id]");if(row){const r=S.rows.get(row.dataset.id);if(r)openForm(r);return}
+  box.querySelectorAll("[data-incd]").forEach(t=>t.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();incDetail(t.dataset.incd)}});
+  box.onclick=e=>{const td=e.target.closest("[data-incd]");if(td){incDetail(td.dataset.incd);return}
+    const row=e.target.closest("tr[data-id]");if(row){const r=S.rows.get(row.dataset.id);if(r)openForm(r);return}
     const mo=e.target.closest("tr[data-month]");if(mo){S.month=mo.dataset.month;S.tab="work";render();syncFromCalendar()}};
   if($("incCopy"))$("incCopy").onclick=()=>copyInc();
   box.querySelectorAll("[data-inckey]").forEach(sel=>sel.onchange=()=>{const k=sel.dataset.inckey;const ov={...(S.settings.incOverrides||{})};
     const l=incLines().find(x=>x.key===k);if(l&&sel.value===l.auto)delete ov[k];else ov[k]=sel.value;
     S.settings.incOverrides=ov;putSettings().catch(()=>toast("השינוי לא נשמר"));const open=[...box.querySelectorAll("details")].map(d=>d.open);renderInc();box.querySelectorAll("details").forEach((d,i)=>{if(open[i])d.open=true});toast("הקטגוריה עודכנה")});
-  box.querySelectorAll("[data-incdoc]").forEach(b=>b.onclick=async()=>{
-    if(b.dataset.url){window.open(b.dataset.url,"_blank","noopener");return}
-    const n=b.textContent;b.disabled=true;b.textContent="פותח…";
-    try{const p=await giCall("get_document_links",{id:b.dataset.incdoc});const L=(p&&p.links)||p||{};const url=typeof L==="string"?L:(L.he||L.origin||L.en||"");
-      if(!url)throw {code:"tool_error",message:"לא התקבל קישור"};
-      b.dataset.url=url;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.className="linkbtn";a.innerHTML=esc(n.replace(" ↗","").trim())+" · פתח PDF "+ico("ext",13);b.replaceWith(a);
-      const w=window.open(url,"_blank","noopener");if(!w)toast("הקישור מוכן — לחץ עליו כדי לפתוח")}
-    catch(e){b.disabled=false;b.textContent=n;toast(giErr(e,false))}});
+  box.querySelectorAll("[data-incdoc]").forEach(b=>b.onclick=()=>incDocOpen(b));
   const saveOv=(k,v)=>{const ov={...(S.settings.incOverrides||{})};if(v===undefined)delete ov[k];else ov[k]=v;S.settings.incOverrides=ov;putSettings().catch(()=>toast("השינוי לא נשמר"));const open=[...box.querySelectorAll("details")].map(d=>d.open);renderInc();box.querySelectorAll("details").forEach((d,i)=>{if(open[i])d.open=true})};
   box.querySelectorAll("[data-incunsplit]").forEach(b=>b.onclick=()=>{saveOv(b.dataset.incunsplit,undefined);toast("הפיצול בוטל")});
   box.querySelectorAll("[data-incsplit]").forEach(b=>b.onclick=()=>{
@@ -3361,7 +3413,7 @@ window.addEventListener("popstate",()=>{if(navIgnore){navIgnore=false;return}nav
 function openOv(id){setTimeout(navSync,0);if(S.noFocus&&$(id).classList.contains("open"))return;lastFocus=document.activeElement;$(id).classList.add("open");setTimeout(()=>{const f=$(id).querySelector("input:not([type=hidden]),select,textarea,button:not(.fX)");f&&f.focus()},20)}
 function closeOv(id){setTimeout(navSync,0);$(id).classList.remove("open");lastFocus&&lastFocus.focus&&lastFocus.focus()}
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){for(const id of ["ovConfirm","ovPg","ovForm","ovSet","ovInv"])if($(id).classList.contains("open")){if(id==="ovConfirm")confirmRes(false);else closeOv(id);break}}
+  if(e.key==="Escape"){for(const id of ["ovConfirm","ovIncD","ovPg","ovForm","ovSet","ovInv"])if($(id).classList.contains("open")){if(id==="ovConfirm")confirmRes(false);else closeOv(id);break}}
   if(e.key==="Tab"){const ov=[...document.querySelectorAll(".ov.open")].pop();if(!ov)return;const f=[...ov.querySelectorAll("button,input,select,textarea")].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){z.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===z){a.focus();e.preventDefault()}}
 });
 
@@ -4569,6 +4621,7 @@ function renderCmp(rows,d,doc,err){
     `<div class="cmpbtns">${d.url?`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">${ico("download",15)} PDF</a>`:""}<button type="button" class="btn" id="cmpOk">סגור</button></div>`;
   $("cmpOk").onclick=()=>closeOv("ovCmp")}
 $("cmpX").onclick=()=>closeOv("ovCmp");
+$("idX").onclick=()=>closeOv("ovIncD");$("ovIncD").addEventListener("click",e=>{if(e.target===$("ovIncD"))closeOv("ovIncD")});
 function buildLines(rows){
   const R2=v=>Math.round((v||0)*100)/100;const dd=d=>d.split("-").reverse().slice(0,2).join("/");
   const prods=rs=>[...new Set(rs.map(r=>r.production||"").filter(Boolean))].join(", ");
