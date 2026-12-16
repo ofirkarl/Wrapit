@@ -2816,22 +2816,29 @@ async function incDocOpen(b){
       const w=window.open(url,"_blank","noopener");if(!w)toast("הקישור מוכן — לחץ עליו כדי לפתוח")}
     catch(e){b.disabled=false;b.textContent=n;toast(giErr(e,false))}}
 /* לחיצה על ריבוע סיכום: פירוט מדויק של מה שנכנס לסכום */
-function incDetail(kind){
+function incDetail(kind,pre,back){
   const dd=d=>d.split("-").reverse().join("/"),H={car:"רכב",equip:"ציוד",all:"סה״כ הכנסות רכב וציוד",avg:"ממוצע לשנה",exp:"עוד לא בחשבונית",inv:"בחשבונית, לא שולם",paid:"שולם — כבר נכנס",noamt:"מוזכר רכב/ציוד בלי סכום"};
   let sub="",html="";
-  if(["car","equip","all","avg"].includes(kind)){
-    const L=incLines(),cats=kind==="all"||kind==="avg"?INC_INCOME:[kind];
-    const items=L.flatMap(l=>l.parts.filter(p=>cats.includes(p.cat)&&p.amount).map(p=>({l,cat:p.cat,amount:p.amount}))).sort((a,b)=>b.l.date.localeCompare(a.l.date));
+  if(["car","equip","all","avg","lines"].includes(kind)){
+    const L=incLines(),cats=kind==="car"||kind==="equip"?[kind]:INC_INCOME;
+    const items=L.flatMap(l=>l.parts.filter(p=>cats.includes(p.cat)&&p.amount).map(p=>({l,cat:p.cat,amount:p.amount}))).filter(x=>!pre||x.l.date.startsWith(pre)).sort((a,b)=>b.l.date.localeCompare(a.l.date));
     const tot=items.reduce((s,x)=>s+x.amount,0),yrs=[...new Set(items.map(x=>x.l.date.slice(0,4)))].sort().reverse();
     const ys=(yy,c)=>items.filter(x=>x.l.date.slice(0,4)===yy&&(!c||x.cat===c)).reduce((s,x)=>s+x.amount,0);
-    if(kind==="avg"){
+    if(kind==="all"){
+      const ms=[...new Set(items.map(x=>x.l.date.slice(0,7)))].sort().reverse();
+      const msum=(m,c)=>items.filter(x=>x.l.date.startsWith(m)&&(!c||x.cat===c)).reduce((s,x)=>s+x.amount,0);
+      sub=`${ms.length===1?"חודש אחד":ms.length+" חודשים"} · ${money(tot)} · לפני מע״מ`;
+      html=items.length?`<table><colgroup><col><col style="width:27%"><col style="width:27%"><col style="width:27%"></colgroup><thead><tr><th>חודש</th><th class="num">רכב</th><th class="num">ציוד</th><th class="num">סה״כ</th></tr></thead><tbody>${yrs.map(yy=>`<tr class="ygrp"><td>${yy}</td><td class="num">${money(ys(yy,"car"))}</td><td class="num">${money(ys(yy,"equip"))}</td><td class="num">${money(ys(yy))}</td></tr>`+
+        ms.filter(m=>m.startsWith(yy)).map(m=>`<tr data-incm="${m}" tabindex="0"><td><b>${HE_MONTHS[+m.slice(5)-1]}</b></td><td class="num">${msum(m,"car")?money(msum(m,"car")):"—"}</td><td class="num">${msum(m,"equip")?money(msum(m,"equip")):"—"}</td><td class="num"><b>${money(msum(m))}</b></td></tr>`).join("")).join("")}</tbody>
+        <tfoot><tr><td>סה״כ</td><td class="num">${money(items.filter(x=>x.cat==="car").reduce((s,x)=>s+x.amount,0))}</td><td class="num">${money(items.filter(x=>x.cat==="equip").reduce((s,x)=>s+x.amount,0))}</td><td class="num">${money(tot)}</td></tr></tfoot></table>`:'<div class="note">אין שורות.</div>';
+    }else if(kind==="avg"){
       sub=`${yrs.length} שנים · ממוצע ${money(yrs.length?tot/yrs.length:0)}`;
       html=`<table><thead><tr><th>שנה</th><th class="num">רכב</th><th class="num">ציוד</th><th class="num">סה״כ</th></tr></thead><tbody>${yrs.map(yy=>`<tr data-incy="${yy}" tabindex="0"><td><b>${yy}</b><div class="sub">${items.filter(x=>x.l.date.startsWith(yy)).length} שורות</div></td><td class="num">${money(ys(yy,"car"))}</td><td class="num">${money(ys(yy,"equip"))}</td><td class="num"><b>${money(ys(yy))}</b></td></tr>`).join("")}</tbody>
         <tfoot><tr><td>סה״כ</td><td class="num">${money(items.filter(x=>x.cat==="car").reduce((s,x)=>s+x.amount,0))}</td><td class="num">${money(items.filter(x=>x.cat==="equip").reduce((s,x)=>s+x.amount,0))}</td><td class="num">${money(tot)}</td></tr><tr><td colspan="3">ממוצע לשנה (סה״כ ÷ ${yrs.length})</td><td class="num">${money(yrs.length?tot/yrs.length:0)}</td></tr></tfoot></table>`;
     }else{
       sub=`${items.length===1?"שורה אחת":items.length+" שורות"} · ${money(tot)} · לפני מע״מ`;
       html=items.length?`<table><colgroup><col style="width:64px"><col><col style="width:96px"></colgroup><thead><tr><th>תאריך</th><th>פירוט</th><th class="num">סכום</th></tr></thead><tbody>${yrs.map(yy=>`<tr class="ygrp"><td colspan="2">${yy}</td><td class="num">${money(ys(yy))}</td></tr>`+
-        items.filter(x=>x.l.date.slice(0,4)===yy).map(x=>{const l=x.l;return `<tr><td>${dd(l.date).slice(0,5)}</td><td><b>${esc(l.client||"")}</b><div dir="auto">${esc(l.line||"")}${l.qty>1?` <span class="sub">(${l.qty}×${money(l.price)})</span>`:""}</div><div class="sub">${l.ext?esc(l.doc||""):incDocLink(l)}${kind==="all"?` · ${INC_CAT[x.cat]}`:""}${l.cat==="split"?` · חלק מ-${money(l.amount)}`:""}</div></td><td class="num">${money(x.amount)}</td></tr>`}).join("")).join("")}</tbody>
+        items.filter(x=>x.l.date.slice(0,4)===yy).map(x=>{const l=x.l;return `<tr><td>${dd(l.date).slice(0,5)}</td><td><b>${esc(l.client||"")}</b><div dir="auto">${esc(l.line||"")}${l.qty>1?` <span class="sub">(${l.qty}×${money(l.price)})</span>`:""}</div><div class="sub">${l.ext?esc(l.doc||""):incDocLink(l)}${kind==="lines"?` · ${INC_CAT[x.cat]}`:""}${l.cat==="split"?` · חלק מ-${money(l.amount)}`:""}</div></td><td class="num">${money(x.amount)}</td></tr>`}).join("")).join("")}</tbody>
         <tfoot><tr><td colspan="2">סה״כ</td><td class="num">${money(tot)}</td></tr></tfoot></table>`:'<div class="note">אין שורות.</div>';
     }
   }else{
@@ -2841,15 +2848,15 @@ function incDetail(kind){
     html=list.length?`<table><colgroup><col style="width:64px"><col><col style="width:96px"></colgroup><thead><tr><th>תאריך</th><th>הפקה</th><th class="num">סכום</th></tr></thead><tbody>${list.map(x=>{const r=x.r;return `<tr data-incrow="${esc(r.id)}" tabindex="0"><td>${dd(r.date).slice(0,5)}<div class="sub">${r.date.slice(0,4)}</div></td><td><b>${esc(r.production||"")}</b>${r.company?`<div class="sub">${esc(r.company)}</div>`:""}${r.eqDesc?`<div class="sub">ציוד: ${esc(r.eqDesc)}</div>`:""}${r.invDoc&&r.invDoc.number?`<div class="sub">חשבונית #${esc(r.invDoc.number)}</div>`:""}</td><td class="num">${kind==="noamt"?"—":money(x.car+x.equip)}${x.car&&x.equip?`<div class="sub">רכב ${money(x.car)}</div><div class="sub">ציוד ${money(x.equip)}</div>`:x.car?'<div class="sub">רכב</div>':x.equip?'<div class="sub">ציוד</div>':""}</td></tr>`}).join("")}</tbody>
       ${kind==="noamt"?"":`<tfoot><tr><td colspan="2">סה״כ</td><td class="num">${money(tot)}</td></tr></tfoot>`}</table>`:'<div class="note">אין ימים.</div>';
   }
-  $("idT").textContent=H[kind]||"";$("idS").textContent=sub;$("idBody").innerHTML=html;
+  const title=kind==="lines"?"הכנסות רכב וציוד — "+(pre.length>4?HE_MONTHS[+pre.slice(5)-1]+" "+pre.slice(0,4):pre):H[kind]||"";
+  $("idT").textContent=title;$("idS").textContent=sub;$("idBody").innerHTML=(back?`<button type="button" class="linkbtn" id="idBack" style="margin-bottom:6px">→ חזרה ל${esc(H[back]||"")}</button>`:"")+html;
+  if(back)$("idBack").onclick=()=>incDetail(back);
   $("idBody").querySelectorAll("[data-incdoc]").forEach(b=>b.onclick=e=>{e.stopPropagation();incDocOpen(b)});
   $("idBody").onclick=e=>{const tr=e.target.closest("tr[data-incrow]");if(tr){const r=S.rows.get(tr.dataset.incrow);if(r){closeOv("ovIncD");openForm(r)}return}
-    const y=e.target.closest("tr[data-incy]");if(y)incDetailYear(y.dataset.incy)};
+    const y=e.target.closest("tr[data-incy]");if(y){incDetail("lines",y.dataset.incy,"avg");return}
+    const m=e.target.closest("tr[data-incm]");if(m)incDetail("lines",m.dataset.incm,"all")};
   if(!$("ovIncD").classList.contains("open"))openOv("ovIncD");$("idBody").scrollTop=0;
 }
-function incDetailYear(yy){incDetail("all");const b=$("idBody");$("idT").textContent="הכנסות רכב וציוד "+yy;
-  let keep=false;b.querySelectorAll("tbody tr").forEach(tr=>{if(tr.classList.contains("ygrp"))keep=tr.textContent.startsWith(yy);if(!keep)tr.remove()});
-  const t=b.querySelector(".ygrp .num");if(t){const f=b.querySelector("tfoot .num");if(f)f.textContent=t.textContent}const n=b.querySelectorAll("tbody tr:not(.ygrp)").length;$("idS").textContent=`${n===1?"שורה אחת":n+" שורות"} · ${t?t.textContent:""} · לפני מע״מ`}
 function incTipWire(box){
   let tip=document.getElementById("dtip");if(!tip){tip=document.createElement("div");tip.id="dtip";tip.className="dtip";tip.hidden=true;document.body.appendChild(tip)}
   box.querySelectorAll("[data-tip]").forEach(el=>{el.addEventListener("mousemove",e=>{tip.textContent=el.dataset.tip;tip.hidden=false;tip.style.left=(e.clientX+12)+"px";tip.style.top=(e.clientY+12)+"px"});el.addEventListener("mouseleave",()=>tip.hidden=true)});
