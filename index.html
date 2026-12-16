@@ -2644,7 +2644,7 @@ const pgOf=r=>PG.get(baseName(r.production));
       <td class="num">${c.worked?fmtH(c.worked):(r.dayType!=="prep"?'<span class="sub">בלי שעות</span>':'<span class="sub">—</span>')}${r.start&&r.end?`<div class="sub">${r.start}–${r.end}</div>`:""}</td>
       <td class="num">${vb?money(vb):"—"}${c.friBonus?`<div class="sub">${c.holiday==="eve"?"ערב חג":"שישי"} 120%</div>`:c.satDouble?`<div class="sub">${c.holiday==="yt"?"חג":"שבת"} ×2</div>`:""}</td><td class="num otcell" data-ot="${esc(r.id)}" title="ערוך שעות נוספות">${vo?money(vo):"—"}${c.otManual?`<div class="sub">${ico("edit",12)} ידני</div>`:""}</td>
       <td class="num">${ve?money(ve):"—"}</td><td class="num">${vp?money(vp):"—"}</td>
-      <td class="num"><b>${mv(total(r))}</b>${xtraL(r)}${vatL()}</td>
+      <td class="num"><b>${mv(amtMain(r))}</b>${xtraL(r)}${vatL()}</td>
       <td>${toggles(r).split(" <button")[0]}</td><td><button${toggles(r).split(" <button")[1]}</td>
       <td class="notes">${esc(r.notes)}</td></tr>`}
   tbl.innerHTML=`<thead><tr><th>תאריך</th><th>חברת הפקה</th><th>שם הפקה</th><th>שעות</th><th>יומית</th><th>נוספות</th><th>תוספות</th><th>הכנה</th><th>סה״כ</th><th>חשבונית</th><th>תשלום</th><th>הערות</th></tr></thead>
@@ -2657,7 +2657,7 @@ const pgOf=r=>PG.get(baseName(r.production));
       const hrs=(r.start&&r.end&&cw.worked?`\u200E${r.start}–${r.end}\u200E`:cw.worked?fmtH(cw.worked)+" ש׳":(r.dayType!=="prep"?"בלי שעות":""));
       const sub=[esc(r.company||""),hrs?`<span class="nw">${hrs}</span>`:"",!allTime&&movedIn(r)?`<span class="nw mvfrom">מ${HE_MONTHS[+String(r.date).slice(5,7)-1]}</span>`:""].filter(Boolean).join(" · ");
       const sc0=stateChips(r),pch=(sc0.match(/<span class="chip prep[^"]*">.*?<\/span>/)||[""])[0],sc=sc0.replace(pch,""),cch=(sc.match(/<span class="chip calc">.*?<\/span>/)||[""])[0];
-      return `<div class="rcard rz${g?" rzin":""}${dn?" done":""}${r.paid?" paid":""}${pfx(r.id,g&&"g:"+g.key)}" data-id="${esc(r.id)}" tabindex="0">${ring(r)}<div class="rzmid"><div class="t rzdt">${r.project?`<i class="pjdot" title="פרויקט" aria-label="פרויקט"></i>`:""}<span class="tn">${esc(r.production)||"יום עבודה"}</span></div><div class="rzsub">${sub?`<span>${sub}</span>`:""}${sc.replace(cch,"")}</div></div><div class="rzamt rzc"><span class="calcl">${invSlot(r.invoice?1:0,1)}${cch}</span><span class="amtl">${pch}<span class="amt">${mv(total(r))}</span></span>${xtraL(r)}${vatL()}</div>${payDue(r)?`<button class="paidbtn${r.paid?" on":""}${paidFx(r.id)}" data-tg="paid" data-id="${esc(r.id)}" aria-pressed="${!!r.paid}" aria-label="${r.paid?"שולם — בטל סימון":"סמן כשולם"}" title="${r.paid?"שולם":"סמן כשולם"}">${ico("dollar",16)}</button>`:anyPay?`<span class="paidph" aria-hidden="true"></span>`:""}</div>`};
+      return `<div class="rcard rz${g?" rzin":""}${dn?" done":""}${r.paid?" paid":""}${pfx(r.id,g&&"g:"+g.key)}" data-id="${esc(r.id)}" tabindex="0">${ring(r)}<div class="rzmid"><div class="t rzdt">${r.project?`<i class="pjdot" title="פרויקט" aria-label="פרויקט"></i>`:""}<span class="tn">${esc(r.production)||"יום עבודה"}</span></div><div class="rzsub">${sub?`<span>${sub}</span>`:""}${sc.replace(cch,"")}</div></div><div class="rzamt rzc"><span class="calcl">${invSlot(r.invoice?1:0,1)}${cch}</span><span class="amtl">${pch}<span class="amt">${mv(amtMain(r))}</span></span>${xtraL(r)}${vatL()}</div>${payDue(r)?`<button class="paidbtn${r.paid?" on":""}${paidFx(r.id)}" data-tg="paid" data-id="${esc(r.id)}" aria-pressed="${!!r.paid}" aria-label="${r.paid?"שולם — בטל סימון":"סמן כשולם"}" title="${r.paid?"שולם":"סמן כשולם"}">${ico("dollar",16)}</button>`:anyPay?`<span class="paidph" aria-hidden="true"></span>`:""}</div>`};
     const anyPayG=rows.some(payDue);const grp=g=>{const q=pgSumData(g);const f=g.list.find(x=>x.dayType!=="prep")||g.list[0];const cc=(stateChips(f).match(/<span class="chip calc">.*?<\/span>/)||[""])[0];
       const cst=g.list.filter(x=>!cfFut(x)).map(cfState);const ccG=cc?cc.replace(/<i class="calcico[^"]*"[^>]*>[\s\S]*?<\/svg><\/i>/,"\u0000").replace('<span class="chip calc">',cst.some(Boolean)?`<span class="chip calc cfwhy" data-cfwhy="${esc(g.key)}" role="button" tabindex="0">`:'<span class="chip calc">').replace("\u0000",calcIco(cst.length&&cst.every(x=>x==="sent")?"sent":cst.length&&cst.every(Boolean)?"changed":"")):"";const pj=g.list.some(x=>x.project)?`<span class="chip pjchip" title="הפקת פרויקט — כל ימי ההפקה מסומנים בנקודה">פרויקט</span>`:"";const ch=(q.paid&&q.paid<q.n?`<span class="chip">שולם ${q.paid}/${q.n}</span>`:"")+(cst.includes("changed")?`<span class="chip warn cfwhy" data-cfwhy="${esc(g.key)}" role="button" tabindex="0">עודכן אחרי שליחה</span>`:"");
       const an=S.pgAnim&&S.pgAnim.key===g.key;
@@ -2682,7 +2682,7 @@ const pgOf=r=>PG.get(baseName(r.production));
       return `<div class="rcard pg pgsum" data-pgrow="${esc(g.key)}" style="--pc:${g.color}" tabindex="0"><div><div class="t">${pgBtn(g)}${esc(q.name)}</div><div class="sub"><span class="pgday">${q.n} ימים</span> ${rng(q.d1,q.d2)}${q.company?" · "+esc(q.company):""}${q.h?" · "+fmtH(q.h)+" ש׳":""}</div></div><div class="amt">${mv(q.t)}</div><div class="chips">${cnt(q.inv,q.n,"חשבונית")}${cnt(q.paid,q.n,"שולם")}</div></div>`}
     {const cw=calcFor(r)||{};const hrs=cw.worked?fmtH(cw.worked)+" ש׳":(r.dayType!=="prep"?"בלי שעות":"");
     return `<div class="rcard r2${g?" pg":""}${isDone(r)?" done":""}${r.paid?" paid":""}${g?"":pfx(r.id)}" data-id="${esc(r.id)}" tabindex="0"${g?` style="--pc:${g.color}"`:""}>
-      <div class="r2a"><div class="t">${g&&r.id===g.first?pgBtn(g):""}${esc(r.production)||"יום עבודה"}</div><div class="amt">${mv(total(r))}${xtraL(r)}${vatL()}</div></div>
+      <div class="r2a"><div class="t">${g&&r.id===g.first?pgBtn(g):""}${esc(r.production)||"יום עבודה"}</div><div class="amt">${mv(amtMain(r))}${xtraL(r)}${vatL()}</div></div>
       <div class="r2b"><span class="r2date">${allTime?fmtDateY(r.date):fmtDate(r.date)}</span>${hrs?`<span class="r2h">${hrs}</span>`:""}${stateChips(r)}<span class="r2end">${payDue(r)?`<button class="paidbtn${r.paid?" on":""}" data-tg="paid" data-id="${esc(r.id)}" aria-pressed="${!!r.paid}" aria-label="${r.paid?"שולם — בטל סימון":"סמן כשולם"}" title="${r.paid?"שולם":"סמן כשולם"}">✓</button>`:""}</span></div>
       ${r.company||r.invoice?`<div class="r2c"><span>${esc(r.company||"")}</span>${r.invoice?`<span class="chip on inv r2inv">✓ חשבונית</span>`:""}</div>`:""}</div>`}}).join("")+
      `<div class="rcards-total"><span>${totLbl()}</span><span>${mv(sums.total)}</span></div>`;
@@ -4604,8 +4604,10 @@ function mv(x){return money(vatOn?num(x)*(1+VAT_RATE):num(x))}
 function vatToggle(){vatOn=!vatOn;try{localStorage.setItem("worklog-vat",vatOn?"1":"0")}catch(_){}render()}
 const vatL=()=>`<small class="vatl">${vatOn?"כולל מע״מ":"לפני מע״מ"}</small>`;
 /* יום עם רכב/ציוד: בכתב קטן מתחת לסכום — כמה מזה יומית וכמה רכב/ציוד */
-const xtraL=r=>{if(!r||r.kind!=="work")return "";const c=calcFor(r)||{},car=num(c.car),eq=num(c.equip);if(!car&&!eq)return "";const rest=total(r)-car-eq;
-  return `<small class="vatl xtral">${[rest>0?"יומית "+mv(rest):"",car?"רכב "+mv(car):"",eq?"ציוד "+mv(eq):""].filter(Boolean).join(" · ")}</small>`};
+const xtraCE=r=>{if(!r||r.kind!=="work")return [0,0];const c=calcFor(r)||{};return [num(c.car),num(c.equip)]};
+const amtMain=r=>{const [car,eq]=xtraCE(r);return total(r)-car-eq};
+const xtraL=r=>{const [car,eq]=xtraCE(r);if(!car&&!eq)return "";
+  return `<small class="vatl xtral">${[car?"רכב "+mv(car):"",eq?"ציוד "+mv(eq):""].filter(Boolean).join(" · ")}</small>`};
 $("vatSw").onclick=vatToggle;
 $("foldAll").onclick=()=>{const PG=S.PG;if(!PG||!PG.size)return;const open=[...PG.values()].some(g=>!g.collapsed);
   for(const k of PG.keys()){const id=S.month+"|"+k;open?PG_COLLAPSED.add(id):PG_COLLAPSED.delete(id)}
