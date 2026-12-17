@@ -5003,7 +5003,7 @@ function cfRender(){const st=S.cf;if(!st)return;const all=cfProdRows(st.key);con
     ${fld("אימייל",inp("cfTo",prodEmail(f0.production,f0.company),"text",'dir="ltr" inputmode="email" autocomplete="off" placeholder="name@example.com"'))}
     <div id="cfMsg"></div>
     ${st.fb?`<div class="cfbtns"><a class="btn primary" id="cfGm" href="${esc(st.fb.url)}" target="_blank" rel="noopener">${ico("mail",16)} פתח את המייל</a><button type="button" class="btn icon" id="cfDl" aria-label="הורד את הקובץ" title="הורד את הקובץ">${ico("download",18)}</button></div>`
-      :`<div class="cfbtns"><button type="button" class="btn primary" id="cfSend" ${canX&&n?"":"disabled"}>${ico("send",16)} שלח מחשבון</button>${canX?`<button type="button" class="btn icon" id="cfDl" aria-label="הורד את הקובץ" title="הורד את הקובץ" ${n?"":"disabled"}>${ico("download",18)}</button>`:""}</div>`}`;
+      :`<div class="cfbtns"><button type="button" class="btn primary" id="cfSend" ${canX&&n?"":"disabled"}>${ico("send",16)} שלח מחשבון</button>${canX?`<button type="button" class="btn" id="cfWa" ${n?"":"disabled"}>וואטסאפ</button><button type="button" class="btn icon" id="cfDl" aria-label="הורד את הקובץ" title="הורד את הקובץ" ${n?"":"disabled"}>${ico("download",18)}</button>`:""}</div>`}`;
   if(!canX)cfMsg("לימים „ללא חוזה” אין מחשבון אקסל של האיגוד.","warn");
   else if(pc&&(fam==="drama"||fam==="drama2")&&!pc.asset)cfMsg(`<div class="cfup">צריך להעלות פעם אחת את קובץ המחשבון של ההפקה.<button type="button" class="btn" id="cfUp">${ico("file",16)} העלה קובץ</button></div>`,"",true);
   if(st.fb)cfMsg("השליחה הישירה חסומה. הקובץ ירד, צרף אותו למייל.","warn");
@@ -5015,6 +5015,7 @@ function cfRender(){const st=S.cf;if(!st)return;const all=cfProdRows(st.key);con
   $("cfBody").querySelectorAll("[data-cftr]").forEach(b=>b.onchange=()=>{const id=b.dataset.cftr+"|tr";b.checked?st.off.delete(id):st.off.add(id);st.fb=null;const to=$("cfTo").value;cfRender();$("cfTo").value=to});
   if($("cfSend"))$("cfSend").onclick=()=>cfSend();
   if($("cfDl"))$("cfDl").onclick=()=>cfDownload();
+  if($("cfWa"))$("cfWa").onclick=()=>cfWa();
   if($("cfUp"))$("cfUp").onclick=()=>pcUpload(f0.production,()=>cfRender());
   if($("cfGm"))$("cfGm").onclick=()=>{setTimeout(()=>{st.fb=null;cfRender()},800)}}
 function cfFilesPaint(){const box=$("sCfFiles");if(!box)return;const own=S.settings.calcFiles||{};
@@ -5067,6 +5068,21 @@ async function cfSave(blob,fname){
 async function cfDownload(){const b=$("cfDl");if(b)b.disabled=true;cfMsg("מכין את הקובץ…");
   try{const R=await cfBuild();const w=cfWarnText(R.warn);await cfSave(R.blob,R.fname);cfMsg(w.join(" · "),w.length?"warn":"")}
   catch(e){cfMsg(cfErrText(e),"err")}finally{if(b)b.disabled=false}}
+// וואטסאפ: שיתוף קובץ המחשבון עצמו (תפריט השיתוף של הטלפון → וואטסאפ → בוחרים למי). בלי שיתוף קבצים: הקובץ יורד ונפתח וואטסאפ עם ההודעה
+async function cfWa(){const st=S.cf,b=$("cfWa");if(b)b.disabled=true;cfMsg("מכין את המחשבון…");let R;
+  try{R=st.waR&&st.waR.k===cfWaKey()?st.waR.R:await cfBuild()}catch(e){cfMsg(cfErrText(e),"err");if(b)b.disabled=false;return}
+  const w=cfWarnText(R.warn),M=cfMail(R,""),ct=prodContact(R.f0.production)||{},txt=M.body;
+  const mark=()=>{for(const r of R.sel){const n={...S.rows.get(r.id),calcSent:cfSent(r,{to:"וואטסאפ",file:R.fname,fam:R.fam||"",manual:true})};S.rows.set(r.id,n);putRow(n).catch(saveFail)}render()};
+  const file=typeof File==="function"?new File([R.blob],R.fname,{type:XLSX_MIME}):null;
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],text:txt});st.waR=null;mark();closeOv("ovCalc");toast("המחשבון שותף");return}
+    catch(e){if(e&&e.name==="AbortError"){cfMsg(w.join(" · "),w.length?"warn":"");if(b)b.disabled=false;return}
+      // ההכנה לקחה יותר מדי זמן והדפדפן חסם את השיתוף — הקובץ מוכן, לחיצה נוספת משתפת מיד
+      if(e&&e.name==="NotAllowedError"){st.waR={k:cfWaKey(),R};cfMsg("המחשבון מוכן — לחץ שוב על וואטסאפ","warn");if(b)b.disabled=false;return}}}
+  await cfSave(R.blob,R.fname);const ph=waNumber(ct.phone);
+  window.open((ph?"https://wa.me/"+ph:"https://wa.me/")+"?text="+encodeURIComponent(txt),"_blank","noopener");
+  mark();cfMsg("הקובץ ירד — צרף אותו בוואטסאפ.","warn");if(b)b.disabled=false}
+const cfWaKey=()=>{const st=S.cf;return st.key+"|"+st.ym+"|"+[...st.sel].sort().join(",")+"|"+[...(st.off||[])].sort().join(",")};
 function cfMail(R,to){const ct=prodContact(R.f0.production)||{};const first=String(ct.name||"").split(/[\s(]/)[0];
   const subject="שעות "+(R.f0.production||"")+" · "+cfMonthName(S.cf.ym)+" · "+R.nm;
   const lines=R.sel.map(r=>fmtDate(r.date)+"  "+(r.dayType==="prep"?prepLabel(r):r.start&&r.end?r.start+"–"+r.end:""));
