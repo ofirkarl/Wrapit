@@ -3613,6 +3613,9 @@ async function copyText(txt){try{await Promise.race([navigator.clipboard.writeTe
   catch(e){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();return ok}}
 /* mode: "clock" (אחרי עצירת שעון) או "form" (מתוך עריכת יום) */
 function waPhone(p){let d=String(p||"").replace(/[^\d+]/g,"");if(d.startsWith("+"))d=d.slice(1);else if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="972"+d.slice(1);return d.length>=9?d:""}
+// מייל אחד להפקה: קודם המייל מפרטי החשבונית (היום האחרון שיש בו), אחר כך של חברת ההפקה, ורק אז של איש הקשר
+function prodEmail(prod,company){const k=baseName(prod);const rs=[...S.rows.values()].filter(r=>r.kind==="work"&&r.inv&&r.inv.email&&(k?baseName(r.production)===k:r.company===company)).sort((a,b)=>a.date<b.date?1:-1);
+  const co=company||(rs[0]&&rs[0].company)||"";return (rs[0]&&rs[0].inv.email)||((S.settings.clients||{})[co]||{}).email||(prodContact(prod)||{}).email||""}
 function prodContact(prod){const k=baseName(prod);return k&&S.settings.contacts&&S.settings.contacts[k]||null}
 // כמה כתובות מייל בשדה אחד: מופרדות בפסיק, נקודה־פסיק או רווח
 const emList=t=>String(t||"").split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean),emBad=t=>emList(t).some(x=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
@@ -4853,7 +4856,7 @@ function prepInvoice(g){
   const inv=withInv?withInv.inv:{};
   const [y,m]=S.month.split("-").map(Number);
   const docDate=ymd(new Date()),terms=inv.terms&&inv.terms!=="manual"?inv.terms:(cl.terms||"net30");
-  invState.draft={company:g.company,production:g.production||"",clientName:inv.clientName||cl.clientName||g.company,taxId:inv.taxId||cl.taxId||"",email:inv.email||cl.email||"",sendEmail:false,
+  invState.draft={company:g.company,production:g.production||"",clientName:inv.clientName||cl.clientName||g.company,taxId:inv.taxId||cl.taxId||"",email:inv.email||cl.email||prodEmail(g.production||"",g.company)||"",sendEmail:false,
     docDate,terms,dueDate:dueFor(docDate,terms),description:"",descEdited:false,monthLabel:`${HE_MONTHS[m-1]} ${y}`,
     rows:g.rows,sel:new Set(g.rows.filter(r=>!r.invDoc).map(r=>r.id)),lines:[]};
   rebuildLines(invState.draft);{const t=g.rows.find(r=>!r.invDoc&&r.inv&&r.inv.title);if(t){invState.draft.description=t.inv.title;invState.draft.descEdited=true}else invState.draft.description=defaultDesc(invState.draft)}
@@ -4997,7 +5000,7 @@ function cfRender(){const st=S.cf;if(!st)return;const all=cfProdRows(st.key);con
   const canX=fam!=="custom";
   $("cfBody").innerHTML=`<div class="cfdays">${inM.map(line).join("")+inM.map(trLine).join("")||'<div class="sub">אין ימים בחודש הזה</div>'}</div>
     <div class="cftot"><span>${n===1?"יום אחד":n+" ימים"}</span><b>${money(sum)}</b></div>
-    ${fld("אימייל של המתאמת",inp("cfTo",ct.email||"","email",'dir="ltr" inputmode="email" autocomplete="off" placeholder="name@example.com"'))}
+    ${fld("אימייל",inp("cfTo",prodEmail(f0.production,f0.company),"text",'dir="ltr" inputmode="email" autocomplete="off" placeholder="name@example.com"'))}
     <div id="cfMsg"></div>
     ${st.fb?`<div class="cfbtns"><a class="btn primary" id="cfGm" href="${esc(st.fb.url)}" target="_blank" rel="noopener">${ico("mail",16)} פתח את המייל</a><button type="button" class="btn icon" id="cfDl" aria-label="הורד את הקובץ" title="הורד את הקובץ">${ico("download",18)}</button></div>`
       :`<div class="cfbtns"><button type="button" class="btn primary" id="cfSend" ${canX&&n?"":"disabled"}>${ico("send",16)} שלח מחשבון</button>${canX?`<button type="button" class="btn icon" id="cfDl" aria-label="הורד את הקובץ" title="הורד את הקובץ" ${n?"":"disabled"}>${ico("download",18)}</button>`:""}</div>`}`;
@@ -5070,9 +5073,9 @@ function cfMail(R,to){const ct=prodContact(R.f0.production)||{};const first=Stri
   const body=(first?"היי "+first+",\n\n":"היי,\n\n")+"מצורף המחשבון לחודש "+cfMonthName(S.cf.ym)+" ("+(R.sel.length===1?"יום אחד":R.sel.length+" ימים")+"):\n"+lines.join("\n")+"\n\nתודה,\n"+R.nm.split(" ")[0];
   return {subject,body}}
 async function cfSend(){const st=S.cf;const to=$("cfTo").value.trim();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){cfMsg("חסרה כתובת אימייל תקינה","err");$("cfTo").focus();return}
+  if(!emList(to).length||emBad(to)){cfMsg("חסרה כתובת אימייל תקינה","err");$("cfTo").focus();return}
   const all=cfProdRows(st.key);const f0=all.find(r=>billYm(r)===st.ym)||all[0];const ct=prodContact(f0.production)||{};
-  if(ct.email!==to)setProdContact(f0.production,ct.name,ct.phone,to);
+  if(to!==prodEmail(f0.production,f0.company))setProdContact(f0.production,ct.name,ct.phone,to);
   const b=$("cfSend");b.disabled=true;cfMsg("מכין את המחשבון…");let R;
   try{R=await cfBuild()}catch(e){cfMsg(cfErrText(e),"err");b.disabled=false;return}
   const w=cfWarnText(R.warn);cfMsg(w.join(" · "),w.length?"warn":"");
@@ -5082,7 +5085,7 @@ async function cfSend(){const st=S.cf;const to=$("cfTo").value.trim();
   const M=cfMail(R,to);cfMsg("שולח…");
   try{const data=u8b64(new Uint8Array(await R.blob.arrayBuffer()));
     if(!S.mcp)throw {code:"capability_disabled"};
-    await gmRaw("send_message",{to:[to],subject:M.subject,body:M.body,attachments:[{content:data,filename:R.fname,mimeType:XLSX_MIME}]});
+    await gmRaw("send_message",{to:emList(to),subject:M.subject,body:M.body,attachments:[{content:data,filename:R.fname,mimeType:XLSX_MIME}]});
     const at=ymd(new Date());for(const r of R.sel){const n={...S.rows.get(r.id),calcSent:cfSent(r,{to,file:R.fname,fam:R.fam||""})};S.rows.set(r.id,n);putRow(n).catch(saveFail)}
     render();closeOv("ovCalc");toast("המחשבון נשלח: "+(ct.name||to))}
   catch(e){
