@@ -4451,14 +4451,19 @@ function pgCalcPick(key,all){const f=all[0],pc=prodCalc(f.production),cs=new Set
   const locked=all.filter(r=>r.invDoc||r.invoice);
   $("pgmB").innerHTML=`<div class="pgml">${Object.entries(CALCS).map(([k,l])=>{const dis=pc&&k==="drama",on=isCu(k)||(!pc&&cur===k);
     return `<button type="button" class="pgmi${dis?" dis":""}" data-pgc="${k}">${on?ico("check",18):`<span style="width:18px;flex:none"></span>`}<span><b>${k==="drama2"&&pc?`מחשבון מותאם (${esc(pc.file)})`:l}</b>${dis?`<small>להפקה יש מחשבון מותאם — הסרה דרך הגדרות ← הצג</small>`:""}</span></button>`}).join("")}</div>
-    <div class="note" style="margin-top:8px">חל על ${all.length-locked.length} ימים בכל ההפקה${locked.length?` · ${locked.length} ימים שכבר בחשבונית לא ישתנו`:""}. מחשבון שכבר נשלח יסומן "שונה".</div>
+    <div class="note" style="margin-top:8px">חל על ${all.length} ימים בכל ההפקה${locked.length?` · ${locked.length} מהם כבר בחשבונית — תישאל לפני`:""}. מחשבון שכבר נשלח יסומן "שונה".</div>
     <div class="foot"><span></span><div class="r"><button type="button" class="btn" id="pgmBack">חזרה</button></div></div>`;
   $("pgmBack").onclick=()=>pgMenu(key);
-  $("pgmB").onclick=e=>{const b=e.target.closest("[data-pgc]");if(!b||b.classList.contains("dis"))return;const k=b.dataset.pgc,val=k==="drama2"&&pc?(pc.family||"drama"):k;
-    const tgt=all.filter(r=>!(r.invDoc||r.invoice)&&(r.calc||"drama")!==val);closeOv("ovPg");
-    if(!tgt.length){toast("אין ימים לשנות");return}
+  $("pgmB").onclick=async e=>{const b=e.target.closest("[data-pgc]");if(!b||b.classList.contains("dis"))return;const k=b.dataset.pgc,val=k==="drama2"&&pc?(pc.family||"drama"):k;
+    let tgt=all.filter(r=>(r.calc||"drama")!==val);closeOv("ovPg");
+    if(!tgt.length){toast("כל הימים כבר במחשבון הזה");return}
+    // ימים שכבר בחשבונית: שואלים. באישור משנים גם אותם, ואחר כך מציעים לבטל את החשבונית ולהפיק חדשה
+    const lk=tgt.filter(r=>r.invDoc||r.invoice),docs=[...new Map(lk.filter(r=>r.invDoc).map(r=>[docKey(r.invDoc),r.invDoc])).values()];
+    if(lk.length){const ok=await confirmDlg(`${lk.length} ימים כבר בחשבונית`,`${docs.length?"חשבונית "+docs.map(d=>d.number?"#"+esc(d.number):"").join(", ")+". ":""}לשנות גם אותם?<br><span class="sub">החשבונית שכבר הופקה לא משתנה. כדי לשלוח חשבונית מתוקנת צריך לבטל אותה ולהפיק חדשה.</span>`,"שנה גם אותם");
+      if(!ok){tgt=tgt.filter(r=>!lk.includes(r));if(!tgt.length)return}}
     const before=tgt.map(r=>({...r}));for(const r of tgt){const n={...r,calc:val};S.rows.set(r.id,n);putRow(n).catch(()=>toast("לא נשמר"))}render();
-    toastUndo(`מחשבון: ${b.querySelector("b").textContent} · ${tgt.length} ימים`,()=>{for(const o of before){S.rows.set(o.id,o);putRow(o).catch(saveFail)}render()})}}
+    toastUndo(`מחשבון: ${b.querySelector("b").textContent} · ${tgt.length} ימים`,()=>{for(const o of before){S.rows.set(o.id,o);putRow(o).catch(saveFail)}render()});
+    for(const d of docs)if(tgt.some(r=>r.invDoc&&docKey(r.invDoc)===docKey(d)))await voidInvoice(docKey(d))}}
 function pgEditForm(key,all){const f=all[0];
   $("pgmB").innerHTML=`<div class="grid">${fld("שם הפקה",inp("pgm_p",f.production||"","text",'list="dlProd" autocomplete="off"'))}${fld("חברת הפקה",inp("pgm_c",f.company||"","text",'list="dlComp" autocomplete="off"'))}</div>
     <div class="note" style="margin-top:8px">מתעדכן ב-${all.length} ימים. ימים שכבר הופקה להם חשבונית שומרים על שם החברה.</div>
@@ -5125,7 +5130,7 @@ function fmSiblings(){const e=S.editing;if(!e||e.kind!=="work")return null;const
     if(lock!==1)return;dx=X;side(dx>=0?1:-1);move()});
   const end=e=>{if(e.pointerId!==pid)return;if(!on||lock!==1||!G){on=false;return}on=false;quiet=Date.now()+500;finish(Math.abs(dx)>Math.min(90,innerWidth*.22))};
   ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",e=>{if(e.pointerId!==pid)return;if(G){dx=0;finish(false)}on=false})})();
-if(location.hostname==="localhost")window.__T={gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
+if(location.hostname==="localhost")window.__T={pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
 /* ---------- boot ---------- */
 if(SA&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
