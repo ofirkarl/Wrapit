@@ -1144,6 +1144,7 @@ body{overflow-x:clip}
 .cftot{display:flex;justify-content:space-between;align-items:baseline;padding:12px 2px 6px;font-weight:700}
 .cftot b{font-size:21px;font-variant-numeric:tabular-nums}
 #ovCalc label.f{margin-top:8px}
+#fInv.swap{animation:invSwap .45s cubic-bezier(.2,.8,.2,1)}@keyframes invSwap{0%{transform:scale(.92);opacity:.4}60%{transform:scale(1.04);opacity:1}100%{transform:none}}@media (prefers-reduced-motion:reduce){#fInv.swap{animation:none}}
 .cfbtns{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px}
 .cfmsg{font-size:14px;margin-top:8px;text-align:center;min-height:0}
 .cfmsg:empty{display:none}
@@ -2558,8 +2559,12 @@ const PG_OPEN=new Set();try{localStorage.removeItem("worklog-pgc")}catch(e){}
 // כפתור "שלח חשבונית" בתחתית קבוצת הפקה — פותח את פרטי החשבונית לימים שעוד לא הופקו (ושכבר היו)
 // חתימת החשבונית: השורות שהאפליקציה מחשבת לימים. נשמרת בהנפקה; שינוי בימים (שעות, יומית, תוספות…) משנה אותה
 const invSig=rows=>buildLines(rows).map(l=>l.description+"|"+l.quantity+"|"+l.price).join("\n");
-function invChanged(d){const rows=[...S.rows.values()].filter(r=>r.invDoc&&docKey(r.invDoc)===docKey(d));if(!rows.length)return false;
-  if(d.sig)return invSig(rows)!==d.sig;
+// draft: יום שנערך עכשיו בטופס (עוד לא נשמר) — מחושב במקום הגרסה השמורה שלו
+function invChanged(d,draft){let rows=[...S.rows.values()].filter(r=>r.invDoc&&docKey(r.invDoc)===docKey(d));if(!rows.length)return false;
+  if(draft){rows=rows.map(r=>r.id===draft.id?{...r,...draft}:r);const all=[...S.rows.values()].filter(r=>r.id!==draft.id).map(migrate);all.push(rows.find(r=>r.id===draft.id));
+    const keep=S.calc;try{S.calc=computeAll(all);return invChanged0(d,rows)}finally{S.calc=keep}}
+  return invChanged0(d,rows)}
+function invChanged0(d,rows){if(d.sig)return invSig(rows)!==d.sig;
   // חשבונית ישנה בלי חתימה: משווים סכום
   return d.total?Math.abs(rows.reduce((s,r)=>s+total(r),0)-num(d.total))>=1:false}
 function pgInvRows(g){const td=ymd(new Date());return (g.list||[]).filter(r=>r.kind==="work"&&!r.invoice&&!r.invDoc&&r.date<=td)}
@@ -3830,7 +3835,7 @@ function openForm(r,preset){
         ${fld(`<span id="prepLenL">אורך יום ה${prepLabel(x)}</span>`,`<select id="f_prepLen"><option value="half">חצי יום</option><option value="full">יום מלא</option></select>`)}
         ${fld(`<span id="prepAmtL">סכום יום ${prepLabel(x)} (₪)</span>`,inp("f_prep",x.prep,"number",'min="0" step="1" inputmode="decimal"')+`<span class="hint" id="prepHint"></span>`)}
       </div>
-      <div class="full fctr"><button type="button" class="btn" id="fDaySum">${ico("send",16)} שלח את שעות היום</button><button type="button" class="btn" id="fCalc">${ico("calc",16)} שלח מחשבון</button><button type="button" class="btn${x.invDoc&&invChanged(x.invDoc)?" primary":""}" id="fInv">${ico("file",16)} ${x.invDoc?(invChanged(x.invDoc)?"חשבונית מתוקנת":"צפה בחשבונית"):"שלח חשבונית"}</button></div>
+      <div class="full fctr"><button type="button" class="btn" id="fDaySum">${ico("send",16)} שלח את שעות היום</button><button type="button" class="btn" id="fCalc">${ico("calc",16)} שלח מחשבון</button><button type="button" class="btn${x.invDoc&&invChanged(x.invDoc)?" primary":""}" id="fInv" data-st="${x.invDoc?(invChanged(x.invDoc)?"fix":"view"):"send"}">${ico("file",16)} <span>${x.invDoc?(invChanged(x.invDoc)?"חשבונית מתוקנת":"צפה בחשבונית"):"שלח חשבונית"}</span></button></div>
       <details class="fsec full" id="secExtra"><summary><span class="fst">תוספות</span><span class="fss" id="sumExtra"></span>${CHEVS}</summary><div class="grid">
       <div class="carrow full"><label class="check"><input type="checkbox" id="f_car" ${x.car?"checked":""}> רכב שלי</label>
         <span class="carprice" id="carPriceWrap" ${x.car?"":"hidden"}><input id="f_carPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת רכב ליום" value="${esc(x.carPrice??"")}"><span class="sub">₪</span><span class="cartag" id="carTag"></span></span>
@@ -3947,6 +3952,10 @@ function readForm(){
   }else{d.equipment=v("f_equipment").trim();d.total=v("f_total_g")===""?null:num(v("f_total_g"))}
   return d;
 }
+// כפתור החשבונית בטופס מתעדכן מיד עם כל שינוי: "צפה בחשבונית" ⇄ "חשבונית מתוקנת" (חוזר אם השינוי בוטל)
+function fInvSync(d){const b=$("fInv"),e=S.editing;if(!b||!e||!e.id||!e.invDoc)return;let ch=false;try{ch=invChanged(e.invDoc,{...d,id:e.id})}catch(_){return}
+  const st=ch?"fix":"view";if(b.dataset.st===st)return;b.dataset.st=st;b.classList.toggle("primary",ch);b.querySelector("span").textContent=ch?"חשבונית מתוקנת":"צפה בחשבונית";
+  b.classList.remove("swap");void b.offsetWidth;b.classList.add("swap")}
 function draftCalc(d){
   const id=(S.editing&&S.editing.id)||"__draft";
   const rows=[...S.rows.values()].filter(r=>r.id!==id).map(migrate);rows.push({...d,id});
@@ -4025,6 +4034,7 @@ function wireWorkForm(){
     if(d.car&&$("f_carPrice").value===""&&src!=="f_carPrice")$("f_carPrice").value=d.carPrice??(cr||"");
     $("carHint").textContent=!d.car?(cr?`(${money(cr)} ליום)`:""):(d.carPrice!=null?`מחיר מיוחד ליום הזה · ברירת מחדל ${money(cr)}`:(cr?"ברירת מחדל מההגדרות":"אפשר לקבוע ברירת מחדל בהגדרות"));
     const c=draftCalc(d)||{};
+    fInvSync(d);
     const mm=[];if(d.bfSkip)mm.push("דילוג בוקר");if(d.lunchLate)mm.push("איחור צהריים "+d.lunchLate+"′");if(d.thirdLate)mm.push("איחור שלישית "+d.thirdLate+"′");if(d.mealShort)mm.push("קיצור "+d.mealShort+"′");
     $("sumMeals").textContent=mm.length?mm.join(" · ")+(c.meals?" · "+money(c.meals):""):"ללא";
     const tt=[];const hhmm=m=>Math.floor(m/60)+":"+pad(m%60);
