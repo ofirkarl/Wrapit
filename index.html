@@ -3830,7 +3830,7 @@ function openForm(r,preset){
         ${fld(`<span id="prepLenL">אורך יום ה${prepLabel(x)}</span>`,`<select id="f_prepLen"><option value="half">חצי יום</option><option value="full">יום מלא</option></select>`)}
         ${fld(`<span id="prepAmtL">סכום יום ${prepLabel(x)} (₪)</span>`,inp("f_prep",x.prep,"number",'min="0" step="1" inputmode="decimal"')+`<span class="hint" id="prepHint"></span>`)}
       </div>
-      <div class="full fctr"><button type="button" class="btn" id="fDaySum">${ico("send",16)} שלח את שעות היום</button><button type="button" class="btn" id="fCalc">${ico("calc",16)} שלח מחשבון</button></div>
+      <div class="full fctr"><button type="button" class="btn" id="fDaySum">${ico("send",16)} שלח את שעות היום</button><button type="button" class="btn" id="fCalc">${ico("calc",16)} שלח מחשבון</button><button type="button" class="btn${x.invDoc&&invChanged(x.invDoc)?" primary":""}" id="fInv">${ico("file",16)} ${x.invDoc?(invChanged(x.invDoc)?"חשבונית מתוקנת":"צפה בחשבונית"):"שלח חשבונית"}</button></div>
       <details class="fsec full" id="secExtra"><summary><span class="fst">תוספות</span><span class="fss" id="sumExtra"></span>${CHEVS}</summary><div class="grid">
       <div class="carrow full"><label class="check"><input type="checkbox" id="f_car" ${x.car?"checked":""}> רכב שלי</label>
         <span class="carprice" id="carPriceWrap" ${x.car?"":"hidden"}><input id="f_carPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת רכב ליום" value="${esc(x.carPrice??"")}"><span class="sub">₪</span><span class="cartag" id="carTag"></span></span>
@@ -3975,6 +3975,13 @@ function wireWorkForm(){
     $("fCsReset").onclick=()=>{const d=S.draft;delete d.csFile;delete d.csx;delete d.csCall;delete d.csSrc;$("fCsView").hidden=true;$("fCsReset").hidden=true;$("fCsLoad").hidden=false;$("fCsMsg").textContent="";csHints();$("fCsLoad").focus()};csHints()}
   if($("fCalc"))$("fCalc").onclick=()=>{const d=readForm();const k=baseName(d.production);if(d.kind!=="work"||!k){toast("צריך שם הפקה");$("f_production")&&$("f_production").focus();return}
     S.afterSave=()=>cfOpenSend(k,billYm(d));$("form").requestSubmit()};
+  // חשבונית מהטופס: שומר, ואז — יום בלי חשבונית: חשבונית לימי ההפקה בחודש; יום בחשבונית: חלון ההשוואה (שם "חשבונית מתוקנת" אם משהו השתנה)
+  if($("fInv"))$("fInv").onclick=()=>{const d=readForm();const k=baseName(d.production);if(d.kind!=="work"||!k){toast("צריך שם הפקה");$("f_production")&&$("f_production").focus();return}
+    const id=S.editing&&S.editing.id;
+    S.afterSave=()=>{const r=id&&S.rows.get(id);if(r&&r.invDoc){invCompare(docKey(r.invDoc));return}
+      const ym=billYm(d),list=[...S.rows.values()].filter(x=>x.kind==="work"&&baseName(x.production)===k&&billYm(x)===ym);
+      S.pgRows=S.pgRows||{};S.pgRows[k]=list;if(!pgInvRows({list}).length){toast("אין ימים שהסתיימו ועוד לא בחשבונית");return}pgInvOpen(k)};
+    $("form").requestSubmit()};
   if($("fDaySum"))$("fDaySum").onclick=()=>{const d=readForm();if(!d.start||!d.end){toast("צריך שעת התחלה ושעת סיום");return}clockSummary({...d,id:S.editing&&S.editing.id},d.start,d.end,null,"form")};
   const d=S.draft;
   if(d.otOverride!==undefined&&d.otOverride!==null&&d.otOverride!=="")d.otManualEdit=true;
