@@ -1554,6 +1554,9 @@ var PayEngine=(function(){
         const d=dnum(r.date);const t={r,s,e,abs0:d*24+s,abs1:d*24+e,dn:d};timedByDate.set(r.date,t);if(isDrama(r))dramaTimed.set(r.date,t);
       }
     }
+    // מנוחה בין ימים — רק מול היום הקודם של אותה הפקה
+    const pk=x=>String(x.production||"").replace(/(^|\s)(הכנ(ה|ות)|זיכוי)(?=\s|$)/g," ").replace(/[.,|:;\-–—()]/g," ").replace(/(?<![\p{L}\d])['"״׳`’]+|['"״׳`’]+(?![\p{L}\d])/gu," ").replace(/\s+/g," ").trim();
+    const prevSame=(r,d)=>{const t=timedByDate.get(dstr(d-1));return t&&pk(t.r)===pk(r)?t:null};
     const out=new Map();
     const shootDates=new Set(work.filter(r=>r.dayType!=="prep").map(r=>r.date));
     const sorted=[...work].sort((a,b)=>a.date.localeCompare(b.date));
@@ -1588,9 +1591,6 @@ var PayEngine=(function(){
       const hourW=fee/wik,hourF=fee/fri;
       if(!timed){c.base=fee;c.car=r.car?(r.carPrice!==undefined&&r.carPrice!==null&&r.carPrice!==""?num(r.carPrice):num(S.carRate)):0;finish(c,r);out.set(r.id,c);continue}
       const s=T.s,e=T.e,worked=e-s;c.worked=worked;
-    // מנוחה בין ימים — רק מול היום הקודם של אותה הפקה
-    const pk=x=>String(x.production||"").replace(/(^|\s)(הכנ(ה|ות)|זיכוי)(?=\s|$)/g," ").replace(/[.,|:;\-–—()]/g," ").replace(/(?<![\p{L}\d])['"״׳`’]+|['"״׳`’]+(?![\p{L}\d])/gu," ").replace(/\s+/g," ").trim();
-    const prevSame=(r,d)=>{const t=timedByDate.get(dstr(d-1));return t&&pk(t.r)===pk(r)?t:null};
       // base / partial day
       let base=fee;
       if(r.exc==="partial")base=worked>6?fee:worked>5?fee*0.7:worked>4?fee*0.6:fee*0.5;
