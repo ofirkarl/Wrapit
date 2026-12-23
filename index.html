@@ -2548,10 +2548,16 @@ function toggles(r){return `<button class="chip ${r.invoice?"on":""}" data-tg="i
 const PG_COLORS=["#4FD6C4","#B57BEE","#FFC857","#F06BB2","#C6E36A","#6FB6FF","#e15759","#9c755f"];
 let PG_COLLAPSED=(()=>{try{return new Set(JSON.parse(localStorage.getItem("worklog-pgc")||"[]"))}catch(e){return new Set()}})();
 // כפתור "שלח חשבונית" בתחתית קבוצת הפקה — פותח את פרטי החשבונית לימים שעוד לא הופקו (ושכבר היו)
+// חתימת החשבונית: השורות שהאפליקציה מחשבת לימים. נשמרת בהנפקה; שינוי בימים (שעות, יומית, תוספות…) משנה אותה
+const invSig=rows=>buildLines(rows).map(l=>l.description+"|"+l.quantity+"|"+l.price).join("\n");
+function invChanged(d){const rows=[...S.rows.values()].filter(r=>r.invDoc&&docKey(r.invDoc)===docKey(d));if(!rows.length)return false;
+  if(d.sig)return invSig(rows)!==d.sig;
+  // חשבונית ישנה בלי חתימה: משווים סכום
+  return d.total?Math.abs(rows.reduce((s,r)=>s+total(r),0)-num(d.total))>=1:false}
 function pgInvRows(g){const td=ymd(new Date());return (g.list||[]).filter(r=>r.kind==="work"&&!r.invoice&&!r.invDoc&&r.date<=td)}
 function pgInvBtn(g){S.pgRows=S.pgRows||{};S.pgRows[g.key]=g.list;const n=pgInvRows(g).length;
   if(!n&&(g.list||[]).every(r=>r.invoice||r.invDoc)){const dr=[...(g.list||[])].reverse().find(r=>r.invDoc&&docKey(r.invDoc));
-    return dr?`<button type="button" class="btn" data-ivcmp="${esc(docKey(dr.invDoc))}">${ico("file",16)} צפה בחשבונית</button>`:`<button type="button" class="btn" disabled>${ico("check",16)} חשבונית הופקה</button>`}
+    return dr?(invChanged(dr.invDoc)?`<button type="button" class="btn primary" data-ivfix="${esc(docKey(dr.invDoc))}">${ico("file",16)} חשבונית מתוקנת</button>`:`<button type="button" class="btn" data-ivcmp="${esc(docKey(dr.invDoc))}">${ico("file",16)} צפה בחשבונית</button>`):`<button type="button" class="btn" disabled>${ico("check",16)} חשבונית הופקה</button>`}
   return `<button type="button" class="btn primary" data-ivopen="${esc(g.key)}"${n?"":" disabled"}>${ico("file",16)} שלח חשבונית</button>`}
 // פרויקט (סדרה): טבלת סופ״שים לכל ההפקה — כל החודשים — עם בחירה ידנית אוטו/קצר/ארוך
 const wkPKey=r=>String(r.production||"").replace(/(^|\s)(הכנ(ה|ות)|זיכוי)(?=\s|$)/g," ").replace(/[.,|:;\-–—'"״׳()]/g," ").replace(/\s+/g," ").trim();
@@ -4365,6 +4371,7 @@ function onListClick(e){
   if(S.swiped&&Date.now()-S.swiped<350){e.stopPropagation();return}
   const vt=e.target.closest("[data-vat]");if(vt){e.stopPropagation();vatToggle();return}
   const ivc=e.target.closest("[data-ivcmp]");if(ivc){e.stopPropagation();invCompare(ivc.dataset.ivcmp);return}
+  const ivf=e.target.closest("[data-ivfix]");if(ivf){e.stopPropagation();invCompare(ivf.dataset.ivfix);return}
   const ft=e.target.closest("[data-fulltot]");if(ft){e.stopPropagation();S.fullTot=!S.fullTot;render();return}
   const cw=e.target.closest("[data-cfwhy]");if(cw){e.stopPropagation();cfWhy(cw.dataset.cfwhy);return}
   const pgp=e.target.closest("[data-pgpaid]");if(pgp){e.stopPropagation();pgPaidToggle(pgp.dataset.pgpaid);return}
@@ -4638,7 +4645,7 @@ function renderCmp(rows,d,doc,err){
   for(const l of inv){const i=app.findIndex((x,j)=>!used.has(j)&&x.t===l.t);if(i>=0)used.add(i);out.push({t:l.t,inv:l.a,app:i>=0?app[i].a:null})}
   app.forEach((x,j)=>{if(!used.has(j))out.push({t:x.t,inv:null,app:x.a})});
   const bad=r=>r.inv===null||r.app===null||Math.abs(r.inv-r.app)>=0.5;
-  const appT=R2(rows.reduce((s,r)=>s+total(r),0)),invEx=doc?R2(doc.amountExcludeVat!=null?doc.amountExcludeVat:inv.reduce((s,l)=>s+l.a,0)):num(d.total),invIn=doc&&doc.amount!=null?R2(doc.amount):R2(invEx*(1+VAT_RATE));
+  const appT=R2(app.reduce((s,l)=>s+l.a,0)),invEx=doc?R2(doc.amountExcludeVat!=null?doc.amountExcludeVat:inv.reduce((s,l)=>s+l.a,0)):num(d.total),invIn=doc&&doc.amount!=null?R2(doc.amount):R2(invEx*(1+VAT_RATE));
   const nb=out.filter(bad).length,dt=R2(appT-invEx);
   const st=err==="load"?`<div class="note"><span class="spin" style="display:inline-block;vertical-align:middle"></span> קורא את החשבונית מחשבונית ירוקה…</div>`
     :err?`<div class="errbox">${esc(err)}</div>`
@@ -4649,8 +4656,8 @@ function renderCmp(rows,d,doc,err){
   const ft=doc?`<tr><td>סה״כ לפני מע״מ</td><td class="num">${money(invEx)}</td><td class="num">${money(appT)}</td></tr><tr class="vat"><td>מע״מ</td><td class="num">${money(invIn-invEx)}</td><td class="num">${money(appT*VAT_RATE)}</td></tr><tr><td>כולל מע״מ</td><td class="num">${money(invIn)}</td><td class="num">${money(appT*(1+VAT_RATE))}</td></tr>`
     :`<tr><td>סה״כ לפני מע״מ</td><td class="num">${money(appT)}</td></tr><tr><td>כולל מע״מ</td><td class="num">${money(appT*(1+VAT_RATE))}</td></tr>`;
   $("cmpBody").innerHTML=st+`<table><thead><tr><th></th>${doc?'<th class="num">בחשבונית</th>':""}<th class="num">באפליקציה</th></tr></thead><tbody>${body}</tbody><tfoot>${ft}</tfoot></table>`+
-    `<div class="cmpbtns">${d.url?`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">${ico("download",15)} PDF</a>`:""}<button type="button" class="btn${doc&&(nb||Math.abs(dt)>=0.5)?" primary":""}" id="cmpFix">${ico("file",15)} חשבונית מתוקנת</button><button type="button" class="btn" id="cmpOk">סגור</button></div>`;
-  $("cmpOk").onclick=()=>closeOv("ovCmp");$("cmpFix").onclick=()=>{closeOv("ovCmp");invReissue(docKey(d))}}
+    `<div class="cmpbtns">${d.url?`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">${ico("download",15)} PDF</a>`:""}${invChanged(d)||(doc&&(nb||Math.abs(dt)>=0.5))?`<button type="button" class="btn primary" id="cmpFix">${ico("file",15)} חשבונית מתוקנת</button>`:""}<button type="button" class="btn" id="cmpOk">סגור</button></div>`;
+  $("cmpOk").onclick=()=>closeOv("ovCmp");if($("cmpFix"))$("cmpFix").onclick=()=>{closeOv("ovCmp");invReissue(docKey(d))}}
 // חשבונית מתוקנת: מבטלים וסוגרים את הישנה (עם אישור, כמו "בטל וסגור"), ומיד נפתחת חשבונית חדשה לאותם ימים
 async function invReissue(key){const ids=[...S.rows.values()].filter(r=>r.invDoc&&docKey(r.invDoc)===key).map(r=>r.id);if(!ids.length)return;
   if(!(await voidInvoice(key)))return;const rows=ids.map(id=>S.rows.get(id)).filter(Boolean);if(!rows.length)return;
@@ -4658,7 +4665,8 @@ async function invReissue(key){const ids=[...S.rows.values()].filter(r=>r.invDoc
 $("cmpX").onclick=()=>closeOv("ovCmp");
 $("idX").onclick=()=>closeOv("ovIncD");$("ovIncD").addEventListener("click",e=>{if(e.target===$("ovIncD"))closeOv("ovIncD")});
 function buildLines(rows){
-  const R2=v=>Math.round((v||0)*100)/100;const dd=d=>d.split("-").reverse().slice(0,2).join("/");
+  // מחירי השורות בשקלים שלמים, כמו בסיכום של האפליקציה; אגורות מתעגלות למעלה (1,599.99 → 1,600)
+  const R2=v=>Math.ceil(Math.round((v||0)*100)/100-0.005);const dd=d=>d.split("-").reverse().slice(0,2).join("/");
   const prods=rs=>[...new Set(rs.map(r=>r.production||"").filter(Boolean))].join(", ");
   const out=[];const work=rows.filter(r=>r.kind==="work"),gear=rows.filter(r=>r.kind==="gear");
   const grp=(list,label,key)=>{const m=new Map();for(const r of list){const c=calcFor(r)||{};const p=R2(c.base);if(!p)continue;if(!m.has(p))m.set(p,[]);m.get(p).push(r)}
@@ -4751,6 +4759,7 @@ function renderInv(){if(!invState)return;
     <table class="lines"><thead><tr><th></th><th>שורה</th><th class="num">סה״כ</th></tr></thead><tbody id="iv_lines"></tbody>
     <tfoot><tr><td></td><td><b>סה״כ לפני מע״מ</b></td><td class="num"><b id="iv_tot"></b></td></tr></tfoot></table>
     <div class="hint">המע״מ יתווסף בחשבונית ירוקה לפי הגדרות העסק שלך.</div>
+    ${fld("תוכן מתחת לשורות הפירוט",`<textarea id="iv_rem" rows="4" placeholder="למשל פרטי חשבון בנק — נשמר לחשבוניות הבאות">${esc(D.remarks||"")}</textarea>`,"full")}
     <div id="iv_msg" style="margin-top:10px"></div>
     <div id="iv_pv"></div>
     <div class="foot" style="margin-top:12px"><button class="btn" id="iv_back">חזרה</button><div class="r"><button class="btn" id="iv_preview">תצוגה מקדימה</button><button class="btn primary" id="iv_go">הנפק חשבונית עסקה</button></div></div>`;
@@ -4775,6 +4784,8 @@ function renderInv(){if(!invState)return;
       $("iv_lines").querySelectorAll("textarea").forEach(t=>{fit(t);t.addEventListener("input",()=>fit(t))});
       $("iv_lines").querySelectorAll("input,textarea").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>syncD(el.id||"line")))};
     drawLines();
+    {let tm;$("iv_rem").addEventListener("input",()=>{D.remarks=$("iv_rem").value;if($("iv_pv").innerHTML)$("iv_pv").innerHTML='<div class="note">הפרטים השתנו — לחץ שוב על "תצוגה מקדימה".</div>';
+      clearTimeout(tm);tm=setTimeout(()=>{S.settings.invRemarks=D.remarks;putSettings().catch(saveFail)},800)})}
     b.querySelectorAll("#iv_days [data-row]").forEach(c=>c.addEventListener("change",()=>{c.checked?D.sel.add(c.dataset.row):D.sel.delete(c.dataset.row);syncD("row:"+c.dataset.row)}));
     b.querySelectorAll(".grid input,.grid select").forEach(el=>el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",()=>syncD(el.id)));
     $("iv_back").onclick=()=>{invState.view="list";renderInv()};
@@ -4812,7 +4823,7 @@ function issuedCard(d){const dt=d.date?d.date.split("-").reverse().join("/"):"";
     btns=`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">${ico("download",15)} PDF</a><a class="btn" href="${esc("https://wa.me/"+waNumber(d.phone)+"?text="+encodeURIComponent(txt))}" target="_blank" rel="noopener">${ico("send",15)} וואטסאפ</a><button type="button" class="btn" data-copy="${esc(d.url)}">${ico("file",15)} העתק קישור</button>`}
   else btns=`<div class="sub nolink">אין קישור לקובץ — החשבונית נמצאת בחשבונית ירוקה</div>`;
   return `<div class="doccard"><div class="dhead"><span class="dnum">${d.number?"#"+esc(d.number):"חשבונית"}</span><span class="dcl">${esc(d.client||"")}</span><span class="dsum">${d.total?money(d.total):""}</span></div><div class="sub">${dt}${d.total?" · לפני מע״מ":""}</div>
-    <div class="docbtns"><button type="button" class="btn" data-ivcmp="${esc(docKey(d))}">${ico("file",15)} השווה</button>${btns}<button type="button" class="btn voidbtn" data-voiddoc="${esc(docKey(d))}">${ico("x",15)} בטל וסגור</button></div></div>`}
+    <div class="docbtns"><button type="button" class="btn" data-ivcmp="${esc(docKey(d))}">${ico("file",15)} השווה</button>${btns}<button type="button" class="btn voidbtn" data-voiddoc="${esc(docKey(d))}">${ico("x",15)} בטל (מטופל)</button></div></div>`}
 function issuedFold(docs){const vs=voidedList();if(!docs.length&&!vs)return "";const tot=docs.reduce((a,d)=>a+num(d.total),0);
   return `<details class="fold issuedfold"${invState.issuedOpen?" open":""}><summary><span>חשבוניות שהופקו החודש (${docs.length})</span><span class="sum">${tot?money(tot):""}</span></summary><div class="ifbody">${docs.map(issuedCard).join("")}${vs}</div></details>`}
 function voidedList(){const m=new Map();for(const r of [...monthRows("work"),...monthRows("gear")])for(const v of (r.invVoid||[]))m.set(docKey(v),v);
@@ -4820,13 +4831,13 @@ function voidedList(){const m=new Map();for(const r of [...monthRows("work"),...
 function invVoidWire(b){const f=b.querySelector(".issuedfold");if(f)f.ontoggle=()=>{invState.issuedOpen=f.open};b.querySelectorAll("[data-voiddoc]").forEach(btn=>btn.onclick=()=>voidInvoice(btn.dataset.voiddoc));b.querySelectorAll("[data-ivcmp]").forEach(btn=>btn.onclick=()=>invCompare(btn.dataset.ivcmp))}
 async function voidInvoice(key){
   const rows=[...S.rows.values()].filter(r=>r.invDoc&&docKey(r.invDoc)===key);if(!rows.length)return;const d=rows[0].invDoc;
-  const ok=await confirmDlg(`לבטל ולסגור את חשבונית ${d.number?"#"+d.number:""}?`,`המסמך ייסגר גם בחשבונית ירוקה, ו-${rows.length} ימים יחזרו לרשימת החשבוניות להגשה כדי להפיק חשבונית חדשה ומתוקנת.`,"בטל וסגור");
+  const ok=await confirmDlg(`לבטל את חשבונית ${d.number?"#"+d.number:""}?`,`המסמך יסומן כמטופל בחשבונית ירוקה, ו-${rows.length} ימים יחזרו לרשימת החשבוניות להגשה כדי להפיק חשבונית חדשה ומתוקנת.`,"בטל וסמן כמטופל");
   if(!ok)return;const today=ymd(new Date());
   // בלי מזהה מסמך אי אפשר לסגור מכאן — רק אחרי שנסגר ידנית בחשבונית ירוקה
-  if(!d.id&&!(await confirmDlg("אי אפשר לסגור מכאן","החשבונית לא מקושרת למסמך בחשבונית ירוקה. סגור אותה שם ידנית, ורק אז בטל כאן.","סגרתי — בטל")))return;
+  if(!d.id&&!(await confirmDlg("אי אפשר לסמן מכאן","החשבונית לא מקושרת למסמך בחשבונית ירוקה. סמן אותה שם כמטופלת, ורק אז בטל כאן.","סימנתי — בטל")))return;
   // סגירה בחשבונית ירוקה; אם נכשלת — לא משנים כלום באפליקציה
-  if(d.id){try{toast("סוגר בחשבונית ירוקה…");await giCall("close_document",{id:String(d.id)})}
-    catch(e){const m=String(e&&e.message||e);if(!/already\s+closed|is\s+closed|כבר\s+סגור/i.test(m)){await confirmDlg("הסגירה בחשבונית ירוקה נכשלה",esc(giErr(e,false))+"<br><span class=\"sub\">שום דבר לא שונה. אפשר לסגור את המסמך ידנית בחשבונית ירוקה ולנסות שוב.</span>","הבנתי");return}}}
+  if(d.id){try{toast("מסמן כמטופל בחשבונית ירוקה…");await giCall("close_document",{id:String(d.id)})}
+    catch(e){const m=String(e&&e.message||e);if(!/already\s+closed|is\s+closed|כבר\s+סגור/i.test(m)){await confirmDlg("הסימון כמטופל בחשבונית ירוקה נכשל",esc(giErr(e,false))+"<br><span class=\"sub\">שום דבר לא שונה. אפשר לסמן את המסמך כמטופל ידנית בחשבונית ירוקה ולנסות שוב.</span>","הבנתי");return}}}
   const failed=[];
   for(const r0 of rows){const r=S.rows.get(r0.id)||r0;try{await putRow({...r,invoice:false,invDoc:null,invVoid:[...(r.invVoid||[]),{...d,voidedAt:today}]})}catch(e){failed.push(r.id)}}
   render();renderInv();
@@ -4860,7 +4871,7 @@ function prepInvoice(g){
   const inv=withInv?withInv.inv:{};
   const [y,m]=S.month.split("-").map(Number);
   const docDate=ymd(new Date()),terms=inv.terms&&inv.terms!=="manual"?inv.terms:(cl.terms||"net30");
-  invState.draft={company:g.company,production:g.production||"",clientName:inv.clientName||cl.clientName||g.company,taxId:inv.taxId||cl.taxId||"",email:inv.email||cl.email||prodEmail(g.production||"",g.company)||"",sendEmail:false,
+  invState.draft={company:g.company,production:g.production||"",clientName:inv.clientName||cl.clientName||g.company,taxId:inv.taxId||cl.taxId||"",email:inv.email||cl.email||prodEmail(g.production||"",g.company)||"",sendEmail:false,remarks:S.settings.invRemarks||"",
     docDate,terms,dueDate:dueFor(docDate,terms),description:"",descEdited:false,monthLabel:`${HE_MONTHS[m-1]} ${y}`,
     rows:g.rows,sel:new Set(g.rows.filter(r=>!r.invDoc).map(r=>r.id)),lines:[]};
   rebuildLines(invState.draft);{const t=g.rows.find(r=>!r.invDoc&&r.inv&&r.inv.title);if(t){invState.draft.description=t.inv.title;invState.draft.descEdited=true}else invState.draft.description=defaultDesc(invState.draft)}
@@ -4869,7 +4880,7 @@ function prepInvoice(g){
 function invInput(){
   const D=invState.draft;const lines=D.lines.filter(l=>l.on);const today=ymd(new Date());
   const input={clientName:D.clientName,lines:lines.map(l=>({description:l.description,quantity:l.quantity,price:l.price})),date:D.docDate&&D.docDate!==today?D.docDate:undefined,dueDate:D.dueDate||undefined,description:D.description||undefined,sendEmail:!!D.sendEmail};
-  if(D.taxId)input.taxId=D.taxId;if(D.email&&D.sendEmail)input.emails=emList(D.email);
+  if(D.taxId)input.taxId=D.taxId;if(D.email&&D.sendEmail)input.emails=emList(D.email);if((D.remarks||"").trim())input.remarks=D.remarks.trim();
   return JSON.parse(JSON.stringify(input));
 }
 async function previewInvoice(){
@@ -4894,7 +4905,7 @@ async function createInvoice(){
   catch(e){btn.disabled=false;btn.textContent="הנפק חשבונית עסקה";$("iv_msg").innerHTML=`<div class="errbox">${esc(giErr(e,true))}</div>`;return}
   // מכאן החשבונית כבר קיימת בחשבונית ירוקה — לא מאפשרים הנפקה חוזרת גם אם השמירה באפליקציה נכשלת
   invState.result=res||{};
-  const doc={id:res&&res.id||null,number:res&&res.number||null,url:res&&res.links&&(res.links.he||res.links.origin||res.links.en)||null,date:D.docDate,dueDate:D.dueDate,client:D.clientName,total:Math.round((res&&res.total||sumL)*100)/100,phone:D.phone||""};
+  const doc={id:res&&res.id||null,number:res&&res.number||null,url:res&&res.links&&(res.links.he||res.links.origin||res.links.en)||null,date:D.docDate,dueDate:D.dueDate,client:D.clientName,total:Math.round((res&&res.total||sumL)*100)/100,phone:D.phone||"",sig:invSig(rowIds.map(id=>S.rows.get(id)).filter(Boolean))};
   invState.doc=doc;
   try{localStorage.setItem("worklog-lastdoc",JSON.stringify({doc,rowIds,at:Date.now()}))}catch(_){}
   const failed=[];
