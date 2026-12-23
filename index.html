@@ -1181,8 +1181,8 @@ body{overflow-x:clip}
 #ovForm #form .fold{box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
 #ovForm #form .fold summary{padding:0;min-height:48px;font-size:15px}
 #ovForm #form .fold>.grid{padding:0 0 12px;grid-template-columns:1fr 1fr;column-gap:10px}
-#ovForm #form #foldInv{border:1px solid var(--line);border-top:4px solid var(--pink);border-radius:14px;padding:0 14px}
-#ovForm #form #foldInv>.grid{grid-template-columns:1fr}
+#ovForm #form #foldInv,#ovForm #form #foldClient{grid-column:1/-1}
+#ovForm #form #foldInv>.grid,#ovForm #form #foldClient>.grid{grid-template-columns:1fr}
 #ovForm #form .bd{border-radius:14px;background:var(--up)}
 #ovForm #form .fctr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #ovForm #form .fctr .btn{flex-direction:column;justify-content:center;width:auto;margin:0;min-height:72px;gap:6px;border-color:transparent;background:var(--up);color:var(--ink);font-size:14px;padding:8px 4px;white-space:normal;line-height:1.2;text-align:center}
@@ -1256,7 +1256,6 @@ body{overflow-x:clip}
 #ovSet .sbs{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 0;padding-bottom:4px}
 #ovSet .sblk .grid{row-gap:0;column-gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #ovSet .sblk label.f>*{min-width:0}
-#ovSet #sRings label.f{grid-column:auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;min-height:0;border:0;font-size:12px;padding:4px 0}#ovSet #sRings label.f>input{width:100%;max-width:none}#ovSet .sblk label.f{min-width:0;flex-wrap:wrap}
 #ovSet .sblk .calbar{box-shadow:none!important;border:0!important;border-bottom:1px solid var(--line)!important;background:transparent!important;border-radius:0!important;padding:4px 0 12px;margin:0}
 #ovSet .sblk .calbar.err .msg{color:var(--err)}
 #ovSet .sblk label.f{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:50px;border-bottom:1px solid var(--line);font-size:15px;font-weight:500;color:var(--ink);margin:0}
@@ -1270,6 +1269,8 @@ body{overflow-x:clip}
 #ovSet .sblk .fold>.grid{padding:0 0 12px}
 #ovSet .sblk .hint{padding:8px 0;border-bottom:1px solid var(--line)}
 #ovSet .sblk>.grid>:last-child,#ovSet .sblk .fold>.grid>:last-child{border-bottom:0!important}
+/* טקסט לעולם לא בשלוש שורות: שמות ונתונים נחתכים בסוף השורה השנייה */
+#ovInv .grp .t,#ovSet .calbar .msg,#fhSub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -1408,14 +1409,12 @@ body{overflow-x:clip}
           </label>
           <label class="f">שעות מעבר ביום חול<input type="number" id="sTurnW" min="0" step="0.5" inputmode="decimal"></label>
           <label class="f">שעות מעבר לשישי<input type="number" id="sTurnF" min="0" step="0.5" inputmode="decimal"></label>
-          <label class="f">שעות נוספות עד השעה ה-12 (פי)<input type="number" id="sPrW1" min="1" step="0.05" inputmode="decimal"></label>
-          <label class="f">שישי — שעה נוספת ראשונה (פי)<input type="number" id="sPrF1" min="1" step="0.05" inputmode="decimal"></label>
-          <label class="f">מדרגה לכל שעה נוספת (+)<input type="number" id="sStep" min="0" step="0.05" inputmode="decimal"></label>
+          <label class="f">נוספות עד שעה 12 (פי)<input type="number" id="sPrW1" min="1" step="0.05" inputmode="decimal"></label>
+          <label class="f">שישי, נוספת ראשונה (פי)<input type="number" id="sPrF1" min="1" step="0.05" inputmode="decimal"></label>
+          <label class="f">מדרגה לכל שעה (+)<input type="number" id="sStep" min="0" step="0.05" inputmode="decimal"></label>
           <label class="f">תוספת לילה (%)<input type="number" id="sNightPct" min="0" step="1" inputmode="decimal"></label>
           <label class="f">לילה מתחיל<input type="time" id="sNightS" class="tc"></label>
           <label class="f">לילה מסתיים<input type="time" id="sNightE" class="tc"></label>
-          <div class="full sub" style="margin-top:4px">טבעות נסיעה (₪ לכל כיוון)</div>
-          <div class="full" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px" id="sRings"></div>
         </div>
       </details>
       <details class="fold" id="setDoco">
@@ -1457,7 +1456,7 @@ body{overflow-x:clip}
         <div class="grid">
           <label class="check full"><input type="checkbox" id="sCsAuto"> לבדוק במייל אוטומטית כשהאפליקציה נפתחת</label>
           <label class="check full"><input type="checkbox" id="sCsClock"> שעון אוטומטי משעת ההתחלה עד „סיום יום”</label>
-          <label class="check full"><input type="checkbox" id="sWrapRem"> תזכורת שעה אחרי הראפ: שעת סיום ושליחה למתאמת</label>
+          <label class="check full"><input type="checkbox" id="sWrapRem"> תזכורת אחרי הראפ: סיום ושליחה</label>
           <div class="full"><button type="button" class="btn primary" id="csGo">בדוק עכשיו</button></div>
           <div class="full" id="csMsg"></div>
           <div class="full sub" id="csDrvSt"></div>
@@ -1474,7 +1473,7 @@ body{overflow-x:clip}
           <label class="f">עד תאריך<input type="date" id="sIncTo"></label>
           <div class="full"><button type="button" class="btn primary" id="incLoad">טען מחשבונית ירוקה</button></div>
           <div class="full" id="incMsg"></div>
-          <label class="f full">הכנסות צפויות — לעקוב מתאריך<input type="date" id="sIncTrack"></label>
+          <label class="f full">הכנסות צפויות מתאריך<input type="date" id="sIncTrack"></label>
           <div class="full hint">ימי עבודה מהתאריך הזה עם "רכב שלי", "ציוד שלי" או אזכור של רכב/ציוד נספרים כהכנסה צפויה.</div>
         </div>
       </details>
@@ -3593,16 +3592,25 @@ function dueFor(docDate,terms){
   const eom=new Date(d.getFullYear(),d.getMonth()+1,0);eom.setDate(eom.getDate()+n);return ymd(eom);
 }
 function validTaxId(v){const s=String(v||"").replace(/\D/g,"");if(!s)return null;if(s.length>9)return false;const t=s.padStart(9,"0");let sum=0;for(let i=0;i<9;i++){let k=+t[i]*((i%2)+1);if(k>9)k-=9;sum+=k}return sum%10===0}
-function invFold(x){
+// פרטי הפקה ופרטי חשבונית מאוחדים: לקוח בחשבונית מתחת לחברה, אימייל אחד (גם לחשבונית וגם לאיש הקשר), כותרת ותשלום בשורה מתקפלת
+function invClient(x){
   const inv=x.inv||{};
-  return `<details class="fold" id="foldInv">
-    <summary><span>פרטים לחשבונית</span><span class="sum" id="sumInv"></span></summary>
+  return `<details class="fold full" id="foldClient">
+    <summary><span>לקוח בחשבונית</span><span class="sum" id="sumClient"></span></summary>
     <div class="grid">
-      ${fld("כותרת / תיאור החשבונית",inp("i_title",inv.title,"text",`autocomplete="off" placeholder="${esc((x.production||"שם ההפקה")+" — "+HE_MONTHS[+((x.date?billYm(x):ymd(new Date())).slice(5,7))-1]+" "+(x.date||ymd(new Date())).slice(0,4))}"`)+`<span class="hint">ריק = שם ההפקה והחודש. מועתק לכל הימים של ההפקה.</span>`,"full")}
       ${fld("שם הלקוח",inp("i_client",inv.clientName,"text",'autocomplete="off" list="dlClients"')+`<button type="button" class="linkbtn" id="i_lookup">משוך פרטים מחשבונית ירוקה</button>`)}
       <div class="full" id="i_results"></div>
       ${fld("ח.פ / ע.מ",inp("i_tax",inv.taxId,"text",'autocomplete="off" maxlength="9"')+`<span class="hint" id="taxHint"></span>`)}
-      ${fld("כתובת אימייל",inp("i_email",inv.email,"text",'inputmode="email" autocomplete="off" dir="ltr" placeholder="name@company.co.il"')+`<span class="hint" id="emailHint"></span>`,"full")}
+    </div>
+  </details>`;
+}
+function invEmail(x){const inv=x.inv||{};return `${fld("אימייל",inp("i_email",inv.email||(prodContact(x.production)||{}).email||"","text",'inputmode="email" autocomplete="off" dir="ltr" placeholder="name@company.co.il"')+`<span class="hint" id="emailHint"></span>`,"full")}`}
+function invFold(x){
+  const inv=x.inv||{};
+  return `<details class="fold full" id="foldInv">
+    <summary><span>כותרת ותשלום</span><span class="sum" id="sumInv"></span></summary>
+    <div class="grid">
+      ${fld("כותרת / תיאור החשבונית",inp("i_title",inv.title,"text",`autocomplete="off" placeholder="${esc((x.production||"שם ההפקה")+" — "+HE_MONTHS[+((x.date?billYm(x):ymd(new Date())).slice(5,7))-1]+" "+(x.date||ymd(new Date())).slice(0,4))}"`)+`<span class="hint">ריק = שם ההפקה והחודש. מועתק לכל הימים של ההפקה.</span>`,"full")}
       ${fld("תאריך המסמך",inp("i_doc",inv.docDate||ymd(new Date()),"date"))}
       ${fld("תנאי תשלום",`<select id="i_terms">${Object.entries(TERMS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select>`)}
       ${fld("תאריך תשלום",inp("i_due",inv.dueDate,"date"))}
@@ -3623,8 +3631,9 @@ function wireInv(d,onChange){
     if(src==="i_due")inv.terms="manual",$("i_terms").value="manual";
     if(inv.terms!=="manual"){inv.dueDate=dueFor(inv.docDate,inv.terms);$("i_due").value=inv.dueDate}else inv.dueDate=$("i_due").value;
     const v=validTaxId(inv.taxId);$("taxHint").textContent=v===false?"המספר לא נראה תקין — בדוק שוב":"";$("taxHint").style.color=v===false?"var(--err)":"";
-    const parts=[];if(inv.title)parts.push(inv.title);if(inv.clientName)parts.push(inv.clientName);if(inv.taxId)parts.push("ח.פ "+inv.taxId);if(inv.email)parts.push(inv.email);if(inv.dueDate)parts.push("לתשלום "+inv.dueDate.split("-").reverse().join("/"));
+    const parts=[];if(inv.title)parts.push(inv.title);if(inv.dueDate)parts.push("לתשלום "+inv.dueDate.split("-").reverse().join("/"));
     $("sumInv").textContent=parts.join(" · ")||"לא מולא";
+    $("sumClient").textContent=[inv.clientName,inv.taxId?"ח.פ "+inv.taxId:""].filter(Boolean).join(" · ")||"לא מולא";
     onChange&&onChange();
   };
   $("i_client").addEventListener("input",()=>{const k=matchClient($("i_client").value);if(!k)return;
@@ -3922,17 +3931,19 @@ function openForm(r,preset){
     h=`<div class="grid">
       <div class="fhead full"><div class="fhp"><b id="fhProd"></b><span id="fhSub"></span></div><div class="fhd">${fld("תאריך",inp("f_date",x.date,"date","required"))}</div></div>
       <div class="f"><span class="sub" style="font-size:13px">סוג יום</span><div class="seg" role="group" aria-label="סוג יום"><button type="button" data-dt="shoot" aria-pressed="${x.dayType!=="prep"}">צילום</button><button type="button" data-dt="prep" aria-pressed="${x.dayType==="prep"&&x.prepKind!=="credit"}">הכנה</button><button type="button" data-dt="credit" aria-pressed="${x.dayType==="prep"&&x.prepKind==="credit"}">זיכוי</button></div></div>
-      <details class="fsec full" id="secProd" ${x.production?"":"open"}><summary><span class="fst">פרטי הפקה</span><span class="fss"></span>${CHEVS}</summary><div class="grid">
+      <details class="fsec full" id="secProd" ${x.production?"":"open"}><summary><span class="fst">הפקה וחשבונית</span><span class="fss"></span>${CHEVS}</summary><div class="grid">
       ${fld("שם הפקה",inp("f_production",x.production,"text",'list="dlProd" autocomplete="off"'))}
       ${fld("חברת הפקה",inp("f_company",x.company,"text",'list="dlComp" autocomplete="off"'))}
+      ${invClient(x)}
       ${fld("לוקיישן",inp("f_location",x.location||"","text",'list="dlLoc" autocomplete="off" placeholder="למשל: חיפה, או חיפה + עכו"'))}
       ${fld("לוקיישן נוסף (מעבר באמצע היום)",inp("f_location2",x.location2||"","text",'list="dlLoc" autocomplete="off" placeholder="אם עברתם לוקיישן"'))}
       <label class="check" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="f_self" ${x.selfArrive!==false?"checked":""}> הגעתי עצמאי</label>
-      <label class="check full"><input type="checkbox" id="f_project" ${x.project?"checked":""}> פרויקט (סדרה) — חל על כל ימי ההפקה · מותר לקצר סופ״ש פעמיים</label>
+      <label class="check full"><input type="checkbox" id="f_project" ${x.project?"checked":""}> פרויקט (סדרה), לכל ימי ההפקה</label>
       <div class="full projsug" id="projSug" hidden></div>
       ${fld("איש קשר בהפקה",inp("f_ctName",(prodContact(x.production)||{}).name||"","text",'autocomplete="off" placeholder="למשל: מיכל (מתאמת)"'))}
       ${fld("טלפון לוואטסאפ",inp("f_ctPhone",(prodContact(x.production)||{}).phone||"","tel",'inputmode="tel" dir="ltr" autocomplete="off" placeholder="050-0000000"'))}
-      ${fld("אימייל",inp("f_ctEmail",(prodContact(x.production)||{}).email||"","email",'inputmode="email" dir="ltr" autocomplete="off" placeholder="name@example.com"'),"full")}
+      ${invEmail(x)}
+      ${invFold(x)}
       <datalist id="dlLoc">${[...new Set([...S.rows.values()].map(r=>r.location).filter(Boolean))].map(l=>`<option value="${esc(l)}">`).join("")}</datalist>
       <div class="full hint" id="afHint" style="margin-top:-4px;color:var(--accent)"></div>
       <div class="full shootOnly"><span class="sub" style="font-size:13px">מחשבון</span>
@@ -4005,7 +4016,6 @@ function openForm(r,preset){
       ${fld("שונות",`<div id="miscRows">${miscRowsHtml(x)}</div><button type="button" class="miscadd" id="miscAdd">${ico("plus",14)} הוצאה נוספת</button>`,"full miscbox")}
       </div></details>
       <div class="bd" id="bd"></div>
-      ${invFold(x)}
       <div class="fchecks"><label class="check"><input type="checkbox" id="f_invoice" ${x.invoice?"checked":""}> הוצאה חשבונית</label>
       <label class="check"><input type="checkbox" id="f_paid" ${x.paid?"checked":""}> שולם</label></div>
       ${cfLastWeek(x)?`<label class="check full" id="cfMvL"><input type="checkbox" id="f_cfnext" ${x.cfMonth?"checked":""}> העבר לחודש הבא</label><div class="full sub cfmvh">נכנס למחשבון של ${cfMonthName(cfNextYm(x.date.slice(0,7)))}${cfCanMove(x)?"":" · שים לב: היום הזה לא מופיע בלשונית של החודש הבא באקסל"}</div>`:""}
@@ -4020,6 +4030,8 @@ function openForm(r,preset){
       ${fld("חברת הפקה",inp("f_company",x.company,"text",'list="dlComp" autocomplete="off"'))}
       ${fld("סה״כ (₪)",inp("f_total_g",x.total,"number",'min="0" step="1" inputmode="decimal"'))}
       <div></div>
+      ${invClient(x)}
+      ${invEmail(x)}
       ${invFold(x)}
       <div class="fchecks"><label class="check"><input type="checkbox" id="f_invoice" ${x.invoice?"checked":""}> הוצאה חשבונית</label>
       <label class="check"><input type="checkbox" id="f_paid" ${x.paid?"checked":""}> שולם</label></div>
@@ -4120,7 +4132,7 @@ function wireWorkForm(){
     if(src==="f_daily"&&S.editing){d.manualDaily=true;d.manualAt=Date.now()}
     if(src==="f_prep"&&S.editing){d.manualDaily=true;d.manualAt=Date.now()}
     if(src==="f_production"){d.manualName=!!S.editing;if(S.editing)d.manualAt=Date.now()}
-    if(src==="f_production"&&$("f_ctName")&&!$("f_ctName").value.trim()&&!$("f_ctPhone").value.trim()){const ct=prodContact($("f_production").value);if(ct){$("f_ctName").value=ct.name||"";$("f_ctPhone").value=ct.phone||"";if($("f_ctEmail")&&!$("f_ctEmail").value.trim())$("f_ctEmail").value=ct.email||""}}
+    if(src==="f_production"&&$("f_ctName")&&!$("f_ctName").value.trim()&&!$("f_ctPhone").value.trim()){const ct=prodContact($("f_production").value);if(ct){$("f_ctName").value=ct.name||"";$("f_ctPhone").value=ct.phone||"";if($("i_email")&&!$("i_email").value.trim()&&ct.email){$("i_email").value=ct.email;$("i_email").dispatchEvent(new Event("input",{bubbles:true}))}}}
     if(src==="f_production"||src==="init"){
       const af=d._af||(d._af={});const kn=src==="f_production"?knownFor(d.production,S.editing&&S.editing.id):null;
       const fc=$("f_company"),fdly=$("f_daily");
@@ -4253,7 +4265,7 @@ $("form").addEventListener("submit",async e=>{
   if(d.endEst&&(!d.end||d.end!==S.draftEstEnd))delete d.endEst;
   if(d.inv&&d.company&&(d.inv.clientName||d.inv.taxId||d.inv.email)){const cl=S.settings.clients||{};const cur=cl[d.company]||{};const terms=d.inv.terms&&d.inv.terms!=="manual"?d.inv.terms:(cur.terms||"net30");
     if(cur.clientName!==d.inv.clientName||cur.taxId!==d.inv.taxId||(cur.email||"")!==(d.inv.email||"")||cur.terms!==terms){S.settings.clients={...cl,[d.company]:{clientName:d.inv.clientName,taxId:d.inv.taxId,email:d.inv.email||"",terms}};putSettings().catch(saveFail)}}if(d.carPrice===null||!d.car)delete d.carPrice;if(d.otOverride===null||d.otOverride==="")delete d.otOverride;
-  if($("f_ctName")&&d.production)setProdContact(d.production,$("f_ctName").value,$("f_ctPhone").value,$("f_ctEmail")?$("f_ctEmail").value:undefined);
+  if($("f_ctName")&&d.production)setProdContact(d.production,$("f_ctName").value,$("f_ctPhone").value,$("i_email")?$("i_email").value:undefined);
   if(isNew)d.id=uid();
   const r={...d};
   // שינוי יומית / שם הפקה ביום אחד: שאלה אם להחיל על שאר ימי ההפקה. ימים שבחשבונית לא משתנים
@@ -4395,7 +4407,6 @@ async function openSettings(section){
   drawR();$("sCBase").oninput=cs;
   ["setDrama","setDoco","setPromo","setCustom"].forEach(id=>$(id).open=false);
   if(section==="custom")$("setCustom").open=true;
-  $("sRings").innerHTML=A.ringFees.map((f,i)=>`<label class="f" style="font-size:12px">טבעת ${i+1}<input type="number" min="0" step="1" inputmode="decimal" data-ring="${i}" value="${f}"></label>`).join("");
   const sel=$("sCal");sel.value=S.settings.calendarId;t24($("ovSet"));openOv("ovSet");
   if(S.mcp&&sel.options.length<=1){
     try{const p=await cal("list_calendars",{});const list=(p&&(p.calendars||p.items))||[];
@@ -4411,7 +4422,7 @@ $("setForm").addEventListener("submit",async e=>{
   const D=PayEngine.DEF,nv=(id,dflt)=>$(id).value===""?dflt:num($(id).value);
   const act={wikDay:num($("sWik").value)||10.5,weeklyRest:$("sWeekly").value,turnWeek:nv("sTurnW",D.turnWeek),turnWeekend:nv("sTurnF",D.turnWeekend),
     prW1:nv("sPrW1",D.prW1),prF1:nv("sPrF1",D.prF1),step:nv("sStep",D.step),nightPct:nv("sNightPct",D.nightPct),nightStart:$("sNightS").value||D.nightStart,nightEnd:$("sNightE").value||D.nightEnd,
-    ringFees:[...$("sRings").querySelectorAll("[data-ring]")].map(i=>num(i.value)),carRate:num($("sCar").value)};
+    ringFees:(actSettings().ringFees||D.ringFees).slice(),carRate:num($("sCar").value)};
   const CD=PayEngine.CDEF,cn=(id,d)=>$(id).value===""?d:num($(id).value);
   const custom={cBase:cn("sCBase",CD.cBase)||CD.cBase,cHourly:"",cRates:[...$("sCRates").querySelectorAll("[data-cr]")].map(i=>i.value===""?100:num(i.value))};
   S.settings={...S.settings,calendarId:$("sCal").value||"primary",colorId:$("sColor").value,autoPush:$("sPush").checked,defaultCalc:$("sCalc").value,act,custom};
