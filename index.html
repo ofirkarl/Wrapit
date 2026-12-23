@@ -2161,7 +2161,14 @@ function computeAll(rows){const base=actSettings();const pcs=(S.settings&&S.sett
   const out=PayEngine.computeMonth(rows,base,ZMANIM);
   for(const [k,pc] of Object.entries(pcs)){if(!pc||!pc.params||!Object.keys(pc.params).length)continue;const mine=rows.filter(r=>isD(r)&&baseName(r.production)===k);if(!mine.length)continue;
     const m=PayEngine.computeMonth(rows,{...base,...pc.params},ZMANIM);mine.forEach(r=>{const c=m.get(r.id);if(c){c.prodCalc=pc.file||k;out.set(r.id,c)}})}
+  for(const c of out.values())shekelUp(c);
   return out}
+// כל רכיב כסף ביום — בשקלים שלמים, אגורות למעלה (742.86 → 743), בכל סוגי ההפקות. הסה״כ והתוספות מתעדכנים בהתאם
+const CEILK=["base","ot","meals","rings","travel","night","turn","shabbat","weekly","car","equip","fuel","misc"],XTRA_NOT=new Set(["base","ot"]);
+const ceilSh=v=>{v=Math.round(num(v)*100)/100;return v<0?-Math.ceil(-v-0.005):Math.ceil(v-0.005)};
+function shekelUp(c){if(!c||c.shekel)return c;let dT=0,dX=0;
+  for(const k of CEILK){if(typeof c[k]!=="number"||!c[k])continue;const n=ceilSh(c[k]),d=n-c[k];c[k]=n;dT+=d;if(!XTRA_NOT.has(k))dX+=d}
+  if(typeof c.fee==="number")c.fee=ceilSh(c.fee);if(typeof c.extras==="number")c.extras=Math.round((c.extras+dX)*100)/100;if(typeof c.total==="number")c.total=Math.round((c.total+dT)*100)/100;c.shekel=1;return c}
 function pcReportHtml(pc){const L=pcParamLines(pc);const un=(pc.diffs||[]).filter(d=>!d.applied);
   return `<div class="pcrep">${L.length?`<div class="pcsec"><div class="pch">✓ הבדלים שהוחלו על החישוב</div>${L.map(l=>`<div class="pcl"><span>${esc(l.label)}</span><span class="pcv"><s>${esc(String(l.from))}</s> ← <b>${esc(String(l.to))}</b></span></div>`).join("")}</div>`:(!un.length?`<div class="pcsec"><div class="pch">✓ זהה למחשבון הבסיס — לא נמצאו הבדלים</div></div>`:"")}
   ${un.length?`<div class="pcsec warn"><div class="pch">${ico("alert",15)} שינויים בנוסחאות שלא מיושמים אוטומטית (${un.length})</div>${un.map(d=>`<details class="pcd"><summary><b>${esc(d.hdr||"עמודה "+d.col)}</b><span class="sub">עמודה ${esc(d.col)}${d.rows.length>1?` · ${d.rows.length} שורות`:""}</span>${d.numCh&&d.numCh.length?`<span class="pcv" dir="ltr">${d.numCh.map(esc).join(" · ")}</span>`:""}</summary><div class="pcf"><div class="sub">במחשבון הורוד:</div><code dir="ltr">${esc(d.base||"— עמודה חדשה —")}</code><div class="sub">בקובץ שלך:</div><code dir="ltr">${esc(d.f)}</code></div></details>`).join("")}<div class="hint" style="margin-top:6px">שינויים כאלה עדיין לא נכנסים לחישוב. שלח לי את הקובץ בצ׳אט ואוסיף אותם למחשבון.</div></div>`:""}
