@@ -4649,8 +4649,12 @@ function renderCmp(rows,d,doc,err){
   const ft=doc?`<tr><td>סה״כ לפני מע״מ</td><td class="num">${money(invEx)}</td><td class="num">${money(appT)}</td></tr><tr class="vat"><td>מע״מ</td><td class="num">${money(invIn-invEx)}</td><td class="num">${money(appT*VAT_RATE)}</td></tr><tr><td>כולל מע״מ</td><td class="num">${money(invIn)}</td><td class="num">${money(appT*(1+VAT_RATE))}</td></tr>`
     :`<tr><td>סה״כ לפני מע״מ</td><td class="num">${money(appT)}</td></tr><tr><td>כולל מע״מ</td><td class="num">${money(appT*(1+VAT_RATE))}</td></tr>`;
   $("cmpBody").innerHTML=st+`<table><thead><tr><th></th>${doc?'<th class="num">בחשבונית</th>':""}<th class="num">באפליקציה</th></tr></thead><tbody>${body}</tbody><tfoot>${ft}</tfoot></table>`+
-    `<div class="cmpbtns">${d.url?`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">${ico("download",15)} PDF</a>`:""}<button type="button" class="btn" id="cmpOk">סגור</button></div>`;
-  $("cmpOk").onclick=()=>closeOv("ovCmp")}
+    `<div class="cmpbtns">${d.url?`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">${ico("download",15)} PDF</a>`:""}<button type="button" class="btn${doc&&(nb||Math.abs(dt)>=0.5)?" primary":""}" id="cmpFix">${ico("file",15)} חשבונית מתוקנת</button><button type="button" class="btn" id="cmpOk">סגור</button></div>`;
+  $("cmpOk").onclick=()=>closeOv("ovCmp");$("cmpFix").onclick=()=>{closeOv("ovCmp");invReissue(docKey(d))}}
+// חשבונית מתוקנת: מבטלים וסוגרים את הישנה (עם אישור, כמו "בטל וסגור"), ומיד נפתחת חשבונית חדשה לאותם ימים
+async function invReissue(key){const ids=[...S.rows.values()].filter(r=>r.invDoc&&docKey(r.invDoc)===key).map(r=>r.id);if(!ids.length)return;
+  if(!(await voidInvoice(key)))return;const rows=ids.map(id=>S.rows.get(id)).filter(Boolean);if(!rows.length)return;
+  const k=baseName(rows[0].production)||rows[0].company||"_";S.pgRows=S.pgRows||{};S.pgRows[k]=rows;pgInvOpen(k)}
 $("cmpX").onclick=()=>closeOv("ovCmp");
 $("idX").onclick=()=>closeOv("ovIncD");$("ovIncD").addEventListener("click",e=>{if(e.target===$("ovIncD"))closeOv("ovIncD")});
 function buildLines(rows){
@@ -4708,7 +4712,7 @@ async function giCheck(){
   catch(e){st.innerHTML=`${esc(giErr(e,false))} <button type="button" class="linkbtn" id="giRetry">נסה שוב</button>`;st.className="note errbox";
     $("giRetry").onclick=async()=>{await giCheck();if(invState&&invState.ok&&invState.view!=="list")renderInv()}}
 }
-function renderInv(){
+function renderInv(){if(!invState)return;
   const b=$("invBody");const [y,m]=S.month.split("-").map(Number);
   $("invTitle").textContent="חשבוניות עסקה — "+HE_MONTHS[m-1]+" "+y;
   if(invState.view==="list"){
@@ -4827,7 +4831,7 @@ async function voidInvoice(key){
   for(const r0 of rows){const r=S.rows.get(r0.id)||r0;try{await putRow({...r,invoice:false,invDoc:null,invVoid:[...(r.invVoid||[]),{...d,voidedAt:today}]})}catch(e){failed.push(r.id)}}
   render();renderInv();
   if(failed.length||S.store==="none"){await confirmDlg("החשבונית נסגרה, אבל השמירה באפליקציה נכשלה",`${failed.length||rows.length} ימים לא עודכנו. בדוק חיבור, רענן ובטל שוב.`,"הבנתי");return}
-  toast(`חשבונית ${d.number?"#"+d.number:""} בוטלה — אפשר להפיק חדשה`)}
+  toast(`חשבונית ${d.number?"#"+d.number:""} בוטלה — אפשר להפיק חדשה`);return true}
 // החברה לא נמצאה בחשבונית ירוקה, אבל שם ההפקה כן → כנראה הסדר בכותרת ביומן הפוך. שואלים, ובאישור מחליפים בכל ימי ההפקה שעוד לא בחשבונית
 async function giSwapFind(prod,comp){prod=(prod||"").trim();comp=(comp||"").trim();if(!prod||!comp||compKey(prod)===compKey(comp))return null;
   let list=[];try{const p=await giCall("find_client",{name:baseName(prod)||prod});list=(p&&p.clients)||[]}catch(e){return null}
@@ -5149,7 +5153,7 @@ function fmSiblings(){const e=S.editing;if(!e||e.kind!=="work")return null;const
     if(lock!==1)return;dx=X;side(dx>=0?1:-1);move()});
   const end=e=>{if(e.pointerId!==pid)return;if(!on||lock!==1||!G){on=false;return}on=false;quiet=Date.now()+500;finish(Math.abs(dx)>Math.min(90,innerWidth*.22))};
   ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",e=>{if(e.pointerId!==pid)return;if(G){dx=0;finish(false)}on=false})})();
-if(location.hostname==="localhost")window.__T={pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
+if(location.hostname==="localhost")window.__T={invReissue,pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
 /* ---------- boot ---------- */
 if(SA&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
