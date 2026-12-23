@@ -1193,6 +1193,15 @@ body{overflow-x:clip}
 #ovForm #form .foot #fDelete{border-color:transparent;background:transparent;color:var(--err,#e5484d);padding:0 12px}
 #ovForm #form .fchecks{grid-column:1/-1;display:flex;gap:10px}
 #ovForm #form .fchecks .check{flex:1;min-height:48px;border-radius:12px;background:var(--up);padding:0 12px;display:flex;align-items:center;gap:10px;margin:0}
+/* כל החלונות (מודל העיצוב): עולים מלמטה עם פס אחיזה, כפתורים מלבניים (לא גלולה), כפתור אייקון עגול 44 */
+.ov:not(#ovCsv):not(#ovConfirm){padding:24px 0 0}
+.ov:not(#ovCsv):not(#ovConfirm)>.dlg.dlg{margin-top:auto;margin-bottom:var(--kb,0px);max-width:560px;border-radius:14px 14px 0 0;border:0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.ov:not(#ovCsv):not(#ovConfirm):not(#ovForm):not(#ovPg)>.dlg::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent);margin:-8px auto 10px}
+.ov .dlg .btn{border-radius:12px;min-height:44px}
+.ov .dlg .btn.icon{border-radius:50%;width:44px;height:44px;min-height:44px;padding:0}
+.ov .dlg .seg{border-radius:12px}.ov .dlg .seg button{border-radius:10px}
+#ovConfirm>.dlg.dlg{border-radius:14px}
+.ov .dlg.dlg .note,.ov .dlg.dlg .cspill,.ov .dlg.dlg .csct{border-radius:12px}
 </style>
 </head>
 <body>
