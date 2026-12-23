@@ -2529,8 +2529,10 @@ function colorName(){const o=[...$("sColor").options].find(o=>o.value===String(S
 function billYm(r){return (r&&r.cfMonth)||String(r&&r.date||"").slice(0,7)}
 const movedIn=r=>!!(r&&r.cfMonth&&r.cfMonth!==String(r.date||"").slice(0,7));
 const CAR_MONTH_MIN=1000;// מחיר רכב מעל 1,000 ₪ = השכרה לחודש שלם (מחיר אחד), לא ליום
-// יום שבוצע: נכנס לסכום החודש ומוצג אפור. מחצות שאחריו, או ברגע שהשעון נעצר עליו (סיום יום)
-function isDue(r){if(!r.date)return true;const t=ymd(new Date());if(r.date<t)return true;if(r.date>t)return false;const C=getClock();return !!(C&&C.end&&C.rowId===r.id)}
+// יום שבוצע: נכנס לסכום החודש. מחצות שאחריו, ברגע שהשעון נעצר עליו (סיום יום), או כששעת הסיום שלו עברה
+function isDue(r){if(!r.date)return true;const t=ymd(new Date());if(r.date<t)return true;if(r.date>t)return false;const C=getClock();if(C&&C.end&&C.rowId===r.id)return true;
+  // יום של היום נספר ברגע ששעת הסיום שלו עברה (יום שנגמר אחרי חצות — רק מחצות)
+  if(r.start&&r.end&&r.end>r.start){const n=new Date(),now=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");return now>=r.end}return false}
 const isDone=r=>!!(r&&(r.invoice||r.invDoc));
 function passF(r){return !S.filterCompany||(S.filterCompany==="__none__"?!(r.company||"").trim():(r.company||"").trim()===S.filterCompany)}
 function yearRows(kind){const y=S.month.slice(0,4);return [...S.rows.values()].filter(r=>r.kind===kind&&r.date&&billYm(r).slice(0,4)===y)}
@@ -5237,7 +5239,7 @@ function fmSiblings(){const e=S.editing;if(!e||e.kind!=="work")return null;const
     if(lock!==1)return;dx=X;side(dx>=0?1:-1);move()});
   const end=e=>{if(e.pointerId!==pid)return;if(!on||lock!==1||!G){on=false;return}on=false;quiet=Date.now()+500;finish(Math.abs(dx)>Math.min(90,innerWidth*.22))};
   ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",e=>{if(e.pointerId!==pid)return;if(G){dx=0;finish(false)}on=false})})();
-if(location.hostname==="localhost")window.__T={invReissue,pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
+if(location.hostname==="localhost")window.__T={isDue,invReissue,pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
 /* ---------- boot ---------- */
 if(SA&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
