@@ -1213,6 +1213,32 @@ body{overflow-x:clip}
 .wrap .actrow .btn::before,.wrap .actrow .btn::after{display:none!important}
 [data-skin="riso"] body::before{display:none!important}
 .wrap .rcard.rz.rzg::before,.wrap .rcard.rz.rzg::after{border-radius:14px!important}
+.actrow[hidden],#moreTiles[hidden]{display:none!important}
+#tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+#tiles .tile{position:relative;min-width:0}
+/* שתי הקוביות למעלה הן כפתורים מלאים: ימי עבודה (כחול) = הוספת יום, חשבוניות להוציא (ורוד) = חלון החשבוניות */
+#tiles .tile.tbtn{cursor:pointer;-webkit-tap-highlight-color:transparent;min-height:76px;display:flex;flex-direction:column;justify-content:center;color:#fff;border:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 2px rgba(20,18,58,.06),0 6px 12px -4px rgba(20,18,58,.07),0 18px 30px -12px rgba(20,18,58,.13)!important;transition:transform .14s ease,box-shadow .14s ease}
+#tiles .tile.tbtn::before,#tiles .tile.tbtn::after{display:none!important}
+#tiles .tile.wd{background:var(--bluefill,var(--accent))!important}
+#tiles .tile.inv{background:var(--pink,var(--accent))!important}
+#tiles .tile.tbtn .k,#tiles .tile.tbtn .v,#tiles .tile.tbtn .sub,#tiles .tile.tbtn .vtxt,#tiles .tile.tbtn .v span{color:#fff!important;text-shadow:none!important}
+#tiles .tile.tbtn .k{opacity:.82;font-weight:500;white-space:nowrap;padding-inline:20px}
+#tiles .tic{position:absolute;top:10px;left:10px;width:16px;height:16px;display:block;color:#fff;opacity:.9;pointer-events:none}
+#tiles .tic .ico{display:block;stroke-width:2}
+#tiles .tile.tbtn .sub{opacity:.9;font-weight:600}
+#tiles .tile.tbtn .v{white-space:nowrap}
+#tiles.kdown .tile.tbtn{padding-top:30px}#tiles.kdown .tile.tbtn .k{padding-inline:0}
+#tiles.kwrap .tile.tbtn .k{white-space:normal;min-height:2.5em;display:flex;align-items:center;justify-content:center}
+#tiles.stack .tile.tbtn .v{white-space:normal}#tiles.stack .tile.tbtn .sub{display:block}
+#tiles .tile.tbtn:active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 1px rgba(20,18,58,.06)!important}
+#tiles .tile.tbtn:focus-visible{outline:2px solid var(--ink,currentColor);outline-offset:2px}
+:root[data-theme="dark"] #tiles .tile.tbtn{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 4px rgba(0,0,0,.25),0 16px 30px -12px rgba(0,0,0,.6)!important}
+/* כפתור השעון: אותה משפחה. משטח שקט עם קו דק וצל רך, בלי מסגרת עבה, בלי צל מוזז ובלי מעבר צבע */
+[data-skin] .wrap .clkbtn.clkbtn{border:1px solid color-mix(in srgb,var(--ink) 10%,transparent)!important;background:var(--surface)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 2px rgba(20,18,58,.06),0 6px 12px -4px rgba(20,18,58,.07),0 18px 30px -12px rgba(20,18,58,.13)!important}
+[data-skin] .wrap .clkbtn.clkbtn::before{display:none!important}
+[data-skin] .wrap .clkbtn.run{background:var(--bluefill,var(--ok))!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 2px rgba(20,18,58,.06),0 6px 12px -4px rgba(20,18,58,.07),0 18px 30px -12px rgba(20,18,58,.13)!important}
+[data-skin] .wrap .clkbtn.pend{background:var(--pink,var(--warn))!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 2px rgba(20,18,58,.06),0 6px 12px -4px rgba(20,18,58,.07),0 18px 30px -12px rgba(20,18,58,.13)!important}
+:root[data-theme="dark"] .wrap .clkbtn.clkbtn:not(.run):not(.pend){border-color:rgba(255,255,255,.1)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 4px rgba(0,0,0,.25),0 16px 30px -12px rgba(0,0,0,.6)!important}
 </style>
 </head>
 <body>
@@ -1231,7 +1257,7 @@ body{overflow-x:clip}
     </div>
   </section>
 
-  <div class="actrow"><button type="button" class="btn primary" id="invBtn">חשבונית</button><button type="button" class="btn primary" id="addBtn">הוספת יום עבודה</button></div>
+  <div class="actrow" hidden><button type="button" class="btn primary" id="invBtn">חשבונית</button><button type="button" class="btn primary" id="addBtn">הוספת יום עבודה</button></div>
 
   <div class="storewarn" id="storeWarn"></div>
 
@@ -1242,7 +1268,7 @@ body{overflow-x:clip}
     <span class="clkwrap"><button class="btn clkbtn" id="clkBtn" aria-label="שעון עבודה" title="שעון עבודה" aria-haspopup="true" aria-expanded="false"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg> התחל שעון</button><div class="clkpop" id="clkPop" hidden></div></span>
   </div>
   <div class="tiles2" id="tiles"></div>
-  <details class="moretiles" id="moreTiles"><summary>סיכומים נוספים</summary><div class="tiles" id="tilesMore"></div></details>
+  <details class="moretiles" id="moreTiles" hidden><summary>סיכומים נוספים</summary><div class="tiles" id="tilesMore"></div></details>
 
   <nav class="tabsrow" aria-label="תצוגה">
     <div class="tabs" role="tablist">
@@ -2558,8 +2584,8 @@ function render(){if(!S.pgForce&&S.pgLock&&Date.now()<S.pgLock){clearTimeout(S.p
   const pend=pastR.filter(r=>!r.invoice&&!r.invDoc);const invLeft=new Set(pend.map(r=>(r.company||"").trim()+"\u0001"+(r.kind==="gear"?"__gear":baseName(r.production)||""))).size;
   const invIdle=!allR.length?'<span class="vtxt">אין ימי עבודה</span>':!pastR.length?'<span class="vtxt">עוד אין ימים שעברו</span>':'<span style="color:var(--ok)">✓ הכל הופק</span>';
   $("tiles").innerHTML=
-    tile("ימי עבודה",shootDays+(prepDays?` <span class="sub">+ ${[prepDays-credDays?(prepDays-credDays)+" הכנה":"",credDays?credDays+" זיכוי":""].filter(Boolean).join(" · ")}</span>`:""),"wd")+
-    tile("חשבוניות להוציא",invLeft?invLeft+` <span class="sub">${invLeft===1?"חשבונית":"חשבוניות"} · ${pend.length} ${pend.length===1?"יום":"ימים"}</span>`:invIdle,(invLeft?"main ":"")+"inv");
+    tile("ימי עבודה",shootDays+(prepDays?` <span class="sub">+ ${[prepDays-credDays?(prepDays-credDays)+" הכנה":"",credDays?credDays+" זיכוי":""].filter(Boolean).join(" · ")}</span>`:""),"wd tbtn",`<span class="tic" aria-hidden="true">${ico("plus",16)}</span>`,' role="button" tabindex="0" aria-label="הוספת יום עבודה"')+
+    tile("חשבוניות להוציא",invLeft?invLeft+` <span class="sub">${invLeft===1?"חשבונית":"חשבוניות"} · ${pend.length} ${pend.length===1?"יום":"ימים"}</span>`:invIdle,(invLeft?"main ":"")+"inv tbtn",`<span class="tic" aria-hidden="true">${ico("chevl",16)}</span>`,' role="button" tabindex="0" aria-label="חשבוניות"');requestAnimationFrame(()=>{try{tilesFit()}catch(e){}});
   {const RZ=isRZ();$("rzHero").innerHTML=RZ?`<i class="c1"></i><i class="c2"></i><em class="rzeye" aria-hidden="true"><svg viewBox="0 0 48 34" width="52" height="37" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9.5Q24 1 40 9.5" stroke-width="1.6"/><path d="M5 13.5Q24 3.5 43 13.5" stroke-width="1.6"/><path d="M3 22Q24 4.5 45 22Q24 39.5 3 22Z" stroke-width="1.9"/><path d="M7.5 22Q24 9 40.5 22Q24 35 7.5 22Z" stroke-width="1.4"/><circle cx="24" cy="22" r="6.3" stroke-width="1.8"/><circle cx="24" cy="22" r="2.9" stroke-width="1.5"/></svg></em><div class="rzht"><span>${YS?"סה״כ לשנה":"סה״כ לחודש"}</span><b><span class="hv">${mv(wt+gt)}</span></b>${vatL()}</div>`:"";
    const ar=document.querySelector(".actrow");if(ar){const want=RZ?$("moreTiles"):$("storeWarn");if(RZ){if(ar.previousElementSibling!==want)want.after(ar)}else if(ar.nextElementSibling!==want)want.before(ar)}}
   $("tilesMore").innerHTML=
@@ -2598,7 +2624,7 @@ function rzbgScroll(){if(Date.now()<rzHold)return;const h=document.documentEleme
     if(Math.abs(t2-rzP)<0.0005){rzP=t2;rzRaf=0}else rzRaf=requestAnimationFrame(step);h.style.setProperty("--p",rzP.toFixed(4))};rzRaf=requestAnimationFrame(step)}
 {let raf=0;const q=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;rzbgScroll()})};addEventListener("scroll",q,{passive:true});addEventListener("resize",q);try{new ResizeObserver(q).observe(document.body)}catch(e){}setTimeout(rzbgScroll,0)}
 const isRZ=()=>document.documentElement.dataset.skin==="riso";
-function tile(k,v,cls){return `<div class="tile ${cls||""}"><div class="k">${k}</div><div class="v">${v}</div></div>`}
+function tile(k,v,cls,pre,attr){return `<div class="tile ${cls||""}"${attr||""}>${pre||""}<div class="k">${k}</div><div class="v">${v}</div></div>`}
 /* עיגול "שולם" מופיע רק לימים מחודש קודם (עבודה לא משולמת באותו חודש), או כשכבר סומן שולם. בחודש הנוכחי מסמנים מתוך עריכת היום. */
 const payDue=r=>!!r.paid||billYm(r)<ymd(new Date()).slice(0,7);
 function stateChips(r){
@@ -4994,6 +5020,22 @@ async function createInvoice(){
   if(failed.length)await confirmDlg("החשבונית הונפקה, אבל השמירה באפליקציה נכשלה",`חשבונית ${doc.number?"#"+esc(doc.number):""} קיימת בחשבונית ירוקה. ${failed.length} ימים לא סומנו אצלך (נשארו מסומנים רק עד רענון).<br><b>אל תנפיק שוב.</b> בדוק חיבור ורענן; אם הימים חוזרים כ"בלי חשבונית" — סמן אותם ידנית.`,"הבנתי");
 }
 $("invBtn").onclick=()=>openInvoices();
+// מסך ראשי: + בקוביית ימי העבודה = הוספת יום; קוביית "חשבוניות להוציא" = חלון החשבוניות
+const tileGo=t=>{if(!t)return;if(t.classList.contains("wd"))$("addBtn").click();else if(t.classList.contains("inv"))openInvoices()};
+$("tiles").addEventListener("click",e=>tileGo(e.target.closest(".tile.tbtn")));
+$("tiles").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".tile.tbtn")){e.preventDefault();tileGo(e.target)}});
+// הטקסט בשתי הקוביות תמיד באותו מספר שורות: אם באחת לא נכנס בשורה, שתיהן נשברות באותו מקום
+function tilesFit(){const T=$("tiles");if(!T)return;T.classList.remove("stack","kwrap","kdown");const ts=[...T.querySelectorAll(".tile.tbtn")];
+  const over=sel=>ts.some(t=>{const e=t.querySelector(sel);if(!e)return false;const cs=getComputedStyle(t);return e.scrollWidth>t.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)+1});
+  if(over(".k")){T.classList.add("kdown");if(over(".k"))T.classList.add("kwrap")}if(over(".v"))T.classList.add("stack");
+  // האייקון בפינה מיושר לשורת הכותרת (כשהכותרת ירדה מתחתיו הוא נשאר 10px מלמעלה)
+  ts.forEach(t=>{const ic=t.querySelector(".tic"),k=t.querySelector(".k");if(!ic||!k)return;if(T.classList.contains("kdown")){ic.style.top="";return}
+    // מרכז האייקון = מרכז האותיות בפועל (לא מרכז שורת הטקסט): מודדים את גובה האותיות בגופן עצמו
+    const tr=t.getBoundingClientRect(),kr=k.getBoundingClientRect(),cs=getComputedStyle(k),lh=parseFloat(cs.lineHeight)||kr.height;
+    const cx=(tilesFit.c||(tilesFit.c=document.createElement("canvas").getContext("2d")));cx.font=cs.fontWeight+" "+cs.fontSize+" "+cs.fontFamily;const m=cx.measureText("אבגמ");
+    const fa=m.fontBoundingBoxAscent,fd=m.fontBoundingBoxDescent,base=kr.top-tr.top+(Math.min(lh,kr.height)-(fa+fd))/2+fa;
+    const mid=base-(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;ic.style.top=(mid-8.75-t.clientTop).toFixed(2)+"px"})}
+addEventListener("resize",()=>requestAnimationFrame(tilesFit));
 $("invClose").onclick=()=>closeOv("ovInv");
 
 /* copy as TSV for Excel */
