@@ -106,7 +106,7 @@ tr.pgsum,.rcard.pgsum{background:color-mix(in srgb,var(--pc) 9%,transparent)}
 :root{--ic-cal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");--ic-down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
 .dmyd{color:var(--muted);font-size:13px}
 .dmy:focus-within .dmyv{outline:2px solid var(--accent);outline-offset:1px}
-tr.done>td,.rcard.done>:not(.paidbtn):not(.r2b){filter:grayscale(1);opacity:.5}.rcard.r2.done .r2b>:not(.r2end){filter:grayscale(1);opacity:.5}
+/* אפור = כבר יצאה חשבונית. אייקון החשבונית נשאר בצבע שלו */tr.done>td,.rcard.done>:not(.paidbtn):not(.r2b):not(:has(.invslot)),.rcard.done .rzamt>:not(.calcl),.rcard.done .calcl>:not(.invslot){filter:grayscale(1);opacity:.5}[data-skin="riso"] .rcard.rz.rzg.done::before,[data-skin="riso"] .rcard.rz.rzg.done::after{filter:grayscale(1);opacity:.5}.rcard.r2.done .r2b>:not(.r2end){filter:grayscale(1);opacity:.5}
 .futnote{font-weight:400;font-size:12px;opacity:.85}
 /* קיפול/פתיחה של כל קבוצות ההפקה: חץ כפול ורוד, מסתובב */
 #foldAll,#foldAll:hover{color:var(--pink,var(--accent))}.foldall .chevs{transition:transform .45s cubic-bezier(.3,1.6,.5,1)}.foldall.up .chevs{transform:rotate(180deg)}
@@ -2466,7 +2466,7 @@ const movedIn=r=>!!(r&&r.cfMonth&&r.cfMonth!==String(r.date||"").slice(0,7));
 const CAR_MONTH_MIN=1000;// מחיר רכב מעל 1,000 ₪ = השכרה לחודש שלם (מחיר אחד), לא ליום
 // יום שבוצע: נכנס לסכום החודש ומוצג אפור. מחצות שאחריו, או ברגע שהשעון נעצר עליו (סיום יום)
 function isDue(r){if(!r.date)return true;const t=ymd(new Date());if(r.date<t)return true;if(r.date>t)return false;const C=getClock();return !!(C&&C.end&&C.rowId===r.id)}
-const isDone=r=>!!(r&&r.date&&isDue(r));
+const isDone=r=>!!(r&&(r.invoice||r.invDoc));
 function passF(r){return !S.filterCompany||(S.filterCompany==="__none__"?!(r.company||"").trim():(r.company||"").trim()===S.filterCompany)}
 function yearRows(kind){const y=S.month.slice(0,4);return [...S.rows.values()].filter(r=>r.kind===kind&&r.date&&billYm(r).slice(0,4)===y)}
 function monthStats(ym){const w=[...S.rows.values()].filter(r=>r.kind==="work"&&r.date&&billYm(r)===ym&&passF(r)&&isDue(r)),g=[...S.rows.values()].filter(r=>r.kind==="gear"&&r.date&&billYm(r)===ym&&passF(r)&&isDue(r));const all=[...w,...g];
@@ -2546,7 +2546,8 @@ function stateChips(r){
 }
 function toggles(r){return `<button class="chip ${r.invoice?"on":""}" data-tg="invoice" data-id="${esc(r.id)}" aria-pressed="${!!r.invoice}">${r.invoice?"✓ ":""}חשבונית${r.invDoc&&r.invDoc.number?" #"+esc(r.invDoc.number):""}</button> <button class="chip ${r.paid?"on":""}" data-tg="paid" data-id="${esc(r.id)}" aria-pressed="${!!r.paid}">${r.paid?"✓ ":""}שולם</button>`}
 const PG_COLORS=["#4FD6C4","#B57BEE","#FFC857","#F06BB2","#C6E36A","#6FB6FF","#e15759","#9c755f"];
-let PG_COLLAPSED=(()=>{try{return new Set(JSON.parse(localStorage.getItem("worklog-pgc")||"[]"))}catch(e){return new Set()}})();
+// הפקות שנפתחו בפעם הזו בלבד — כל פתיחה של האפליקציה מתחילה עם כל ההפקות מקופלות
+const PG_OPEN=new Set();try{localStorage.removeItem("worklog-pgc")}catch(e){}
 // כפתור "שלח חשבונית" בתחתית קבוצת הפקה — פותח את פרטי החשבונית לימים שעוד לא הופקו (ושכבר היו)
 // חתימת החשבונית: השורות שהאפליקציה מחשבת לימים. נשמרת בהנפקה; שינוי בימים (שעות, יומית, תוספות…) משנה אותה
 const invSig=rows=>buildLines(rows).map(l=>l.description+"|"+l.quantity+"|"+l.price).join("\n");
@@ -2618,10 +2619,10 @@ function pgFx(key,e){
     if(Math.abs(nat-lh)>0.5){L2.style.minHeight=lh+"px";void L2.offsetHeight;L2.style.transition="min-height .25s cubic-bezier(.32,.72,0,1)";L2.style.minHeight=nat+"px";
       setTimeout(()=>{L2.style.minHeight="";L2.style.transition=""},300)}},460);
 }
-function pgToggle(key){const k=S.month+"|"+key;PG_COLLAPSED.has(k)?PG_COLLAPSED.delete(k):PG_COLLAPSED.add(k);try{localStorage.setItem("worklog-pgc",JSON.stringify([...PG_COLLAPSED].slice(-200)))}catch(e){}S.pgForce=1;try{render()}finally{S.pgForce=0}}
+function pgToggle(key){const k=S.month+"|"+key;PG_OPEN.has(k)?PG_OPEN.delete(k):PG_OPEN.add(k);S.pgForce=1;try{render()}finally{S.pgForce=0}}
 function pgInfo(rows){const by=new Map();rows.forEach(r=>{const k=baseName(r.production);if(!k)return;if(!by.has(k))by.set(k,[]);by.get(k).push(r)});
   const info=new Map();let ci=0;for(const [k,list] of by){if(list.length<2)continue;const sorted=[...list].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-    info.set(k,{key:k,list:sorted,color:PG_COLORS[ci++%PG_COLORS.length],collapsed:PG_COLLAPSED.has(S.month+"|"+k),first:list[0].id})}
+    info.set(k,{key:k,list:sorted,color:PG_COLORS[ci++%PG_COLORS.length],collapsed:!PG_OPEN.has(S.month+"|"+k),first:list[0].id})}
   return info}
 function renderWork(rows,allTime){
   const tbl=$("tbl"),cards=$("cards");
@@ -2667,7 +2668,7 @@ const pgOf=r=>PG.get(baseName(r.production));
     const anyPayG=rows.some(payDue);const grp=g=>{const q=pgSumData(g);const f=g.list.find(x=>x.dayType!=="prep")||g.list[0];const cc=(stateChips(f).match(/<span class="chip calc">.*?<\/span>/)||[""])[0];
       const cst=g.list.filter(x=>!cfFut(x)).map(cfState);const ccG=cc?cc.replace(/<i class="calcico[^"]*"[^>]*>[\s\S]*?<\/svg><\/i>/,"\u0000").replace('<span class="chip calc">',cst.some(Boolean)?`<span class="chip calc cfwhy" data-cfwhy="${esc(g.key)}" role="button" tabindex="0">`:'<span class="chip calc">').replace("\u0000",calcIco(cst.length&&cst.every(x=>x==="sent")?"sent":cst.length&&cst.every(Boolean)?"changed":"")):"";const pj=g.list.some(x=>x.project)?`<span class="chip pjchip" title="הפקת פרויקט — כל ימי ההפקה מסומנים בנקודה">פרויקט</span>`:"";const ch=(q.paid&&q.paid<q.n?`<span class="chip">שולם ${q.paid}/${q.n}</span>`:"")+(cst.includes("changed")?`<span class="chip warn cfwhy" data-cfwhy="${esc(g.key)}" role="button" tabindex="0">עודכן אחרי שליחה</span>`:"");
       const an=S.pgAnim&&S.pgAnim.key===g.key;
-      return `<div class="rcard rz rzg${q.paid===q.n?" paid":""}${g.collapsed?"":" open"}${an?" pgIn":""}${an?"":pfx("g:"+g.key)}" data-pgrow="${esc(g.key)}" tabindex="0"${an?` style="--x:${S.pgAnim.x};--y:${S.pgAnim.y}"`:""}><div class="rzring2" aria-hidden="true"><i></i><i></i><b>${q.n}</b></div><div class="rzmid"><div class="t rzgt"><span>${esc(q.name)}</span><button type="button" class="pgt rzarr${g.collapsed?" shut":""}" data-pg="${esc(g.key)}" aria-expanded="${!g.collapsed}" aria-label="${g.collapsed?"פתח":"קפל"} ימי ההפקה" title="${g.collapsed?"פתח":"קפל"} ${q.n} ימים">${CHEVS}</button></div><div class="rzsub"><span>${[esc(q.company||""),rng(q.d1,q.d2)].filter(Boolean).join(" · ")}</span>${ch}</div></div><div class="rzamt rzc"><span class="calcl">${invSlot(q.inv,q.n)}${ccG}</span>${pj}<span class="amt">${mv(q.t)}</span>${vatL()}</div>${g.list.some(payDue)?`<button class="paidbtn${q.paid===q.n?" on":""}${paidFx("g:"+g.key)}" data-pgpaid="${esc(g.key)}" aria-pressed="${q.paid===q.n}" aria-label="${q.paid===q.n?"ההפקה שולמה — בטל סימון":"סמן את כל ההפקה כשולמה"}" title="${q.paid===q.n?"שולם":"סמן את כל ההפקה כשולמה"}">${ico("dollar",16)}</button>`:anyPayG?`<span class="paidph" aria-hidden="true"></span>`:""}</div>`};
+      return `<div class="rcard rz rzg${q.paid===q.n?" paid":""}${q.inv&&q.inv===q.n?" done":""}${g.collapsed?"":" open"}${an?" pgIn":""}${an?"":pfx("g:"+g.key)}" data-pgrow="${esc(g.key)}" tabindex="0"${an?` style="--x:${S.pgAnim.x};--y:${S.pgAnim.y}"`:""}><div class="rzring2" aria-hidden="true"><i></i><i></i><b>${q.n}</b></div><div class="rzmid"><div class="t rzgt"><span>${esc(q.name)}</span><button type="button" class="pgt rzarr${g.collapsed?" shut":""}" data-pg="${esc(g.key)}" aria-expanded="${!g.collapsed}" aria-label="${g.collapsed?"פתח":"קפל"} ימי ההפקה" title="${g.collapsed?"פתח":"קפל"} ${q.n} ימים">${CHEVS}</button></div><div class="rzsub"><span>${[esc(q.company||""),rng(q.d1,q.d2)].filter(Boolean).join(" · ")}</span>${ch}</div></div><div class="rzamt rzc"><span class="calcl">${invSlot(q.inv,q.n)}${ccG}</span>${pj}<span class="amt">${mv(q.t)}</span>${vatL()}</div>${g.list.some(payDue)?`<button class="paidbtn${q.paid===q.n?" on":""}${paidFx("g:"+g.key)}" data-pgpaid="${esc(g.key)}" aria-pressed="${q.paid===q.n}" aria-label="${q.paid===q.n?"ההפקה שולמה — בטל סימון":"סמן את כל ההפקה כשולמה"}" title="${q.paid===q.n?"שולם":"סמן את כל ההפקה כשולמה"}">${ico("dollar",16)}</button>`:anyPayG?`<span class="paidph" aria-hidden="true"></span>`:""}</div>`};
     cards.innerHTML=rows.map(r=>{const g=pgOf(r);if(!g)return row(r,null);if(r.id!==g.first)return "";const an=S.pgAnim&&S.pgAnim.key===g.key?" pgIn":"",n=g.list.length+1;
       const kid=(h,i)=>h.replace(/^<div class="/,`<div data-pgk="${esc(g.key)}" style="--i:${i};--j:${n-1-i}" class="pgkid${an} `);
       if(g.collapsed)return grp(g);
@@ -4625,8 +4626,8 @@ const xtraL=r=>{const [car,eq]=xtraCE(r);if(!car&&!eq)return "";
   return `<small class="vatl xtral">${[car?"רכב "+mv(car):"",eq?"ציוד "+mv(eq):""].filter(Boolean).join(" · ")}</small>`};
 $("vatSw").onclick=vatToggle;
 $("foldAll").onclick=()=>{const PG=S.PG;if(!PG||!PG.size)return;const open=[...PG.values()].some(g=>!g.collapsed);
-  for(const k of PG.keys()){const id=S.month+"|"+k;open?PG_COLLAPSED.add(id):PG_COLLAPSED.delete(id)}
-  try{localStorage.setItem("worklog-pgc",JSON.stringify([...PG_COLLAPSED].slice(-200)))}catch(e){}S.pgForce=1;try{render()}finally{S.pgForce=0}};
+  for(const k of PG.keys()){const id=S.month+"|"+k;open?PG_OPEN.delete(id):PG_OPEN.add(id)}
+  S.pgForce=1;try{render()}finally{S.pgForce=0}};
 // השוואת חשבונית שהופקה מול מה שהאפליקציה מחשבת היום לאותם ימים — שורה מול שורה
 const invCmpCache={};
 async function invCompare(key){
