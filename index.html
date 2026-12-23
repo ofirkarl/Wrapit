@@ -1239,6 +1239,37 @@ body{overflow-x:clip}
 [data-skin] .wrap .clkbtn.run{background:var(--bluefill,var(--ok))!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 2px rgba(20,18,58,.06),0 6px 12px -4px rgba(20,18,58,.07),0 18px 30px -12px rgba(20,18,58,.13)!important}
 [data-skin] .wrap .clkbtn.pend{background:var(--pink,var(--warn))!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 2px rgba(20,18,58,.06),0 6px 12px -4px rgba(20,18,58,.07),0 18px 30px -12px rgba(20,18,58,.13)!important}
 :root[data-theme="dark"] .wrap .clkbtn.clkbtn:not(.run):not(.pend){border-color:rgba(255,255,255,.1)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 4px rgba(0,0,0,.25),0 16px 30px -12px rgba(0,0,0,.6)!important}
+/* חלון חשבוניות: כותרת קצרה, שורת חיבור שקטה, רשימה אחת עם קווים דקים, בלי "סגור" בתחתית */
+#ovInv h2 .ttlm{display:block;font-size:15px;font-weight:500;color:var(--muted);margin-top:2px;letter-spacing:0}
+#ovInv .gist{font-size:13px;color:var(--muted);margin:0 0 12px;display:flex;align-items:center;gap:8px}
+#ovInv .gist.ok::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok,#2a9d5c);flex:none}
+#ovInv>.dlg>.foot{display:none}
+#ovInv .invlist{border:1px solid var(--line);border-top:4px solid var(--pink,var(--accent));border-radius:14px;padding:0 14px;margin-bottom:14px}
+#ovInv .invlist .grp{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;margin:0;padding:12px 0}
+#ovInv .invlist .grp:last-child{border-bottom:0!important}
+#ovInv .invlist .grp .btn{min-height:44px;padding:0 14px;font-size:15px}
+/* הגדרות: שלושה בלוקים (יומן · חישוב שכר · כללי), שורות שטוחות עם קו דק, שם מימין וערך משמאל */
+#ovSet .sblk{border:1px solid var(--line);border-top:4px solid var(--pink,var(--accent));border-radius:14px;padding:12px 14px 2px;margin-bottom:14px}
+#ovSet .sb2{border-top-color:var(--bluefill,var(--accent))}
+#ovSet .sb3{border-top-color:var(--ink)}
+#ovSet .sbh{font-size:17px;font-weight:800;margin-bottom:4px}
+#ovSet .sbs{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 0;padding-bottom:4px}
+#ovSet .sblk .grid{row-gap:0;column-gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#ovSet .sblk label.f>*{min-width:0}
+#ovSet #sRings label.f{grid-column:auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;min-height:0;border:0;font-size:12px;padding:4px 0}#ovSet #sRings label.f>input{width:100%;max-width:none}#ovSet .sblk label.f{min-width:0;flex-wrap:wrap}
+#ovSet .sblk .calbar{box-shadow:none!important;border:0!important;border-bottom:1px solid var(--line)!important;background:transparent!important;border-radius:0!important;padding:4px 0 12px;margin:0}
+#ovSet .sblk .calbar.err .msg{color:var(--err)}
+#ovSet .sblk label.f{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:50px;border-bottom:1px solid var(--line);font-size:15px;font-weight:500;color:var(--ink);margin:0}
+#ovSet .sblk label.f>select{flex:0 1 auto;width:auto;max-width:58%;min-height:44px;background-color:transparent!important;border:0!important;box-shadow:none!important;font-weight:700;padding-inline:4px 22px}
+#ovSet .sblk label.f>input{flex:0 0 auto;width:104px;max-width:50%;min-height:40px;border:0!important;box-shadow:none!important;border-radius:10px!important;background:color-mix(in srgb,var(--ink) 7%,transparent)!important;text-align:center;font-weight:700}
+#ovSet .sblk label.f>input[type=text]{width:50%;text-align:start;padding-inline:10px}
+#ovSet .sblk label.check{grid-column:1/-1;min-height:50px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);margin:0;padding:0}
+#ovSet .sblk .fold{box-shadow:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;margin:0}
+#ovSet .sblk .fold>summary{padding:0;min-height:50px;font-size:15px}
+#ovSet .sblk .fold>summary>span:first-child{flex:none}#ovSet .sblk .fold>summary .sum{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ovSet .sblk .fold>.grid{padding:0 0 12px}
+#ovSet .sblk .hint{padding:8px 0;border-bottom:1px solid var(--line)}
+#ovSet .sblk>.grid>:last-child,#ovSet .sblk .fold>.grid>:last-child{border-bottom:0!important}
 </style>
 </head>
 <body>
@@ -1338,7 +1369,8 @@ body{overflow-x:clip}
   <form class="dlg xdlg" id="setForm" novalidate>
     <button type="button" class="btn ghost icon fX" id="sX" aria-label="סגור"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="sTitle">הגדרות</h2>
-  <div class="calbar" id="calbar" style="margin-bottom:12px">
+  <div class="sblk sb1"><div class="sbh">יומן</div>
+  <div class="calbar" id="calbar">
     <span class="dot" aria-hidden="true"></span>
     <span class="msg" id="calMsg">מתחבר ל-Google Calendar…</span>
     <button class="btn" id="calAction" hidden></button>
@@ -1348,7 +1380,7 @@ body{overflow-x:clip}
       <label class="f full">יומן
         <select id="sCal"><option value="primary">היומן הראשי</option></select>
       </label>
-      <label class="f">צבע ימי עבודה ביומן
+      <label class="f full">צבע ימי עבודה ביומן
         <select id="sColor">
           <option value="3">Grape (סגול)</option><option value="1">Lavender</option><option value="2">Sage</option>
           <option value="4">Flamingo</option><option value="5">Banana</option><option value="6">Tangerine</option>
@@ -1356,16 +1388,17 @@ body{overflow-x:clip}
           <option value="10">Basil</option><option value="11">Tomato</option>
         </select>
       </label>
-      <label class="check" style="align-self:end;padding-bottom:8px"><input type="checkbox" id="sPush"> ימים שאוסיף כאן ייכנסו ליומן</label>
-      <label class="f full">מחשבון ברירת מחדל ליום עבודה חדש
+      <label class="check full"><input type="checkbox" id="sPush"> ימים שאוסיף כאן ייכנסו ליומן</label>
+    </div></div>
+    <div class="sblk sb2"><div class="sbh">חישוב שכר</div><div class="grid">
+      <label class="f full">מחשבון ליום חדש
         <select id="sCalc"><option value="drama">דרמות וקולנוע</option><option value="doco">דוקו וחד-יומי</option><option value="promo">פרסומות ופרומו</option><option value="custom">ללא חוזה</option></select>
       </label>
-      <div class="sec">השכרת רכב (הרכב שלי)</div>
-      <label class="f">סכום ליום (₪)<input type="number" id="sCar" min="0" step="1" inputmode="decimal"></label>
-      <div class="hint" style="align-self:end">מסמנים "רכב שלי" ביום העבודה והסכום נכנס לתוספות.</div>
-      <div class="sec">חוקי שעות נוספות לפי מחשבון</div>
+      <label class="f full">השכרת רכב, סכום ליום (₪)<input type="number" id="sCar" min="0" step="1" inputmode="decimal"></label>
+      <div class="hint full">מסמנים "רכב שלי" ביום העבודה והסכום נכנס לתוספות.</div>
+      <div class="sbs">חוקי שעות נוספות</div>
       <details class="fold" id="setDrama">
-        <summary><span>דרמות וקולנוע (אקט — המחשבון הוורוד)</span><span class="sum">ניתן לעריכה</span></summary>
+        <summary><span>דרמות וקולנוע (אקט)</span><span class="sum">לעריכה</span></summary>
         <div class="grid">
           <label class="f">שעות יום רגיל
             <select id="sWik"><option value="10.5">10.5 שעות</option><option value="10">10 שעות</option></select>
@@ -1386,11 +1419,11 @@ body{overflow-x:clip}
         </div>
       </details>
       <details class="fold" id="setDoco">
-        <summary><span>דוקו וחד-יומי</span><span class="sum">לפי המחשבון המקורי</span></summary>
+        <summary><span>דוקו וחד-יומי</span><span class="sum">קבוע</span></summary>
         <div class="grid"><div class="full note">יום רגיל 11 שעות (שישי 9.5). שעות נוספות: 125%, 150%, 200%, 250%, 300% ואז 350%; בשישי 200% עד 500%. שעות נסיעה ב-100%/150%/200%. שבת ×2 אלא אם הקריאה במוצ״ש. לילה 20% בין 20:00 ל-05:00. מעבר: 11 שעות (10 לשישי).</div></div>
       </details>
       <details class="fold" id="setPromo">
-        <summary><span>פרסומות ופרומו</span><span class="sum">לפי המחשבון המקורי</span></summary>
+        <summary><span>פרסומות ופרומו</span><span class="sum">קבוע</span></summary>
         <div class="grid"><div class="full note">יום רגיל 12 שעות. שעות נוספות: 150%, 150%, 200%, 250%, 250%, 300% ואז 350%. שישי: שעות 11–12 לפני השבת בתעריף רגיל, אחרי כניסת שבת 350%. שבת ×2. הכנות וסיורים / צילום ילדים מקטינים את היומית לפי השעות. לילה: 20% מהיומית.</div></div>
       </details>
       <details class="fold" id="setCustom">
@@ -1404,6 +1437,8 @@ body{overflow-x:clip}
           <div class="full hint">חל על כל הימים שמסומנים "ללא חוזה". בלי חוקי אקט: אין תוספות שבת, לילה, ארוחות או נסיעות.</div>
         </div>
       </details>
+    </div></div>
+    <div class="sblk sb3"><div class="sbh">כללי</div><div class="grid">
       <details class="fold" id="setLook">
         <summary><span>מראה</span><span class="sum" id="sSkinSum"></span></summary>
         <div class="grid"><label class="f full">עיצוב<select id="sSkin"><option value="riso">ריזו (חדש)</option><option value="v2">העיצוב הקודם</option><option value="classic">קלאסי</option></select></label><label class="check full" id="sRzBgL"><input type="checkbox" id="sRzBg"> רקע דינמי בגלילה</label>
@@ -1451,7 +1486,7 @@ body{overflow-x:clip}
           <div class="full" id="saOut" hidden><button type="button" class="btn" id="saSignOut">התנתקות</button></div>
         </div>
       </details>
-    </div>
+    </div></div>
     <div class="foot">
       <span></span>
       <div class="r">
@@ -4814,16 +4849,16 @@ function rebuildLines(D){
 async function openInvoices(){
   invState={view:"list"};renderInv();openOv("ovInv");giCheck()}
 async function giCheck(){
-  const st=$("giStatus");st.className="note";
+  const st=$("giStatus");st.className="gist";
   if(!S.mcp){st.textContent="החיבור לחשבונית ירוקה זמין רק כשהדף פתוח מתוך claude.ai.";return}
   st.innerHTML='<span style="display:inline-flex;gap:8px;align-items:center"><span class="spin"></span>בודק חיבור לחשבונית ירוקה…</span>';
-  try{const p=await giCall("check_connection",{});st.innerHTML=`מחובר לחשבונית ירוקה${p&&p.business?` — <b>${esc(p.business)}</b>`:""}${p&&p.sandbox?" (סביבת ניסוי)":""}`;invState.ok=true}
+  try{const p=await giCall("check_connection",{});st.innerHTML=`מחובר לחשבונית ירוקה${p&&p.business?` — <b>${esc(p.business)}</b>`:""}${p&&p.sandbox?" (סביבת ניסוי)":""}`;st.className="gist ok";invState.ok=true}
   catch(e){st.innerHTML=`${esc(giErr(e,false))} <button type="button" class="linkbtn" id="giRetry">נסה שוב</button>`;st.className="note errbox";
     $("giRetry").onclick=async()=>{await giCheck();if(invState&&invState.ok&&invState.view!=="list")renderInv()}}
 }
 function renderInv(){if(!invState)return;
   const b=$("invBody");const [y,m]=S.month.split("-").map(Number);
-  $("invTitle").textContent="חשבוניות עסקה — "+HE_MONTHS[m-1]+" "+y;
+  $("invTitle").innerHTML="חשבוניות"+`<span class="ttlm">${HE_MONTHS[m-1]} ${y}</span>`;
   if(invState.view==="list"){
     const gs=invGroups();
     const hid=invState.hiddenCount?`<div class="sub" style="margin-bottom:10px">${invState.hiddenCount} רשומות שכבר סומנו "חשבונית" לא מוצגות כאן.</div>`:"";
@@ -4831,13 +4866,13 @@ function renderInv(){if(!invState)return;
       b.innerHTML=hid+'<div class="empty">'+(invState.hiddenCount?"כל הימים של החודש כבר סומנו בחשבונית.":"אין ימי עבודה בחודש הזה.")+'</div>'+issuedFold([...docs.values()]);invVoidWire(b);return}
     const docs=new Map();for(const r of [...monthRows("work"),...monthRows("gear")])if(r.invDoc&&(r.invDoc.id||r.invDoc.number))docs.set(r.invDoc.id||r.invDoc.number,r.invDoc);
     const issued=issuedFold([...docs.values()]);
-    b.innerHTML=hid+gs.map((g,i)=>{const tot=g.rows.reduce((s,r)=>s+total(r),0);const done=g.rows.filter(r=>r.invDoc).length;const open=g.rows.length-done;
+    b.innerHTML=hid+'<div class="invlist">'+gs.map((g,i)=>{const tot=g.rows.reduce((s,r)=>s+total(r),0);const done=g.rows.filter(r=>r.invDoc).length;const open=g.rows.length-done;
       const docs=[...new Set(g.rows.filter(r=>r.invDoc).map(r=>r.invDoc.number))].filter(Boolean);
       return `<div class="grp"><div><div class="t">${g.company?esc(g.company):'<span style="color:var(--warn)">בלי חברת הפקה</span>'}</div>
         ${g.production?`<div class="grpprod">${esc(g.production)}</div>`:""}
         <div class="sub">${g.rows.length} רשומות${done?` · ${done} כבר בחשבונית${docs.length?" "+docs.map(n=>"#"+n).join(", "):""}`:""}</div></div>
         <div style="text-align:left"><div class="amt">${money(tot)}</div>
-        ${g.company?`<button class="btn primary" data-grp="${i}" ${open?"":"disabled"} style="margin-top:6px">${open?"הכן חשבונית":"הכל הופק"}</button>`:`<div class="sub">הוסף חברת הפקה לימים</div>`}</div></div>`}).join("");
+        ${g.company?`<button class="btn primary" data-grp="${i}" ${open?"":"disabled"} style="margin-top:6px">${open?"הכן חשבונית":"הכל הופק"}</button>`:`<div class="sub">הוסף חברת הפקה לימים</div>`}</div></div>`}).join("")+'</div>';
     if(issued)b.insertAdjacentHTML("beforeend",issued);invVoidWire(b);
     b.querySelectorAll("[data-grp]").forEach(btn=>btn.onclick=()=>prepInvoice(gs[+btn.dataset.grp]));invVoidWire(b);
     return;
