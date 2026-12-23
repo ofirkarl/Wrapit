@@ -1202,6 +1202,17 @@ body{overflow-x:clip}
 .ov .dlg .seg{border-radius:12px}.ov .dlg .seg button{border-radius:10px}
 #ovConfirm>.dlg.dlg{border-radius:14px}
 .ov .dlg.dlg .note,.ov .dlg.dlg .cspill,.ov .dlg.dlg .csct{border-radius:12px}
+/* מסך ראשי (אפשרות C): בלי גלולות, קווים דקים בין ימים, כפתורי סבב ברוחב שווה, בלי קשת רקע ובלי צל תלת־ממדי */
+.wrap .btn:not(.icon):not(.paidbtn),.wrap .clkbtn{border-radius:12px!important}
+.wrap .chip{border-radius:6px!important}
+.wrap .rcards-total,.wrap .tile,.wrap .storewarn{border-radius:14px!important}
+.wrap .rcard,.wrap .rcard.rz,.wrap .listbar{border-bottom-width:1px!important;border-bottom-color:var(--line)!important}
+.wrap .pgcalc{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+.wrap .pgcalc .btn{width:100%;min-height:48px;justify-content:center}
+.wrap .actrow .btn{min-height:52px;box-shadow:none!important}
+.wrap .actrow .btn::before,.wrap .actrow .btn::after{display:none!important}
+[data-skin="riso"] body::before{display:none!important}
+.wrap .rcard.rz.rzg::before,.wrap .rcard.rz.rzg::after{border-radius:14px!important}
 </style>
 </head>
 <body>
