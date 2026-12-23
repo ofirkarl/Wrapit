@@ -927,11 +927,12 @@ body{overflow-x:clip}
 :root{--pj:#D63A8A;--pjInk:#fff}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pj:#E5509F;--pjInk:#fff}}:root[data-theme="dark"]{--pj:#E5509F;--pjInk:#fff}
 .chip.pjchip{color:#fff;border:0;background:var(--pj);box-shadow:0 1px 6px color-mix(in srgb,var(--pj) 40%,transparent)}
 .pjdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pj);box-shadow:0 0 0 3px color-mix(in srgb,var(--pj) 28%,transparent),0 0 8px color-mix(in srgb,var(--pj) 60%,transparent);margin-inline-end:8px;vertical-align:middle;flex:none}
-#ovPg{align-items:flex-end;padding:0 8px calc(10px + env(safe-area-inset-bottom))}
+#ovPg{align-items:flex-end;padding:0}
 #ovPg.open{animation:pgBg .25s ease both}
-#ovPg .pgmenu{width:100%;max-height:calc(var(--vvh,100vh) - 24px);overflow:auto;animation:pgUp .32s cubic-bezier(.2,.9,.25,1) both}
+#ovPg .pgmenu{width:100%;max-width:560px!important;max-height:calc(var(--vvh,100vh) - 24px);overflow:auto;border-radius:14px 14px 0 0!important;border:0!important;padding:8px 16px calc(16px + env(safe-area-inset-bottom))!important;animation:pgUp .32s cubic-bezier(.2,.9,.25,1) both}
 #ovPg .pgml,#ovPg .pgmhd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #ovPg.hold{pointer-events:none}
+#ovPg .pgmenu::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent);margin:0 auto 10px}
 @keyframes pgUp{from{transform:translateY(40px) scale(.98);opacity:0}}
 @keyframes pgBg{from{background:transparent}}
 @media (prefers-reduced-motion:reduce){#ovPg.open,#ovPg .pgmenu{animation:none}}
@@ -1081,12 +1082,19 @@ body{overflow-x:clip}
 /* חלונית ההודעה: הגודל נקבע לפי הטקסט שבתוכה (עד רוחב המסך) */
 .toast{width:max-content!important;max-width:min(440px,calc(100vw - 24px))!important;min-width:0;bottom:calc(10vh + env(safe-area-inset-bottom,0px))!important}
 .toast .ttx{flex:0 1 auto}
-.pgmenu .pgmhd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px}.pgmenu h2{margin:0}
-.pgml{display:flex;flex-direction:column;border-radius:14px;border:1px solid var(--line);overflow:hidden;margin-top:10px}
-.pgmi{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:48px;background:transparent;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pgmenu .pgmhd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}.pgmenu h2{margin:0;font-size:24px;line-height:1.2}
+#pgmX{width:44px;height:44px;min-height:44px;border-radius:50%;padding:0;flex:none}
+.pgmbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pgmbtns .btn{min-height:48px;border-radius:12px!important;justify-content:center;gap:8px;padding:6px 10px;text-align:center}
+.pgmgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.pgmt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:10px 6px;border-radius:12px;border:0;background:var(--up);color:var(--ink);font:inherit;font-weight:700;font-size:14px;line-height:1.25;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pgmt:active{background:color-mix(in srgb,var(--ink) 12%,var(--up))}
+.pgml{display:flex;flex-direction:column;border-radius:14px;border:1px solid var(--line);border-top:4px solid var(--bluefill,var(--accent));overflow:hidden;margin-top:16px}
+.pgmi{display:flex;align-items:center;gap:12px;padding:6px 14px;min-height:48px;background:transparent;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pgmi:first-child{border-top:0}.pgmi:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.pgmi span{display:flex;flex-direction:column;gap:2px}.pgmi small{opacity:.65;font-size:.8em}.pgmi .ico{flex:none;opacity:.85}
-.pgmi.pj .ico{color:var(--pj);opacity:1}.pgmi.danger{color:#e5484d}.pgmi.dis{opacity:.4;cursor:default}
+.pgmi>b,.pgmi>span{flex:1}.pgmi span{display:flex;flex-direction:column;gap:2px}.pgmi small{color:var(--muted);font-size:14px}.pgmi .ico{flex:none;opacity:.85}
+.pgmi.pj .ico{color:var(--pj);opacity:1}.pgmi.danger{color:var(--err,#e5484d)}#pgmB .dis{opacity:.4;cursor:default}
+.pgmdel{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:12px;border-radius:12px;border:0;background:transparent;color:var(--err,#e5484d);font:inherit;font-weight:800;cursor:pointer}
 .rzg[data-pgrow]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .rzg.pgpress{transform:scale(.985);transition:transform .45s ease}
 .wkproj{--wkp:#C2387F;margin:4px 12px 10px;padding:12px;border-radius:14px;background:rgba(255,184,220,.07);border:1px solid rgba(255,184,220,.18)}
@@ -1158,6 +1166,33 @@ body{overflow-x:clip}
 .cffile{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--ink,#000) 12%,transparent)}
 .cffile .r{display:flex;gap:6px;flex:none}
 .cffile .sub{font-size:13px}
+/* טופס יום — מבנה בלוקים (מודל העיצוב): חלון עולה מלמטה, בלוקים עם פס צבע, אריחי פעולה, שמור צמוד לתחתית */
+#ovForm{align-items:flex-start;padding:24px 0 0}
+#ovForm #form.dlg{margin-top:auto;max-width:560px;border-radius:14px 14px 0 0;padding:8px 16px 0;border:0}
+#ovForm #form .fstick{margin:-8px -16px 0;padding:8px 16px;top:0}
+#ovForm #form .fstick::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent);margin:0 auto 8px}
+#ovForm #form .fX{width:44px;height:44px;border-radius:50%}
+#ovForm #form .btn{border-radius:12px}
+#ovForm #form .seg{border-radius:12px}#ovForm #form .seg button{border-radius:10px}
+#ovForm #form .fblk{grid-column:1/-1;border:1px solid var(--line);border-top:4px solid var(--pink);border-radius:14px;padding:12px 14px 14px}
+#ovForm #form .fsec{border:1px solid var(--line);border-top:4px solid var(--bluefill,var(--accent));border-radius:14px;overflow:hidden}
+#ovForm #form .fsec>summary{background:transparent;border-radius:0;min-height:48px;padding:0 14px}
+#ovForm #form .fsec>.grid{padding:4px 14px 14px}
+#ovForm #form .fold{box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+#ovForm #form .fold summary{padding:0;min-height:48px;font-size:15px}
+#ovForm #form .fold>.grid{padding:0 0 12px;grid-template-columns:1fr 1fr;column-gap:10px}
+#ovForm #form #foldInv{border:1px solid var(--line);border-top:4px solid var(--pink);border-radius:14px;padding:0 14px}
+#ovForm #form #foldInv>.grid{grid-template-columns:1fr}
+#ovForm #form .bd{border-radius:14px;background:var(--up)}
+#ovForm #form .fctr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#ovForm #form .fctr .btn{flex-direction:column;justify-content:center;width:auto;margin:0;min-height:72px;gap:6px;border-color:transparent;background:var(--up);color:var(--ink);font-size:14px;padding:8px 4px;white-space:normal;line-height:1.2;text-align:center}
+#ovForm #form .fctr .btn.primary{background:var(--pink);border-color:var(--pink);color:#fff}
+#ovForm #form .foot{position:sticky;bottom:0;z-index:5;background:var(--surface,var(--bg));margin:16px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr 1fr;gap:10px}
+#ovForm #form .foot .r{display:contents}
+#ovForm #form .foot .btn{min-height:48px;justify-content:center}
+#ovForm #form .foot #fDelete{border-color:transparent;background:transparent;color:var(--err,#e5484d);padding:0 12px}
+#ovForm #form .fchecks{grid-column:1/-1;display:flex;gap:10px}
+#ovForm #form .fchecks .check{flex:1;min-height:48px;border-radius:12px;background:var(--up);padding:0 12px;display:flex;align-items:center;gap:10px;margin:0}
 </style>
 </head>
 <body>
@@ -1176,7 +1211,7 @@ body{overflow-x:clip}
     </div>
   </section>
 
-  <div class="actrow"><button type="button" class="btn primary" id="invBtn">הפקת חשבונית</button><button type="button" class="btn primary" id="addBtn">הוספת יום עבודה</button></div>
+  <div class="actrow"><button type="button" class="btn primary" id="invBtn">חשבונית</button><button type="button" class="btn primary" id="addBtn">הוספת יום עבודה</button></div>
 
   <div class="storewarn" id="storeWarn"></div>
 
@@ -1231,7 +1266,6 @@ body{overflow-x:clip}
       <h2 id="fTitle">יום עבודה</h2>
     </div>
     <div id="formBody"></div>
-    <button type="button" class="btn full" id="fInv" hidden></button>
     <div class="foot">
       <button type="button" class="btn danger" id="fDelete">מחק</button>
       <div class="r">
@@ -2573,8 +2607,8 @@ function invChanged0(d,rows){if(d.sig)return invSig(rows)!==d.sig;
 function pgInvRows(g){const td=ymd(new Date());return (g.list||[]).filter(r=>r.kind==="work"&&!r.invoice&&!r.invDoc&&r.date<=td)}
 function pgInvBtn(g){S.pgRows=S.pgRows||{};S.pgRows[g.key]=g.list;const n=pgInvRows(g).length;
   if(!n&&(g.list||[]).every(r=>r.invoice||r.invDoc)){const dr=[...(g.list||[])].reverse().find(r=>r.invDoc&&docKey(r.invDoc));
-    return dr?(invChanged(dr.invDoc)?`<button type="button" class="btn primary" data-ivfix="${esc(docKey(dr.invDoc))}">${ico("file",16)} חשבונית מתוקנת</button>`:`<button type="button" class="btn" data-ivcmp="${esc(docKey(dr.invDoc))}">${ico("file",16)} צפה בחשבונית</button>`):`<button type="button" class="btn" disabled>${ico("check",16)} חשבונית הופקה</button>`}
-  return `<button type="button" class="btn primary" data-ivopen="${esc(g.key)}"${n?"":" disabled"}>${ico("file",16)} שלח חשבונית</button>`}
+    return dr?(invChanged(dr.invDoc)?`<button type="button" class="btn primary" data-ivfix="${esc(docKey(dr.invDoc))}">${ico("file",16)} חשבונית</button>`:`<button type="button" class="btn" data-ivcmp="${esc(docKey(dr.invDoc))}">${ico("file",16)} חשבונית</button>`):`<button type="button" class="btn" disabled>${ico("check",16)} חשבונית</button>`}
+  return `<button type="button" class="btn primary" data-ivopen="${esc(g.key)}"${n?"":" disabled"}>${ico("file",16)} חשבונית</button>`}
 // פרויקט (סדרה): טבלת סופ״שים לכל ההפקה — כל החודשים — עם בחירה ידנית אוטו/קצר/ארוך
 const wkPKey=r=>String(r.production||"").replace(/(^|\s)(הכנ(ה|ות)|זיכוי)(?=\s|$)/g," ").replace(/[.,|:;\-–—'"״׳()]/g," ").replace(/\s+/g," ").trim();
 function wkPanel(g){const l=g.list||[];if(!l.some(r=>r.project))return "";const k=wkPKey(l.find(r=>r.project));
@@ -2693,7 +2727,7 @@ const pgOf=r=>PG.get(baseName(r.production));
       if(cut<0){g.list.forEach((x,i)=>{if(x.date&&x.date<=td)cut=i});if(cut<0)cut=g.list.length-1}
       const wait=!g.list[cut].invoice&&!g.list[cut].invDoc&&g.list[cut].date>td?g.list[cut].date:"";
       const wl="";
-      const btns=wait?`<button type="button" class="btn" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("calc",16)} שלח מחשבון${wl}</button><button type="button" class="btn primary" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("file",16)} שלח חשבונית${wl}</button>`
+      const btns=wait?`<button type="button" class="btn" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("calc",16)} שלח מחשבון${wl}</button><button type="button" class="btn primary" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("file",16)} חשבונית${wl}</button>`
         :`<button type="button" class="btn" data-cfopen="${esc(g.key)}">${ico("calc",16)} שלח מחשבון</button>${pgInvBtn(g)}`;
       const parts=g.list.map(x=>row(x,g));parts.splice(cut+1,0,`<div class="pgfoot${cut<g.list.length-1?" mid":""}">${wkPanel(g)}<div class="pgcalc">${btns}</div></div>`);
       return grp(g)+parts.map((h,i)=>kid(h,i)).join("")}).join("")+
@@ -3800,7 +3834,6 @@ function openForm(r,preset){
   S.draft={...x};S.draftEstEnd=x.endEst?x.end:null;
   $("fTitle").textContent=kind==="work"?(isNew?"יום עבודה חדש":"עריכת יום עבודה"):(isNew?"השכרת ציוד חדשה":"עריכת השכרת ציוד");$("fTitle").classList.toggle("eyebrow",kind==="work");
   $("fDelete").style.visibility=isNew?"hidden":"visible";
-  {const b=$("fInv"),ok=!isNew&&kind==="work"&&!x.invoice&&!x.invDoc&&x.date&&x.date<=ymd(new Date())&&!!S.mcp;b.hidden=!ok;if(ok)b.innerHTML=ico("file",16)+" הנפקת חשבונית עסקה ליום הזה"}
   let h="";
   if(kind==="work"){
     h=`<div class="grid">
@@ -3822,7 +3855,7 @@ function openForm(r,preset){
       <div class="full shootOnly"><span class="sub" style="font-size:13px">מחשבון</span>
         <div class="seg" role="group" aria-label="מחשבון" id="calcSeg">${Object.entries(CALCS).map(([k,l])=>`<button type="button" data-calc="${k}" aria-pressed="${(x.calc||"drama")===k}">${l}</button>`).join("")}</div><div class="pcline" id="pcLine" hidden></div></div>
       </div></details>
-      <div class="full grid grid2 shootOnly" style="padding:0">
+      <div class="full grid grid2 shootOnly fblk">
         <div class="full csload" id="fCs"><div class="csbtns"><button type="button" class="btn" id="fCsLoad" ${x.csFile?"hidden":""}>${ico("mail",16)} טען קולשיט מהמייל</button><button type="button" class="btn" id="fCsView" ${x.csFile?"":"hidden"}>${ico("file",16)} צפה בקולשיט</button><button type="button" class="btn csrst" id="fCsReset" ${x.csFile?"":"hidden"} aria-label="החלף קולשיט" title="החלף קולשיט">${ico("reset",18)}</button></div><div class="hint" id="fCsMsg"></div></div>
         ${fld("שעת התחלה (קריאה)",inp("f_start",x.start,"time",'class="tc"'))}
         ${fld("שעת סיום (ראפ)",inp("f_end",x.end,"time",'class="tc"'))}
@@ -3834,11 +3867,11 @@ function openForm(r,preset){
         </label>
         <div class="full otline"><span class="hint" id="otHint"></span><button type="button" class="linkbtn" id="f_otReset" hidden>חזור לחישוב אוטומטי</button></div>
       </div>
-      <div class="full grid prepOnly" style="padding:0">
+      <div class="full grid prepOnly fblk">
         ${fld(`<span id="prepLenL">אורך יום ה${prepLabel(x)}</span>`,`<select id="f_prepLen"><option value="half">חצי יום</option><option value="full">יום מלא</option></select>`)}
         ${fld(`<span id="prepAmtL">סכום יום ${prepLabel(x)} (₪)</span>`,inp("f_prep",x.prep,"number",'min="0" step="1" inputmode="decimal"')+`<span class="hint" id="prepHint"></span>`)}
       </div>
-      <div class="full fctr"><button type="button" class="btn" id="fDaySum">${ico("send",16)} שלח את שעות היום</button><button type="button" class="btn" id="fCalc">${ico("calc",16)} שלח מחשבון</button><button type="button" class="btn${x.invDoc&&invChanged(x.invDoc)?" primary":""}" id="fInv" data-st="${x.invDoc?(invChanged(x.invDoc)?"fix":"view"):"send"}">${ico("file",16)} <span>${x.invDoc?(invChanged(x.invDoc)?"חשבונית מתוקנת":"צפה בחשבונית"):"שלח חשבונית"}</span></button></div>
+      <div class="full fctr"><button type="button" class="btn" id="fDaySum">${ico("send",22)}<span>שעות היום</span></button><button type="button" class="btn" id="fCalc">${ico("calc",22)}<span>מחשבון</span></button><button type="button" class="btn${x.invDoc&&invChanged(x.invDoc)?" primary":""}" id="fInv" data-st="${x.invDoc?(invChanged(x.invDoc)?"fix":"view"):"send"}">${ico("file",22)}<span>חשבונית</span></button></div>
       <details class="fsec full" id="secExtra"><summary><span class="fst">תוספות</span><span class="fss" id="sumExtra"></span>${CHEVS}</summary><div class="grid">
       <div class="carrow full"><label class="check"><input type="checkbox" id="f_car" ${x.car?"checked":""}> רכב שלי</label>
         <span class="carprice" id="carPriceWrap" ${x.car?"":"hidden"}><input id="f_carPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת רכב ליום" value="${esc(x.carPrice??"")}"><span class="sub">₪</span><span class="cartag" id="carTag"></span></span>
@@ -3890,8 +3923,8 @@ function openForm(r,preset){
       </div></details>
       <div class="bd" id="bd"></div>
       ${invFold(x)}
-      <label class="check"><input type="checkbox" id="f_invoice" ${x.invoice?"checked":""}> הוצאה חשבונית</label>
-      <label class="check"><input type="checkbox" id="f_paid" ${x.paid?"checked":""}> שולם</label>
+      <div class="fchecks"><label class="check"><input type="checkbox" id="f_invoice" ${x.invoice?"checked":""}> הוצאה חשבונית</label>
+      <label class="check"><input type="checkbox" id="f_paid" ${x.paid?"checked":""}> שולם</label></div>
       ${cfLastWeek(x)?`<label class="check full" id="cfMvL"><input type="checkbox" id="f_cfnext" ${x.cfMonth?"checked":""}> העבר לחודש הבא</label><div class="full sub cfmvh">נכנס למחשבון של ${cfMonthName(cfNextYm(x.date.slice(0,7)))}${cfCanMove(x)?"":" · שים לב: היום הזה לא מופיע בלשונית של החודש הבא באקסל"}</div>`:""}
       ${fld("הערות",`<textarea id="f_notes">${esc(x.notes)}</textarea>`,"full")}
       <div class="full note" id="calNote"></div>
@@ -3905,8 +3938,8 @@ function openForm(r,preset){
       ${fld("סה״כ (₪)",inp("f_total_g",x.total,"number",'min="0" step="1" inputmode="decimal"'))}
       <div></div>
       ${invFold(x)}
-      <label class="check"><input type="checkbox" id="f_invoice" ${x.invoice?"checked":""}> הוצאה חשבונית</label>
-      <label class="check"><input type="checkbox" id="f_paid" ${x.paid?"checked":""}> שולם</label>
+      <div class="fchecks"><label class="check"><input type="checkbox" id="f_invoice" ${x.invoice?"checked":""}> הוצאה חשבונית</label>
+      <label class="check"><input type="checkbox" id="f_paid" ${x.paid?"checked":""}> שולם</label></div>
       ${fld("הערות",`<textarea id="f_notes">${esc(x.notes)}</textarea>`,"full")}
     </div>`;
   }
@@ -3957,7 +3990,7 @@ function readForm(){
 }
 // כפתור החשבונית בטופס מתעדכן מיד עם כל שינוי: "צפה בחשבונית" ⇄ "חשבונית מתוקנת" (חוזר אם השינוי בוטל)
 function fInvSync(d){const b=$("fInv"),e=S.editing;if(!b||!e||!e.id||!e.invDoc)return;let ch=false;try{ch=invChanged(e.invDoc,{...d,id:e.id})}catch(_){return}
-  const st=ch?"fix":"view";if(b.dataset.st===st)return;b.dataset.st=st;b.classList.toggle("primary",ch);b.querySelector("span").textContent=ch?"חשבונית מתוקנת":"צפה בחשבונית";
+  const st=ch?"fix":"view";if(b.dataset.st===st)return;b.dataset.st=st;b.classList.toggle("primary",ch);
   b.classList.remove("swap");void b.offsetWidth;b.classList.add("swap")}
 function draftCalc(d){
   const id=(S.editing&&S.editing.id)||"__draft";
@@ -3991,8 +4024,9 @@ function wireWorkForm(){
   if($("fInv"))$("fInv").onclick=()=>{const d=readForm();const k=baseName(d.production);if(d.kind!=="work"||!k){toast("צריך שם הפקה");$("f_production")&&$("f_production").focus();return}
     const id=S.editing&&S.editing.id;
     S.afterSave=()=>{const r=id&&S.rows.get(id);if(r&&r.invDoc){invCompare(docKey(r.invDoc));return}
-      const ym=billYm(d),list=[...S.rows.values()].filter(x=>x.kind==="work"&&baseName(x.production)===k&&billYm(x)===ym);
-      S.pgRows=S.pgRows||{};S.pgRows[k]=list;if(!pgInvRows({list}).length){toast("אין ימים שהסתיימו ועוד לא בחשבונית");return}pgInvOpen(k)};
+      // חשבונית מטופס יום = היום הזה בלבד (חשבונית לכל ימי ההפקה — מתפריט ההפקה / מתחתית קבוצת ההפקה)
+      const list=r?[r]:[];
+      S.pgRows=S.pgRows||{};S.pgRows[k]=list;if(!pgInvRows({list}).length){toast("היום עוד לא הסתיים או שכבר יש לו חשבונית");return}pgInvOpen(k)};
     $("form").requestSubmit()};
   if($("fDaySum"))$("fDaySum").onclick=()=>{const d=readForm();if(!d.start||!d.end){toast("צריך שעת התחלה ושעת סיום");return}clockSummary({...d,id:S.editing&&S.editing.id},d.start,d.end,null,"form")};
   const d=S.draft;
@@ -4216,9 +4250,6 @@ $("form").addEventListener("submit",async e=>{
 });
 $("fCancel").onclick=()=>closeOv("ovForm");$("fX").onclick=()=>closeOv("ovForm");
 // הנפקת חשבונית ליום הזה: שומרים קודם את הטופס, ואז נפתחת הכנת החשבונית עם היום הזה בלבד
-$("fInv").onclick=()=>{if(!S.editing)return;const id=S.editing.id;S.swipeSave=false;
-  S.afterSave=()=>{const r=S.rows.get(id);if(r&&!r.invoice&&!r.invDoc){openInvoices();prepInvoice({company:(r.company||"").trim(),production:(r.production||"").trim(),rows:[r]})}};
-  $("form").requestSubmit();setTimeout(()=>{S.afterSave=null},5000)};
 $("fDelete").onclick=async()=>{
   const r=S.editing;if(!r)return;
   const linked=r.kind==="work"&&r.calEventId&&S.mcp;
@@ -4428,19 +4459,13 @@ function pgMenu(key){const g0=S.PG&&S.PG.get(key);if(!g0)return;const list=g0.li
   const all=pgAllRows(key),proj=all.some(r=>r.project),paidAll=list.every(r=>r.paid),f=list[0],td=ymd(new Date());
   const invN=pgInvRows({list}).length,tot=list.reduce((a,r)=>a+total(r),0),months=new Set(all.map(billYm)).size;
   $("pgmT").textContent=f.production||key;$("pgmS").textContent=[f.company,`${list.length} ימים בחודש הזה`+(months>1?` · ${all.length} בכל ההפקה`:""),money(tot)].filter(Boolean).join(" · ");
-  const it=(a,ic,t,sub,cls="")=>`<button type="button" class="pgmi${cls?" "+cls:""}" data-pgm="${a}">${ico(ic,18)}<span><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span></button>`;
-  $("pgmB").innerHTML=`<div class="pgml">`+
-    it("proj","star",proj?"בטל סימון פרויקט":"סמן כפרויקט (סדרה)",proj?"הסופ״שים יחזרו לחישוב הרגיל":"מותר לקצר סופ״ש פעמיים · חל על כל ימי ההפקה",proj?"":"pj")+
-    it("edit","edit","שנה שם הפקה / חברה","מתעדכן בכל ימי ההפקה")+
-    it("add","plus","הוסף יום עבודה להפקה","עם אותם פרטים ותעריף")+
-    it("ctype","calc","סוג מחשבון",(()=>{const pc=prodCalc(f.production),cs=[...new Set(all.map(r=>r.calc||"drama"))];return cs.length>1?"מעורב: "+cs.map(c=>CALCS[c]||c).join(" / "):(pc&&(cs[0]===(pc.family||"drama"))?`מותאם (${pc.file})`:(CALCS[cs[0]]||cs[0]))})())+
-    it("fold","fold",g0.collapsed?"פתח את רשימת הימים":"קפל את רשימת הימים")+
-    `</div><div class="pgml">`+
-    it("calc","calc","שלח מחשבון")+
-    it("inv","file","שלח חשבונית",invN?`${invN} ימים שעוד לא הופקו`:"אין ימים פתוחים לחשבונית",invN?"":"dis")+
-    it("paid","check",paidAll?"בטל סימון שולם":"סמן את כל ההפקה כשולמה")+
-    it("copy","copy","העתק סיכום","שם, תאריכים, ימים וסכום — להדבקה בהודעה")+
-    `</div><div class="pgml">`+it("del","trash","מחק את ימי ההפקה בחודש הזה",`${list.length} ימים`,"danger")+`</div>`;
+  const xr=(a,ic,t,val,cls="")=>`<button type="button" class="pgmi${cls?" "+cls:""}" data-pgm="${a}">${ico(ic,20)}<b>${t}</b>${val?`<small>${val}</small>`:""}</button>`;
+  const xt=(a,ic,t,cls="")=>`<button type="button" class="pgmt${cls?" "+cls:""}" data-pgm="${a}">${ico(ic,22)}<span>${t}</span></button>`;
+  const ctv=(()=>{const pc=prodCalc(f.production),cs=[...new Set(all.map(r=>r.calc||"drama"))];return cs.length>1?"מעורב":(pc&&(cs[0]===(pc.family||"drama"))?"מותאם":(CALCS[cs[0]]||cs[0]))})();
+  $("pgmB").innerHTML=`<div class="pgmbtns"><button type="button" class="btn" data-pgm="calc">${ico("calc",18)} שלח מחשבון</button><button type="button" class="btn primary${invN?"":" dis"}" data-pgm="inv">${ico("file",18)} חשבונית</button></div>`+
+    `<div class="pgmgrid">`+xt("paid","check",paidAll?"בטל שולם":"סמן כשולם")+xt("copy","copy","העתק סיכום")+xt("add","plus","הוסף יום")+xt("fold","fold",g0.collapsed?"פתח ימים":"קפל ימים")+`</div>`+
+    `<div class="pgml">`+xr("proj","star",proj?"בטל סימון פרויקט":"סמן כפרויקט","",proj?"":"pj")+xr("edit","edit","שנה שם הפקה / חברה")+xr("ctype","calc","סוג מחשבון",ctv)+`</div>`+
+    `<button type="button" class="pgmdel" data-pgm="del">${ico("trash",18)} מחק את ימי החודש (${list.length})</button>`;
   $("pgmB").onclick=async e=>{const b=e.target.closest("[data-pgm]");if(!b||b.classList.contains("dis"))return;const a=b.dataset.pgm;
     if(a==="proj"){closeOv("ovPg");const v=!proj,before=all.map(r=>({...r}));for(const r of all){const n={...r,project:v};S.rows.set(r.id,n);putRow(n).catch(()=>toast("לא נשמר"))}render();
       toastUndo(`${v?"סומן כפרויקט":"בוטל סימון פרויקט"}: ${f.production} · ${all.length} ימים`,()=>{for(const o of before){S.rows.set(o.id,o);putRow(o).catch(saveFail)}render()});return}
