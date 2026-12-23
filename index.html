@@ -1517,12 +1517,12 @@ var PayEngine=(function(){
       }
       if(r.calc==="doco"||r.calc==="promo"){
         const T0=timedByDate.get(r.date);const tm=T0&&T0.r===r?T0:null;
-        (r.calc==="doco"?doco:promo)(r,c,tm,timedByDate.get(dstr(d-1)),{S,z,keys,dw,d,daily});
+        (r.calc==="doco"?doco:promo)(r,c,tm,prevSame(r,d),{S,z,keys,dw,d,daily});
         c.car=r.car?(r.carPrice!==undefined&&r.carPrice!==null&&r.carPrice!==""?num(r.carPrice):num(S.carRate)):0;
         finish(c,r);out.set(r.id,c);continue;
       }
       const T=timedByDate.get(r.date);const timed=T&&T.r===r;
-      if(r.calc==="drama2"){drama2(r,c,T&&T.r===r?T:null,timedByDate.get(dstr(d-1)),{S,z,keys,dw:c.holiday==="eve"?rdw:dw,d,daily,shootDates});c.car=r.car?(r.carPrice!==undefined&&r.carPrice!==null&&r.carPrice!==""?num(r.carPrice):num(S.carRate)):0;finish(c,r);out.set(r.id,c);continue}
+      if(r.calc==="drama2"){drama2(r,c,T&&T.r===r?T:null,prevSame(r,d),{S,z,keys,dw:c.holiday==="eve"?rdw:dw,d,daily,shootDates});c.car=r.car?(r.carPrice!==undefined&&r.carPrice!==null&&r.carPrice!==""?num(r.carPrice):num(S.carRate)):0;finish(c,r);out.set(r.id,c);continue}
       let fee=daily;
       // Friday 120% if worked every day Sun-Thu of this week
       if(dw===5){let all=true;for(let k=1;k<=5;k++)if(!dramaAny.get(dstr(d-k)))all=false;if(all){fee*=1.2;c.friBonus=true}}
@@ -1534,6 +1534,9 @@ var PayEngine=(function(){
       const hourW=fee/wik,hourF=fee/fri;
       if(!timed){c.base=fee;c.car=r.car?(r.carPrice!==undefined&&r.carPrice!==null&&r.carPrice!==""?num(r.carPrice):num(S.carRate)):0;finish(c,r);out.set(r.id,c);continue}
       const s=T.s,e=T.e,worked=e-s;c.worked=worked;
+    // מנוחה בין ימים — רק מול היום הקודם של אותה הפקה
+    const pk=x=>String(x.production||"").replace(/(^|\s)(הכנ(ה|ות)|זיכוי)(?=\s|$)/g," ").replace(/[.,|:;\-–—()]/g," ").replace(/(?<![\p{L}\d])['"״׳`’]+|['"״׳`’]+(?![\p{L}\d])/gu," ").replace(/\s+/g," ").trim();
+    const prevSame=(r,d)=>{const t=timedByDate.get(dstr(d-1));return t&&pk(t.r)===pk(r)?t:null};
       // base / partial day
       let base=fee;
       if(r.exc==="partial")base=worked>6?fee:worked>5?fee*0.7:worked>4?fee*0.6:fee*0.5;
@@ -1573,7 +1576,7 @@ var PayEngine=(function(){
       c.nightHours=eve+morn;
       c.night=dw===5?hourF*nP*(morn+eve*2):hourW*nP*(eve+morn);
       // ---- turnaround (rest between consecutive days)
-      const P1=timedByDate.get(dstr(d-1));
+      const P1=prevSame(r,d);
       if(P1){
         const gap=24+s-P1.e;
         const ex=Math.max(RING_EXTRA[ringN(P1.r.ringBack)]||0,RING_EXTRA[ringN(r.ringGo)]||0);
