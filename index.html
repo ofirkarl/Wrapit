@@ -1197,6 +1197,13 @@ body{overflow-x:clip}
 #ovForm #form .foot .r{display:contents}
 #ovForm #form .foot .btn{min-height:48px;justify-content:center}
 #ovForm #form .foot #fDelete{border-color:transparent;background:transparent;color:var(--err,#e5484d);padding:0 12px}
+#ovForm #form .locrow{display:flex;gap:8px;align-items:center}
+#ovForm #form .locrow input{flex:1;min-width:0}
+#ovForm #form .locadd{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--up);color:var(--pink);display:grid;place-items:center;cursor:pointer}
+#ovForm #form .locadd[hidden],#ovForm #form #loc2L[hidden],#ovForm #form #projL[hidden]{display:none}
+#ovForm #form .fuelw:not([hidden]){animation:fuelIn .22s ease-out}
+@keyframes fuelIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#ovForm #form .fuelw{animation:none!important}}
 #ovForm #form .fchecks{grid-column:1/-1;display:flex;gap:10px}
 #ovForm #form .fchecks .check{flex:1;min-height:48px;border-radius:12px;background:var(--up);padding:0 12px;display:flex;align-items:center;gap:10px;margin:0}
 /* כל החלונות (מודל העיצוב): עולים מלמטה עם פס אחיזה, כפתורים מלבניים (לא גלולה), כפתור אייקון עגול 44 */
@@ -3943,16 +3950,13 @@ function openForm(r,preset){
       <div class="fhead full"><div class="fhp"><b id="fhProd"></b><span id="fhSub"></span></div><div class="fhd">${fld("תאריך",inp("f_date",x.date,"date","required"))}</div></div>
       <div class="f"><span class="sub" style="font-size:13px">סוג יום</span><div class="seg" role="group" aria-label="סוג יום"><button type="button" data-dt="shoot" aria-pressed="${x.dayType!=="prep"}">צילום</button><button type="button" data-dt="prep" aria-pressed="${x.dayType==="prep"&&x.prepKind!=="credit"}">הכנה</button><button type="button" data-dt="credit" aria-pressed="${x.dayType==="prep"&&x.prepKind==="credit"}">זיכוי</button></div></div>
       <details class="fsec full shootOnly" id="secCalc"><summary><span class="fst">מחשבון</span><span class="fss" id="sumCalc"></span>${CHEVS}</summary><div class="grid">
-      <div class="full"><div class="seg" role="group" aria-label="מחשבון" id="calcSeg">${Object.entries(CALCS).map(([k,l])=>`<button type="button" data-calc="${k}" aria-pressed="${(x.calc||"drama")===k}">${l}</button>`).join("")}</div><div class="pcline" id="pcLine" hidden></div></div></div>
+      <div class="full"><div class="seg" role="group" aria-label="מחשבון" id="calcSeg">${Object.entries(CALCS).map(([k,l])=>`<button type="button" data-calc="${k}" aria-pressed="${(x.calc||"drama")===k}">${l}</button>`).join("")}</div><div class="pcline" id="pcLine" hidden></div></div>
       </div></details>
       <details class="fsec full" id="secProd" ${x.production?"":"open"}><summary><span class="fst">הפקה וחשבונית</span><span class="fss"></span>${CHEVS}</summary><div class="grid">
       ${fld("שם הפקה",inp("f_production",x.production,"text",'list="dlProd" autocomplete="off"'))}
       ${fld("חברת הפקה",inp("f_company",x.company,"text",'list="dlComp" autocomplete="off"'))}
       ${invClient(x)}
-      ${fld("לוקיישן",inp("f_location",x.location||"","text",'list="dlLoc" autocomplete="off" placeholder="למשל: חיפה, או חיפה + עכו"'))}
-      ${fld("לוקיישן נוסף (מעבר באמצע היום)",inp("f_location2",x.location2||"","text",'list="dlLoc" autocomplete="off" placeholder="אם עברתם לוקיישן"'))}
-      <label class="check" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="f_self" ${x.selfArrive!==false?"checked":""}> הגעתי עצמאי</label>
-      <label class="check full"><input type="checkbox" id="f_project" ${x.project?"checked":""}> פרויקט (סדרה), לכל ימי ההפקה</label>
+      <label class="check full" id="projL"><input type="checkbox" id="f_project" ${x.project?"checked":""}> פרויקט (סדרה), לכל ימי ההפקה</label>
       <div class="full projsug" id="projSug" hidden></div>
       ${fld("איש קשר בהפקה",inp("f_ctName",(prodContact(x.production)||{}).name||"","text",'autocomplete="off" placeholder="למשל: מיכל (מתאמת)"'))}
       ${fld("טלפון לוואטסאפ",inp("f_ctPhone",(prodContact(x.production)||{}).phone||"","tel",'inputmode="tel" dir="ltr" autocomplete="off" placeholder="050-0000000"'))}
@@ -3967,6 +3971,8 @@ function openForm(r,preset){
         ${fld("שעת סיום (ראפ)",inp("f_end",x.end,"time",'class="tc"'))}
         <div class="full hint tcx" id="tcxHint" hidden>הסיום אחרי חצות, נחשב ליום הבא</div>
         <div class="hint full" id="clkHintF" style="color:var(--ok)"></div>
+        <label class="f full">לוקיישן<span class="locrow">${inp("f_location",x.location||"","text",'list="dlLoc" autocomplete="off" placeholder="למשל: חיפה"')}<button type="button" class="locadd" id="locAdd" aria-label="לוקיישן נוסף" title="לוקיישן נוסף" ${x.location2?"hidden":""}>${ico("plus",18)}</button></span></label>
+        <label class="f full" id="loc2L" ${x.location2?"":"hidden"}>לוקיישן נוסף${inp("f_location2",x.location2||"","text",'list="dlLoc" autocomplete="off" placeholder="אם עברתם לוקיישן באמצע היום"')}</label>
         ${fld("יומית — תעריף (₪)",inp("f_daily",x.daily,"number",'min="0" step="1" inputmode="decimal"'))}
         <label class="f">שעות נוספות (₪)
           <input id="f_ot" type="number" min="0" step="1" inputmode="decimal" value="${esc(x.otOverride??"")}">
@@ -3979,15 +3985,16 @@ function openForm(r,preset){
       </div>
       <div class="full fctr"><button type="button" class="btn" id="fDaySum">${ico("send",22)}<span>שעות היום</span></button><button type="button" class="btn" id="fCalc">${ico("calc",22)}<span>מחשבון</span></button><button type="button" class="btn${x.invDoc&&invChanged(x.invDoc)?" primary":""}" id="fInv" data-st="${x.invDoc?(invChanged(x.invDoc)?"fix":"view"):"send"}">${ico("file",22)}<span>חשבונית</span></button></div>
       <details class="fsec full" id="secExtra"><summary><span class="fst">תוספות</span><span class="fss" id="sumExtra"></span>${CHEVS}</summary><div class="grid">
-      <div class="carrow full"><label class="check"><input type="checkbox" id="f_car" ${x.car?"checked":""}> רכב שלי</label>
+      <div class="carrow full"><label class="check"><input type="checkbox" id="f_car" ${x.car?"checked":""}> רכב מצלמה</label>
         <span class="carprice" id="carPriceWrap" ${x.car?"":"hidden"}><input id="f_carPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת רכב ליום" value="${esc(x.carPrice??"")}"><span class="sub">₪</span><span class="cartag" id="carTag"></span></span>
         <span class="sub" id="carHint"></span></div>
+      <div class="carrow full"><label class="check"><input type="checkbox" id="f_self" ${x.selfArrive!==false?"checked":""}> הגעתי עצמאי</label>
+        <span class="carprice fuelw" id="fuelWrap" ${x.selfArrive!==false?"":"hidden"}><input id="f_fuelAmt" type="number" min="0" step="1" inputmode="decimal" aria-label="החזר דלק" placeholder="0" value="${esc(x.fuelAmt||"")}"><span class="sub">₪ דלק</span></span></div>
       <div class="carrow full"><label class="check"><input type="checkbox" id="f_eq" ${x.eq?"checked":""}> ציוד שלי (השכרה)</label>
         <span class="carprice" id="eqWrap" ${x.eq?"":"hidden"}><input id="f_eqPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת ציוד ליום" value="${esc(x.eqPrice??"")}"><span class="sub">₪</span>
         <input id="f_eqDesc" type="text" placeholder="איזה ציוד? (למשל מוניטור פוקוס)" aria-label="תיאור הציוד" value="${esc(x.eqDesc||"")}"></span></div>
       <div class="full grid shootOnly" style="padding:0">
         ${fld("החרגה",`<select id="f_exc"><option value="">ללא</option><option value="partial">יום חלקי</option><option value="act">אישור אקט</option></select><span class="hint" id="excHint"></span>`,"c-drama")}
-        ${fld("סוג יום",`<select id="f_ptype"><option value="1">יום צילום רגיל</option><option value="2">הכנות וסיורים</option><option value="3">צילום ילדים</option></select>`,"c-promo")}
         <div class="full note c-custom" id="sumCustom"></div>
         <details class="fold c-drama c-doco c-promo" id="foldMeals" ${x.bfSkip||num(x.lunchLate)||num(x.thirdLate)||num(x.mealShort)?"open":""}>
           <summary><span>הפסקות וארוחות</span><span class="sum" id="sumMeals"></span></summary>
@@ -3998,7 +4005,7 @@ function openForm(r,preset){
             ${fld("קיצור ארוחה",`<select id="f_short">${MIN_OPTS(60,15)}</select>`)}
           </div>
         </details>
-        <details class="fold c-drama c-doco c-promo" id="foldTravel" ${num(x.trGo)||num(x.trBack)||x.ringGo||x.ringBack||num(x.fuelAmt)||(x.travelAmt!=null&&x.travelAmt!=="")||num(x.travel100)||num(x.travel150)||num(x.travel200)?"open":""}>
+        <details class="fold c-drama c-doco c-promo" id="foldTravel" ${num(x.trGo)||num(x.trBack)||x.ringGo||x.ringBack||(x.travelAmt!=null&&x.travelAmt!=="")||num(x.travel100)||num(x.travel150)||num(x.travel200)?"open":""}>
           <summary><span>נסיעות</span><span class="sum" id="sumTravel"></span></summary>
           <div class="grid">
             ${fld("נסיעה הלוך",`<select id="f_trGo">${MIN_OPTS(300,15)}</select>`,"c-doco c-promo")}
@@ -4010,7 +4017,6 @@ function openForm(r,preset){
             ${fld('<span id="trAmtLbl">או: סכום נסיעות מוסכם (₪)</span>',inp("f_travelAmt",x.travelAmt??"","number",'step="1" min="0" inputmode="decimal" placeholder="לפי החישוב"'))}
             <div class="full hint" id="travelHint"></div>
             <div class="full hint" id="loc2Hint" hidden></div>
-            ${fld("החזר דלק (₪)",inp("f_fuelAmt",x.fuelAmt||"","number",'step="1" min="0" inputmode="decimal" placeholder="0"'),"full")}
           </div>
         </details>
         <details class="fold c-drama no2" id="foldWeekly" ${["wkType","wkAmt"].some(k=>x[k]!==undefined&&x[k]!==null&&x[k]!=="")?"open":""}>
@@ -4058,14 +4064,15 @@ function openForm(r,preset){
     const no=$("cNo"),nt=no.textContent;no.textContent="רק היום הזה";
     const ok=await confirmDlg(`${name} בשאר ימי ההפקה?`,on?`לחייב ${name} גם ב־${others.length} הימים האחרים של ${esc(pr)}?`:`להוריד ${name} גם מ־${others.length} הימים האחרים של ${esc(pr)}?`,"כל ימי ההפקה");
     no.textContent=nt;S[flag]=!!ok})};
-  allAsk("f_car","car","fCarAll","רכב");allAsk("f_eq","eq","fEqAll","ציוד");
+  allAsk("f_car","car","fCarAll","רכב מצלמה");allAsk("f_eq","eq","fEqAll","ציוד");
   if(kind==="work"){
     $("f_exc").value=x.exc||"";$("f_lunch").value=String(num(x.lunchLate));$("f_third").value=String(num(x.thirdLate));$("f_short").value=String(num(x.mealShort));
     $("f_trGo").value=String(num(x.trGo));$("f_trBack").value=String(num(x.trBack));$("formBody").classList.toggle("trOld",!!(num(x.travel100)||num(x.travel150)||num(x.travel200))&&!num(x.trGo)&&!num(x.trBack));
-    $("f_t100").value=String(num(x.travel100));$("f_t150").value=String(num(x.travel150));$("f_t200").value=String(num(x.travel200));$("f_ptype").value=String(x.promoType||1);if($("f_prepLen"))$("f_prepLen").value=x.dayType==="prep"&&prepFull(x)?"full":"half";
+    $("f_t100").value=String(num(x.travel100));$("f_t150").value=String(num(x.travel150));$("f_t200").value=String(num(x.travel200));if($("f_prepLen"))$("f_prepLen").value=x.dayType==="prep"&&prepFull(x)?"full":"half";
     wireWorkForm();
   }
   wireInv(S.draft);
+  if($("locAdd"))$("locAdd").onclick=()=>{$("locAdd").hidden=true;$("loc2L").hidden=false;$("f_location2").focus()};
   {const fh=$("formBody").querySelector(".fhead");if(fh)$("fStick").appendChild(fh)}
   t24($("ovForm"));openOv("ovForm");setTimeout(()=>{try{S.formSnap=JSON.stringify(readForm())}catch(e){S.formSnap=null}},0);
 }
@@ -4082,7 +4089,7 @@ function readForm(){
     d.daily=v("f_daily")===""?null:num(v("f_daily"));d.exc=v("f_exc");
     d.bfSkip=$("f_bf").checked;d.lunchLate=num(v("f_lunch"));d.thirdLate=num(v("f_third"));d.mealShort=num(v("f_short"));
     d.trGo=num(v("f_trGo"));d.trBack=num(v("f_trBack"));
-    d.travel100=num(v("f_t100"));d.travel150=num(v("f_t150"));d.travel200=num(v("f_t200"));d.promoType=num(v("f_ptype"))||1;d.promoNight=$("f_pnight").checked;d.calc=d.calc||"drama";
+    d.travel100=num(v("f_t100"));d.travel150=num(v("f_t150"));d.travel200=num(v("f_t200"));d.promoType=num(d.promoType)||1;d.promoNight=$("f_pnight").checked;d.calc=d.calc||"drama";
     for(const [k,id] of [["wkAmt","f_wkAmt"]]){const vv=v(id);if(vv==="")delete d[k];else d[k]=num(vv)}
     if(v("f_wkType"))d.wkType=v("f_wkType");else delete d.wkType;
     ["cBase","cHourly","cT1h","cT1p","cT2h","cT2p","cRestP"].forEach(k=>delete d[k]);d.car=$("f_car").checked;if(S.fCarAll!=null)d.carOwn=!S.fCarAll;d.eq=$("f_eq").checked;if(S.fEqAll!=null)d.eqOwn=!S.fEqAll;{const ep=v("f_eqPrice");d.eqPrice=ep===""?null:num(ep)}d.eqDesc=v("f_eqDesc").trim();{const cp=v("f_carPrice");d.carPrice=cp===""||num(cp)===num(actSettings().carRate)?null:num(cp)}{const it=[...document.querySelectorAll("#miscRows .mrow")].map(r=>{const i=r.querySelectorAll("input");return {d:i[0].value.trim(),a:num(i[1].value)}}).filter(m=>m.d||m.a);d.misc=it.reduce((t,m)=>t+m.a,0);d.miscDesc=it.map(m=>m.d).filter(Boolean).join(" · ");if(it.length>1)d.miscItems=it;else delete d.miscItems}{const ta=v("f_travelAmt");d.travelAmt=ta===""?null:num(ta)}d.fuelAmt=num(v("f_fuelAmt"))||0;
@@ -4172,6 +4179,11 @@ function wireWorkForm(){
     const cr=num(actSettings().carRate);
     {const h=$("clkHintF");if(h){const C=getClock();const t=ymd(new Date());h.innerHTML=""}}
     $("carPriceWrap").hidden=!d.car;$("eqWrap").hidden=!d.eq;
+    // דלק נפתח ליד "הגעתי עצמאי"; הסרת הסימון מוחקת את הסכום
+    {const fs=$("f_self"),fa=$("f_fuelAmt");if(fs&&fa){if(src==="f_self"&&!fs.checked&&fa.value){fa.value="";d.fuelAmt=0}$("fuelWrap").hidden=!fs.checked&&!num(fa.value)}}
+    {const l2=$("f_location2");if(l2&&l2.value.trim()){$("loc2L").hidden=false;$("locAdd").hidden=true}}
+    // פרויקט (סדרה) רק במחשבון דרמות או דרמות מותאם
+    {const pl=$("projL");if(pl){const on=cc==="drama"||cc==="drama2";pl.hidden=!on;if(!on&&$("projSug"))$("projSug").hidden=true}}
     {const t=$("carTag");if(t){const p=num($("f_carPrice").value||cr);t.textContent=p>CAR_MONTH_MIN?"לחודש כולו":"ליום";t.classList.toggle("mon",p>CAR_MONTH_MIN)}}
     if(d.car&&$("f_carPrice").value===""&&src!=="f_carPrice")$("f_carPrice").value=d.carPrice??(cr||"");
     $("carHint").textContent=!d.car?(cr?`(${money(cr)} ליום)`:""):(d.carPrice!=null?`מחיר מיוחד ליום הזה · ברירת מחדל ${money(cr)}`:(cr?"ברירת מחדל מההגדרות":"אפשר לקבוע ברירת מחדל בהגדרות"));
@@ -4240,7 +4252,7 @@ function wireWorkForm(){
     {const ctn=$("f_ctName")?$("f_ctName").value.trim():"";const CS={drama:"דרמות",doco:"דוקו",promo:"פרסומות",custom:"ללא חוזה"};
       {const hp=$("fhProd");hp.textContent=d.production||"בלי שם הפקה";hp.classList.toggle("empty",!d.production);
         $("fhSub").textContent=[d.company,isP?"יום "+prepLabel(d):(isCu?"מחשבון מותאם":CALCS[cc]||"")].filter(Boolean).join(" · ")}
-      const ex=[];if(d.car)ex.push("רכב"+(c.car?" "+money(c.car):""));if(d.eq)ex.push("ציוד"+(c.equip?" "+money(c.equip):""));
+      const ex=[];if(d.car)ex.push("רכב מצלמה"+(c.car?" "+money(c.car):""));if(d.eq)ex.push("ציוד"+(c.equip?" "+money(c.equip):""));
       if(!isP){if(d.exc)ex.push(d.exc==="partial"?"יום חלקי":"אישור אקט");if(cc!=="custom"&&mm2.length)ex.push("ארוחות");if((cc==="drama"||cc==="drama2"||cc==="doco")&&(tt.length||c.travelManual))ex.push("נסיעות");if((cc==="drama")&&(d.wkType||(d.wkAmt!==undefined&&d.wkAmt!==null&&d.wkAmt!=="")))ex.push("מנוחה שבועית");if(cc==="promo"&&d.promoNight)ex.push("תוספת לילה")}
       if(num(d.misc))ex.push("שונות "+money(c.misc||num(d.misc)));
       $("sumExtra").textContent=ex.length?ex.join(" · "):"אין"}
