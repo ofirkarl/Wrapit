@@ -1250,6 +1250,9 @@ body{overflow-x:clip}
 #ovInv .gist{font-size:13px;color:var(--muted);margin:0 0 12px;display:flex;align-items:center;gap:8px}
 #ovInv .gist.ok::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok,#2a9d5c);flex:none}
 #ovInv>.dlg>.foot{display:none}
+#ovInv .ivfoot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+#ovInv .ivfoot .btn{min-height:48px;padding:0 8px;justify-content:center;white-space:nowrap}
+#ovInv .ivfoot #iv_go{grid-column:1/-1}
 #ovInv .invlist{border:1px solid var(--line);border-top:4px solid var(--pink,var(--accent));border-radius:14px;padding:0 14px;margin-bottom:14px}
 #ovInv .invlist .grp{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;margin:0;padding:12px 0}
 #ovInv .invlist .grp:last-child{border-bottom:0!important}
@@ -4915,7 +4918,7 @@ function renderInv(){if(!invState)return;
     ${fld("תוכן מתחת לשורות הפירוט",`<textarea id="iv_rem" rows="4" placeholder="למשל פרטי חשבון בנק — נשמר לחשבוניות הבאות">${esc(D.remarks||"")}</textarea>`,"full")}
     <div id="iv_msg" style="margin-top:10px"></div>
     <div id="iv_pv"></div>
-    <div class="foot" style="margin-top:12px"><button class="btn" id="iv_back">חזרה</button><div class="r"><button class="btn" id="iv_preview">תצוגה מקדימה</button><button class="btn primary" id="iv_go">הנפק חשבונית עסקה</button></div></div>`;
+    <div class="foot ivfoot"><button class="btn" id="iv_back">חזרה</button><button class="btn" id="iv_save">שמור</button><button class="btn" id="iv_preview">תצוגה מקדימה</button><button class="btn primary" id="iv_go">הנפק חשבונית עסקה</button></div>`;
     const syncD=(src)=>{if($("iv_email")._chipSync)$("iv_email")._chipSync();D.clientName=$("iv_client").value.trim();D.taxId=$("iv_tax").value.replace(/\D/g,"");D.email=$("iv_email").value.trim();D.sendEmail=$("iv_send").checked;
       D.docDate=$("iv_doc").value;D.terms=$("iv_terms").value;if(src==="iv_desc"){D.description=$("iv_desc").value;D.descEdited=true}
       if(src==="iv_due"){D.terms="manual";$("iv_terms").value="manual"}
@@ -4943,6 +4946,7 @@ function renderInv(){if(!invState)return;
     b.querySelectorAll(".grid input,.grid select").forEach(el=>el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",()=>syncD(el.id)));
     $("iv_back").onclick=()=>{invState.view="list";renderInv()};
     $("iv_go").onclick=()=>createInvoice();
+    $("iv_save").onclick=()=>{syncD("save");invSaveDraft(D)};
     $("iv_lookup").onclick=()=>{const q=$("iv_client").value.trim()||D.company;giLookup(q,$("iv_results"),c=>{D.phone=c.phone||"";$("iv_client").value=c.name||"";$("iv_tax").value=c.taxId||"";if(c.emails&&c.emails[0])$("iv_email").value=c.emails[0];syncD("lookup");invState.pvStale=true;toast("הפרטים הושלמו מחשבונית ירוקה")},()=>{D.swapAsked=false;giSwapCheck(D)})};
     $("iv_preview").onclick=()=>previewInvoice();
     $("iv_client").addEventListener("input",()=>{const k=matchClient($("iv_client").value);if(!k)return;let f=false;
@@ -5028,6 +5032,12 @@ async function giSwapCheck(D){
   if(!D.taxId&&c.taxId)D.taxId=c.taxId;if(!D.email&&c.emails&&c.emails[0])D.email=c.emails[0];
   rebuildLines(D);if(!D.descEdited)D.description=defaultDesc(D);
   renderInv();$("iv_results").innerHTML='<div class="sub" style="color:var(--ok)">✓ השמות תוקנו ופרטי הלקוח הושלמו מחשבונית ירוקה</div>'}
+// שמירת פרטי החשבונית בלי להנפיק: נכנסים לימים שעוד לא בחשבונית ולפרטי הלקוח של החברה, ונטענים בפעם הבאה
+function invSaveDraft(D){const em=(D.email||"").trim(),inv={clientName:D.clientName,taxId:D.taxId,email:em,terms:D.terms};
+  if(D.descEdited&&D.description)inv.title=D.description;
+  if(D.company){const cl=S.settings.clients||{},cur=cl[D.company]||{};S.settings.clients={...cl,[D.company]:{...cur,clientName:D.clientName||cur.clientName||"",taxId:D.taxId||"",email:em,terms:D.terms!=="manual"?D.terms:(cur.terms||"net30")}};putSettings().catch(saveFail)}
+  D.rows=D.rows.map(r0=>{const r=S.rows.get(r0.id)||r0;if(r.invDoc)return r;const n={...r,inv:{...(r.inv||{}),...inv}};S.rows.set(n.id,n);putRow(n).catch(saveFail);return n});
+  toast("הפרטים נשמרו")}
 function prepInvoice(g){
   const withInv=g.rows.find(r=>r.inv&&(r.inv.clientName||r.inv.taxId));
   const cl=(S.settings.clients||{})[g.company]||{};
