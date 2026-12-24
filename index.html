@@ -3942,6 +3942,9 @@ function openForm(r,preset){
     h=`<div class="grid">
       <div class="fhead full"><div class="fhp"><b id="fhProd"></b><span id="fhSub"></span></div><div class="fhd">${fld("תאריך",inp("f_date",x.date,"date","required"))}</div></div>
       <div class="f"><span class="sub" style="font-size:13px">סוג יום</span><div class="seg" role="group" aria-label="סוג יום"><button type="button" data-dt="shoot" aria-pressed="${x.dayType!=="prep"}">צילום</button><button type="button" data-dt="prep" aria-pressed="${x.dayType==="prep"&&x.prepKind!=="credit"}">הכנה</button><button type="button" data-dt="credit" aria-pressed="${x.dayType==="prep"&&x.prepKind==="credit"}">זיכוי</button></div></div>
+      <details class="fsec full shootOnly" id="secCalc"><summary><span class="fst">מחשבון</span><span class="fss" id="sumCalc"></span>${CHEVS}</summary><div class="grid">
+      <div class="full"><div class="seg" role="group" aria-label="מחשבון" id="calcSeg">${Object.entries(CALCS).map(([k,l])=>`<button type="button" data-calc="${k}" aria-pressed="${(x.calc||"drama")===k}">${l}</button>`).join("")}</div><div class="pcline" id="pcLine" hidden></div></div></div>
+      </div></details>
       <details class="fsec full" id="secProd" ${x.production?"":"open"}><summary><span class="fst">הפקה וחשבונית</span><span class="fss"></span>${CHEVS}</summary><div class="grid">
       ${fld("שם הפקה",inp("f_production",x.production,"text",'list="dlProd" autocomplete="off"'))}
       ${fld("חברת הפקה",inp("f_company",x.company,"text",'list="dlComp" autocomplete="off"'))}
@@ -3957,8 +3960,6 @@ function openForm(r,preset){
       ${invFold(x)}
       <datalist id="dlLoc">${[...new Set([...S.rows.values()].map(r=>r.location).filter(Boolean))].map(l=>`<option value="${esc(l)}">`).join("")}</datalist>
       <div class="full hint" id="afHint" style="margin-top:-4px;color:var(--accent)"></div>
-      <div class="full shootOnly"><span class="sub" style="font-size:13px">מחשבון</span>
-        <div class="seg" role="group" aria-label="מחשבון" id="calcSeg">${Object.entries(CALCS).map(([k,l])=>`<button type="button" data-calc="${k}" aria-pressed="${(x.calc||"drama")===k}">${l}</button>`).join("")}</div><div class="pcline" id="pcLine" hidden></div></div>
       </div></details>
       <div class="full grid grid2 shootOnly fblk">
         <div class="full csload" id="fCs"><div class="csbtns"><button type="button" class="btn" id="fCsLoad" ${x.csFile?"hidden":""}>${ico("mail",16)} טען קולשיט מהמייל</button><button type="button" class="btn" id="fCsView" ${x.csFile?"":"hidden"}>${ico("file",16)} צפה בקולשיט</button><button type="button" class="btn csrst" id="fCsReset" ${x.csFile?"":"hidden"} aria-label="החלף קולשיט" title="החלף קולשיט">${ico("reset",18)}</button></div><div class="hint" id="fCsMsg"></div></div>
@@ -4243,6 +4244,7 @@ function wireWorkForm(){
       if(!isP){if(d.exc)ex.push(d.exc==="partial"?"יום חלקי":"אישור אקט");if(cc!=="custom"&&mm2.length)ex.push("ארוחות");if((cc==="drama"||cc==="drama2"||cc==="doco")&&(tt.length||c.travelManual))ex.push("נסיעות");if((cc==="drama")&&(d.wkType||(d.wkAmt!==undefined&&d.wkAmt!==null&&d.wkAmt!=="")))ex.push("מנוחה שבועית");if(cc==="promo"&&d.promoNight)ex.push("תוספת לילה")}
       if(num(d.misc))ex.push("שונות "+money(c.misc||num(d.misc)));
       $("sumExtra").textContent=ex.length?ex.join(" · "):"אין"}
+    {const sc=$("sumCalc");if(sc)sc.textContent=isCu?(pcX&&pcX.file?"מותאם · "+pcX.file:"מחשבון דרמות מותאם"):CALCS[cc]||""}
     csHints();{const h=$("tcxHint");if(h)h.hidden=!(d.start&&d.end&&d.end<d.start)}
     const cn=$("calNote");
     if(!S.mcp||S.cal.state==="none"){cn.textContent="היומן לא מחובר בתצוגה הזו — השמירה תהיה רק כאן."}
