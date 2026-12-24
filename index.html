@@ -1201,9 +1201,17 @@ body{overflow-x:clip}
 #ovForm #form .locrow input{flex:1;min-width:0}
 #ovForm #form .locadd{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--up);color:var(--pink);display:grid;place-items:center;cursor:pointer}
 #ovForm #form .locadd[hidden],#ovForm #form #loc2L[hidden],#ovForm #form #projL[hidden]{display:none}
-#ovForm #form .fuelw:not([hidden]){animation:fuelIn .22s ease-out}
-@keyframes fuelIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){#ovForm #form .fuelw{animation:none!important}}
+#ovForm #form .carrow{flex-wrap:nowrap;min-height:48px}
+#ovForm #form .carrow[hidden]{display:none}
+#ovForm #form .carrow .check{flex:none}
+/* שדה הסכום תופס מקום תמיד, ונכנס/יוצא בהחלקה שמאלה ובפייד — בלי קפיצה */
+#ovForm #form .carprice{min-width:0;opacity:1;transform:none;visibility:visible;transition:opacity .32s cubic-bezier(.2,.7,.2,1),transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s}
+#ovForm #form .carprice[hidden]{display:inline-flex;opacity:0;transform:translateX(16px);visibility:hidden;pointer-events:none;transition:opacity .24s ease,transform .24s ease,visibility 0s linear .24s}
+#ovForm #form .eqdesc{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .3s cubic-bezier(.2,.7,.2,1),opacity .3s ease,margin .3s ease}
+#ovForm #form .eqdesc>label{display:block;overflow:hidden;min-height:0;margin:0;align-self:start}
+#ovForm #form .eqdesc input{width:100%;height:48px;min-height:0}
+#ovForm #form .eqdesc[hidden]{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;margin-top:-10px;transition:grid-template-rows .24s ease,opacity .2s ease,margin .24s ease,visibility 0s linear .24s}
+@media (prefers-reduced-motion:reduce){#ovForm #form .carprice,#ovForm #form .carprice[hidden],#ovForm #form .eqdesc,#ovForm #form .eqdesc[hidden]{transition:none}}
 #ovForm #form .fchecks{grid-column:1/-1;display:flex;gap:10px}
 #ovForm #form .fchecks .check{flex:1;min-height:48px;border-radius:12px;background:var(--up);padding:0 12px;display:flex;align-items:center;gap:10px;margin:0}
 /* כל החלונות (מודל העיצוב): עולים מלמטה עם פס אחיזה, כפתורים מלבניים (לא גלולה), כפתור אייקון עגול 44 */
@@ -3991,8 +3999,9 @@ function openForm(r,preset){
       <div class="carrow full"><label class="check"><input type="checkbox" id="f_self" ${x.selfArrive!==false?"checked":""}> הגעתי עצמאי</label>
         <span class="carprice fuelw" id="fuelWrap" ${x.selfArrive!==false?"":"hidden"}><input id="f_fuelAmt" type="number" min="0" step="1" inputmode="decimal" aria-label="החזר דלק" placeholder="0" value="${esc(x.fuelAmt||"")}"><span class="sub">₪ דלק</span></span></div>
       <div class="carrow full"><label class="check"><input type="checkbox" id="f_eq" ${x.eq?"checked":""}> ציוד שלי (השכרה)</label>
-        <span class="carprice" id="eqWrap" ${x.eq?"":"hidden"}><input id="f_eqPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת ציוד ליום" value="${esc(x.eqPrice??"")}"><span class="sub">₪</span>
-        <input id="f_eqDesc" type="text" placeholder="איזה ציוד? (למשל מוניטור פוקוס)" aria-label="תיאור הציוד" value="${esc(x.eqDesc||"")}"></span></div>
+        <span class="carprice" id="eqWrap" ${x.eq?"":"hidden"}><input id="f_eqPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת ציוד ליום" value="${esc(x.eqPrice??"")}"><span class="sub">₪</span></span></div>
+      <div class="full eqdesc" id="eqDescWrap" ${x.eq?"":"hidden"}><label class="f"><input id="f_eqDesc" type="text" placeholder="איזה ציוד? (למשל מוניטור פוקוס)" aria-label="תיאור הציוד" value="${esc(x.eqDesc||"")}"></label></div>
+      <div class="carrow full c-promo"><label class="check"><input type="checkbox" id="f_pnight" ${x.promoNight?"checked":""}> תוספת לילה (20% מהיומית)</label></div>
       <div class="full grid shootOnly" style="padding:0">
         ${fld("החרגה",`<select id="f_exc"><option value="">ללא</option><option value="partial">יום חלקי</option><option value="act">אישור אקט</option></select><span class="hint" id="excHint"></span>`,"c-drama")}
         <div class="full note c-custom" id="sumCustom"></div>
@@ -4027,7 +4036,6 @@ function openForm(r,preset){
             <div class="full hint" id="wkHint"></div>
           </div>
         </details>
-        <label class="check full c-promo"><input type="checkbox" id="f_pnight" ${x.promoNight?"checked":""}> תוספת לילה (20% מהיומית)</label>
       </div>
       ${fld("שונות",`<div id="miscRows">${miscRowsHtml(x)}</div><button type="button" class="miscadd" id="miscAdd">${ico("plus",14)} הוצאה נוספת</button>`,"full miscbox")}
       </div></details>
@@ -4178,7 +4186,7 @@ function wireWorkForm(){
     if(isP){const l=linkedPrepAmount(d.production,d.date);const full=$("f_prepLen").value==="full";$("prepHint").textContent=l?`${full?"יומית מלאה":"חצי מיומית"} של "${l.from.name}" (${money(l.from.rate)})`:"לא נמצא יום צילום עם אותו שם"}
     const cr=num(actSettings().carRate);
     {const h=$("clkHintF");if(h){const C=getClock();const t=ymd(new Date());h.innerHTML=""}}
-    $("carPriceWrap").hidden=!d.car;$("eqWrap").hidden=!d.eq;
+    $("carPriceWrap").hidden=!d.car;$("eqWrap").hidden=!d.eq;$("eqDescWrap").hidden=!d.eq;
     // דלק נפתח ליד "הגעתי עצמאי"; הסרת הסימון מוחקת את הסכום
     {const fs=$("f_self"),fa=$("f_fuelAmt");if(fs&&fa){if(src==="f_self"&&!fs.checked&&fa.value){fa.value="";d.fuelAmt=0}$("fuelWrap").hidden=!fs.checked&&!num(fa.value)}}
     {const l2=$("f_location2");if(l2&&l2.value.trim()){$("loc2L").hidden=false;$("locAdd").hidden=true}}
@@ -4539,9 +4547,11 @@ $("calRefresh").onclick=()=>syncFromCalendar({manual:true,year:S.tab==="year"});
 $("calAction").onclick=()=>syncFromCalendar({manual:true,year:S.tab==="year"});
 (function(){const vv=window.visualViewport;if(!vv)return;const st=document.documentElement.style;
   const upd=()=>{const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);st.setProperty("--vvh",vv.height+"px");st.setProperty("--vvt",vv.offsetTop+"px");st.setProperty("--kb",kb>80?"40px":"0px");
-    const a=document.activeElement;if(kb>80&&a&&a.closest&&a.closest(".ov.open")&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))setTimeout(()=>a.scrollIntoView({block:"center",behavior:"smooth"}),60)};
+    const a=document.activeElement;if(kb>80&&a&&a.closest&&a.closest(".ov.open")&&kbField(a))setTimeout(()=>a.scrollIntoView({block:"center",behavior:"smooth"}),60)};
   vv.addEventListener("resize",upd);vv.addEventListener("scroll",upd);upd()})();
-document.addEventListener("focusin",e=>{const t=e.target;if(t.closest&&t.closest(".ov.open")&&/^(INPUT|TEXTAREA)$/.test(t.tagName))setTimeout(()=>t.scrollIntoView({block:"center",behavior:"smooth"}),300)});
+// רק שדות שפותחים מקלדת נגללים למרכז; תיבת סימון / כפתור לא מזיזים את הדף
+const kbField=t=>t&&(t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&!t.readOnly&&!/^(checkbox|radio|button|submit|reset|range|color|file|date|time)$/.test(t.type)));
+document.addEventListener("focusin",e=>{const t=e.target;if(t.closest&&t.closest(".ov.open")&&kbField(t))setTimeout(()=>t.scrollIntoView({block:"center",behavior:"smooth"}),300)});
 function onListClick(e){
   if(S.pgLP&&Date.now()-S.pgLP<800){S.pgLP=0;e.stopPropagation();return}
   if(S.swiped&&Date.now()-S.swiped<350){e.stopPropagation();return}
