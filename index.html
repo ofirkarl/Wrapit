@@ -3650,7 +3650,10 @@ function wireInv(d,onChange){
     d._lastCompany=$("f_company").value.trim();sync("company")}));
   d._lastCompany=d.company||"";
   $("i_lookup").onclick=()=>{const q=$("i_client").value.trim()||(d.company||"");if(!q){$("i_results").innerHTML='<div class="sub">כתוב שם לקוח או חברת הפקה לחיפוש.</div>';return}
-    const fill=c=>{$("i_client").value=c.name||"";$("i_tax").value=c.taxId||"";if(c.emails&&c.emails[0])$("i_email").value=c.emails[0];sync("lookup")};
+    const fill=c=>{$("i_client").value=c.name||"";$("i_tax").value=c.taxId||"";if(c.emails&&c.emails[0])$("i_email").value=c.emails[0];
+      // השם מחשבונית ירוקה הוא גם חברת ההפקה, ונשמר מיד (גם בלי "שמור")
+      const fc=$("f_company");if(fc&&c.name){fc.value=c.name;d._lastCompany=c.name;giKeep(d,c);fc.dispatchEvent(new Event("input",{bubbles:true}))}
+      sync("lookup")};
     giLookup(q,$("i_results"),c=>{fill(c);toast("הפרטים הושלמו מחשבונית ירוקה")},async()=>{
       // הפקה וחברה הפוכות? מחפשים גם את שם ההפקה
       const fp=$("f_production"),fc=$("f_company"),prod=(fp?fp.value:d.production||"").trim(),comp=(fc?fc.value:d.company||"").trim();
@@ -4133,6 +4136,8 @@ function wireWorkForm(){
     if(src==="f_daily"&&S.editing){d.manualDaily=true;d.manualAt=Date.now()}
     if(src==="f_prep"&&S.editing){d.manualDaily=true;d.manualAt=Date.now()}
     if(src==="f_production"){d.manualName=!!S.editing;if(S.editing)d.manualAt=Date.now()}
+    // חברה שנערכה בטופס לא נדרסת בסנכרון היומן הבא
+    if(src==="f_company"&&S.editing){d.manualCompany=true;d.manualAt=Date.now()}
     if(src==="f_production"&&$("f_ctName")&&!$("f_ctName").value.trim()&&!$("f_ctPhone").value.trim()){const ct=prodContact($("f_production").value);if(ct){$("f_ctName").value=ct.name||"";$("f_ctPhone").value=ct.phone||"";if($("i_email")&&!$("i_email").value.trim()&&ct.email){$("i_email").value=ct.email;$("i_email").dispatchEvent(new Event("input",{bubbles:true}))}}}
     if(src==="f_production"||src==="init"){
       const af=d._af||(d._af={});const kn=src==="f_production"?knownFor(d.production,S.editing&&S.editing.id):null;
@@ -4997,6 +5002,16 @@ async function giSwapFind(prod,comp){prod=(prod||"").trim();comp=(comp||"").trim
   const pk=compKey(baseName(prod)||prod),hits=list.filter(c=>{const ck=compKey(c.name);return ck&&pk&&(ck===pk||compSame(ck,pk))});
   return hits.length===1?hits[0]:null}
 const giSwapAsk=(comp,c)=>confirmDlg("ההפקה והחברה הפוכות?",`<b>${esc(comp)}</b> לא נמצא בחשבונית ירוקה, אבל <b>${esc(c.name)}</b> כן — וזה שם ההפקה.<br>לתקן ל: הפקה <b>${esc(comp)}</b> · חברה <b>${esc(c.name)}</b>?`,"תקן");
+// לקוח שנמשך מחשבונית ירוקה בטופס: חברת ההפקה = שם הלקוח, בכל ימי ההפקה שעוד לא בחשבונית, מוגן מסנכרון היומן; נשמר גם כלקוח של החברה
+function giKeep(d,c){const nc=String(c.name||"").trim();if(!nc)return;const now=Date.now(),em=(c.emails&&c.emails[0])||"",tax=String(c.taxId||"").replace(/\D/g,"");
+  const cl=S.settings.clients||{},cur=cl[nc]||{};
+  S.settings.clients={...cl,[nc]:{...cur,clientName:nc,taxId:tax||cur.taxId||"",email:em||cur.email||"",terms:cur.terms||"net30"}};
+  const k=d.production?baseName(d.production):"";if(k)S.settings.companies={...(S.settings.companies||{}),[k]:nc};
+  putSettings().catch(saveFail);
+  const eid=S.editing&&S.editing.id;
+  for(const r of [...S.rows.values()]){if(r.invDoc||!(r.id===eid||(k&&r.kind==="work"&&!r.invoice&&baseName(r.production||"")===k)))continue;
+    const n={...r,company:nc,manualCompany:true,manualAt:now,inv:{...(r.inv||{}),clientName:nc,taxId:tax,...(em?{email:em}:{})}};S.rows.set(r.id,n);putRow(n).catch(saveFail)}
+  d.company=nc;d.manualCompany=true;d.manualAt=now;render()}
 function giSwapApply(prod,comp,c){const np=comp,nc=c.name,bk=baseName(prod),ck=compKey(comp),now=Date.now();
   const tgt=[...S.rows.values()].filter(r=>r.kind==="work"&&!r.invDoc&&!r.invoice&&baseName(r.production)===bk&&(!r.company||compSame(compKey(r.company),ck)));
   const before=tgt.map(r=>({...r})),sc0={...(S.settings.companies||{})};
