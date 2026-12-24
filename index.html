@@ -3797,7 +3797,7 @@ function clockSummary(row,start,end,elapsedMs,mode){
   const ot=(elapsedMs==null||Math.abs((c.worked||0)-worked)<1)?(c.otHours||0):0;
   const locs=[...new Set([...S.rows.values()].map(r=>r.location).filter(Boolean))];
   const self0=d.selfArrive!==false;const ct0=mode==="form"&&$("f_ctName")?{name:$("f_ctName").value.trim(),phone:$("f_ctPhone").value.trim()}:(prodContact(d.production)||{});
-  const cc=d.calc||"drama",rings=cc==="drama",hasTravel=cc==="drama"||cc==="drama2"||cc==="doco";
+  const cc=d.calc||"drama",rings=false,hasTravel=cc==="drama"||cc==="drama2"||cc==="doco";
   const ta0=d.travelAmt??"";
   $("csBody").innerHTML=`<div class="cshead"><span>${d.production?esc(d.production)+" · ":""}${fmtDate(d.date||ymd(new Date()))}</span></div>
     <div class="csstats"><div><b dir="ltr">${start}–${end}</b><span>שעות</span></div><div><b>${hmmDur(worked)}</b><span>סה״כ</span></div><div class="ot"><b dir="ltr">${ot>0?"+"+hmmDur(ot):"—"}</b><span>נוספות</span></div></div>
@@ -3989,8 +3989,6 @@ function openForm(r,preset){
         <details class="fold c-drama c-doco c-promo" id="foldTravel" ${num(x.trGo)||num(x.trBack)||x.ringGo||x.ringBack||num(x.fuelAmt)||(x.travelAmt!=null&&x.travelAmt!=="")||num(x.travel100)||num(x.travel150)||num(x.travel200)?"open":""}>
           <summary><span>נסיעות</span><span class="sum" id="sumTravel"></span></summary>
           <div class="grid">
-            ${fld("טבעת הלוך",`<select id="f_ringGo">${RING_OPTS()}</select>`,"c-drama no2")}
-            ${fld("טבעת חזור",`<select id="f_ringBack">${RING_OPTS()}</select>`,"c-drama no2")}
             ${fld("נסיעה הלוך",`<select id="f_trGo">${MIN_OPTS(300,15)}</select>`,"c-doco c-promo")}
             ${fld("נסיעה חזור",`<select id="f_trBack">${MIN_OPTS(300,15)}</select>`,"c-doco c-promo")}
             <div class="full hint" id="trTierHint" hidden></div>
@@ -4051,7 +4049,6 @@ function openForm(r,preset){
   allAsk("f_car","car","fCarAll","רכב");allAsk("f_eq","eq","fEqAll","ציוד");
   if(kind==="work"){
     $("f_exc").value=x.exc||"";$("f_lunch").value=String(num(x.lunchLate));$("f_third").value=String(num(x.thirdLate));$("f_short").value=String(num(x.mealShort));
-    $("f_ringGo").value=x.ringGo||"";$("f_ringBack").value=x.ringBack||"";
     $("f_trGo").value=String(num(x.trGo));$("f_trBack").value=String(num(x.trBack));$("formBody").classList.toggle("trOld",!!(num(x.travel100)||num(x.travel150)||num(x.travel200))&&!num(x.trGo)&&!num(x.trBack));
     $("f_t100").value=String(num(x.travel100));$("f_t150").value=String(num(x.travel150));$("f_t200").value=String(num(x.travel200));$("f_ptype").value=String(x.promoType||1);if($("f_prepLen"))$("f_prepLen").value=x.dayType==="prep"&&prepFull(x)?"full":"half";
     wireWorkForm();
@@ -4072,7 +4069,6 @@ function readForm(){
     {const tn=x=>{const n=t24norm(x);return n&&/^\d\d:\d\d$/.test(n)&&(String(x).includes(":")||String(x).length>=3)?n:""};d.start=r5(tn(v("f_start")),false);d.end=r5(tn(v("f_end")),true)}
     d.daily=v("f_daily")===""?null:num(v("f_daily"));d.exc=v("f_exc");
     d.bfSkip=$("f_bf").checked;d.lunchLate=num(v("f_lunch"));d.thirdLate=num(v("f_third"));d.mealShort=num(v("f_short"));
-    d.ringGo=v("f_ringGo");d.ringBack=v("f_ringBack");
     d.trGo=num(v("f_trGo"));d.trBack=num(v("f_trBack"));
     d.travel100=num(v("f_t100"));d.travel150=num(v("f_t150"));d.travel200=num(v("f_t200"));d.promoType=num(v("f_ptype"))||1;d.promoNight=$("f_pnight").checked;d.calc=d.calc||"drama";
     for(const [k,id] of [["wkAmt","f_wkAmt"]]){const vv=v(id);if(vv==="")delete d[k];else d[k]=num(vv)}
