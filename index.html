@@ -3613,7 +3613,8 @@ function dueFor(docDate,terms){
   if(!docDate)return "";const d=parseD(docDate);
   if(terms==="now")return docDate;
   const n={net0:0,net30:30,net45:45,net60:60}[terms];if(n===undefined)return "";
-  const eom=new Date(d.getFullYear(),d.getMonth()+1,0);eom.setDate(eom.getDate()+n);return ymd(eom);
+  // שוטף = 1 בחודש שאחרי; כל 30 יום = חודש שלם (שוטף+30 על עבודה מדצמבר → 1.2), שארית בימים
+  const r=new Date(d.getFullYear(),d.getMonth()+1+Math.floor(n/30),1);r.setDate(1+n%30);return ymd(r);
 }
 function validTaxId(v){const s=String(v||"").replace(/\D/g,"");if(!s)return null;if(s.length>9)return false;const t=s.padStart(9,"0");let sum=0;for(let i=0;i<9;i++){let k=+t[i]*((i%2)+1);if(k>9)k-=9;sum+=k}return sum%10===0}
 // פרטי הפקה ופרטי חשבונית מאוחדים: לקוח בחשבונית מתחת לחברה, אימייל אחד (גם לחשבונית וגם לאיש הקשר), כותרת ותשלום בשורה מתקפלת
