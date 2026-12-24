@@ -1181,8 +1181,14 @@ body{overflow-x:clip}
 #ovForm #form .fold{box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
 #ovForm #form .fold summary{padding:0;min-height:48px;font-size:15px}
 #ovForm #form .fold>.grid{padding:0 0 12px;grid-template-columns:1fr 1fr;column-gap:10px}
-#ovForm #form #foldInv,#ovForm #form #foldClient{grid-column:1/-1}
-#ovForm #form #foldInv>.grid,#ovForm #form #foldClient>.grid{grid-template-columns:1fr}
+#ovForm #form #foldInv{grid-column:1/-1}
+#ovForm #form #foldInv>.grid{grid-template-columns:1fr}
+#ovForm #form .cliln{display:flex;align-items:center;gap:12px;margin-top:-8px;min-height:44px}
+#ovForm #form .cliln[hidden]{display:none}
+#ovForm #form .cliname{flex:1;min-width:0;text-align:right;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;padding:0;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#ovForm #form .cliname[hidden],#ovForm #form .cliln input[hidden]{display:none}
+#ovForm #form .cliln input{flex:1;min-width:0}
+#ovForm #form .cliln .linkbtn{flex:none;margin-inline-start:auto;min-height:44px}
 #ovForm #form .bd{border-radius:14px;background:var(--up)}
 #ovForm #form .fctr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #ovForm #form .fctr .btn{flex-direction:column;justify-content:center;width:auto;margin:0;min-height:72px;gap:6px;border-color:transparent;background:var(--up);color:var(--ink);font-size:14px;padding:8px 4px;white-space:normal;line-height:1.2;text-align:center}
@@ -3595,14 +3601,10 @@ function validTaxId(v){const s=String(v||"").replace(/\D/g,"");if(!s)return null
 // פרטי הפקה ופרטי חשבונית מאוחדים: לקוח בחשבונית מתחת לחברה, אימייל אחד (גם לחשבונית וגם לאיש הקשר), כותרת ותשלום בשורה מתקפלת
 function invClient(x){
   const inv=x.inv||{};
-  return `<details class="fold full" id="foldClient">
-    <summary><span>לקוח בחשבונית</span><span class="sum" id="sumClient"></span></summary>
-    <div class="grid">
-      ${fld("שם הלקוח",inp("i_client",inv.clientName,"text",'autocomplete="off" list="dlClients"')+`<button type="button" class="linkbtn" id="i_lookup">משוך פרטים מחשבונית ירוקה</button>`)}
-      <div class="full" id="i_results"></div>
-      ${fld("ח.פ / ע.מ",inp("i_tax",inv.taxId,"text",'autocomplete="off" maxlength="9"')+`<span class="hint" id="taxHint"></span>`)}
-    </div>
-  </details>`;
+  // בלי תפריט נפרד: שורה מתחת לחברה (השם בחשבונית + משיכה מחשבונית ירוקה), ואחריה ח.פ
+  return `<div class="full cliln" id="cliLn"><button type="button" class="cliname" id="cliName" aria-label="עריכת השם בחשבונית" hidden></button>${inp("i_client",inv.clientName,"text",'autocomplete="off" list="dlClients" aria-label="השם בחשבונית" hidden')}<button type="button" class="linkbtn" id="i_lookup">משוך מחשבונית ירוקה</button></div>
+    <div class="full" id="i_results"></div>
+    ${fld("ח.פ / ע.מ",inp("i_tax",inv.taxId,"text",'autocomplete="off" maxlength="9" inputmode="numeric"')+`<span class="hint" id="taxHint"></span>`)}`;
 }
 function invEmail(x){const inv=x.inv||{};return `${fld("אימייל",inp("i_email",inv.email||(prodContact(x.production)||{}).email||"","text",'inputmode="email" autocomplete="off" dir="ltr" placeholder="name@company.co.il"')+`<span class="hint" id="emailHint"></span>`,"full")}`}
 function invFold(x){
@@ -3633,7 +3635,8 @@ function wireInv(d,onChange){
     const v=validTaxId(inv.taxId);$("taxHint").textContent=v===false?"המספר לא נראה תקין — בדוק שוב":"";$("taxHint").style.color=v===false?"var(--err)":"";
     const parts=[];if(inv.title)parts.push(inv.title);if(inv.dueDate)parts.push("לתשלום "+inv.dueDate.split("-").reverse().join("/"));
     $("sumInv").textContent=parts.join(" · ")||"לא מולא";
-    $("sumClient").textContent=[inv.clientName,inv.taxId?"ח.פ "+inv.taxId:""].filter(Boolean).join(" · ")||"לא מולא";
+    {const comp=($("f_company")?$("f_company").value:d.company||"").trim(),cn=$("cliName"),ed=!$("i_client").hidden,show=!!inv.clientName&&inv.clientName!==comp;
+      cn.textContent=show?"בחשבונית: "+inv.clientName:"";cn.hidden=ed||!show;$("cliLn").hidden=!ed&&!show&&$("i_lookup").hidden}
     onChange&&onChange();
   };
   $("i_client").addEventListener("input",()=>{const k=matchClient($("i_client").value);if(!k)return;
@@ -3657,6 +3660,8 @@ function wireInv(d,onChange){
       if(fp)fp.value=np;if(fc)fc.value=nc;fill(c);fp&&fp.dispatchEvent(new Event("input",{bubbles:true}));
       $("i_results").innerHTML='<div class="sub" style="color:var(--ok)">✓ השמות תוקנו ופרטי הלקוח הושלמו מחשבונית ירוקה</div>'})};
   if(!S.mcp)$("i_lookup").hidden=true;
+  $("cliName").onclick=()=>{$("cliName").hidden=true;$("i_client").hidden=false;$("i_client").focus()};
+  $("i_client").addEventListener("blur",()=>{if(!$("i_client").value.trim()&&$("f_company"))$("i_client").value=$("f_company").value.trim();$("i_client").hidden=true;sync("i_client")});
   emChips("i_email");
   sync("init");
 }
