@@ -1205,13 +1205,13 @@ body{overflow-x:clip}
 #ovForm #form .carrow[hidden]{display:none}
 #ovForm #form .carrow .check{flex:none}
 /* שדה הסכום תופס מקום תמיד, ונכנס/יוצא בהחלקה שמאלה ובפייד — בלי קפיצה */
-#ovForm #form .carprice{min-width:0;opacity:1;transform:none;visibility:visible;transition:opacity .32s cubic-bezier(.2,.7,.2,1),transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s}
-#ovForm #form .carprice[hidden]{display:inline-flex;opacity:0;transform:translateX(16px);visibility:hidden;pointer-events:none;transition:opacity .24s ease,transform .24s ease,visibility 0s linear .24s}
+#ovForm #form .carprice{min-width:0;opacity:1;transform:none;visibility:visible;transition:opacity .42s cubic-bezier(.25,.6,.3,1),transform .42s cubic-bezier(.25,.6,.3,1),visibility 0s}
+#ovForm #form .carprice.off{opacity:0;transform:translateX(18px);visibility:hidden;pointer-events:none;transition:opacity .3s ease,transform .3s ease,visibility 0s linear .3s}
 #ovForm #form .eqdesc{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .3s cubic-bezier(.2,.7,.2,1),opacity .3s ease,margin .3s ease}
 #ovForm #form .eqdesc>label{display:block;overflow:hidden;min-height:0;margin:0;align-self:start}
 #ovForm #form .eqdesc input{width:100%;height:48px;min-height:0}
-#ovForm #form .eqdesc[hidden]{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;margin-top:-10px;transition:grid-template-rows .24s ease,opacity .2s ease,margin .24s ease,visibility 0s linear .24s}
-@media (prefers-reduced-motion:reduce){#ovForm #form .carprice,#ovForm #form .carprice[hidden],#ovForm #form .eqdesc,#ovForm #form .eqdesc[hidden]{transition:none}}
+#ovForm #form .eqdesc.off{grid-template-rows:0fr;opacity:0;visibility:hidden;margin-top:-10px;transition:grid-template-rows .24s ease,opacity .2s ease,margin .24s ease,visibility 0s linear .24s}
+@media (prefers-reduced-motion:reduce){#ovForm #form .carprice,#ovForm #form .carprice.off,#ovForm #form .eqdesc,#ovForm #form .eqdesc.off{transition:none}}
 #ovForm #form .fchecks{grid-column:1/-1;display:flex;gap:10px}
 #ovForm #form .fchecks .check{flex:1;min-height:48px;border-radius:12px;background:var(--up);padding:0 12px;display:flex;align-items:center;gap:10px;margin:0}
 /* כל החלונות (מודל העיצוב): עולים מלמטה עם פס אחיזה, כפתורים מלבניים (לא גלולה), כפתור אייקון עגול 44 */
@@ -3994,13 +3994,13 @@ function openForm(r,preset){
       <div class="full fctr"><button type="button" class="btn" id="fDaySum">${ico("send",22)}<span>שעות היום</span></button><button type="button" class="btn" id="fCalc">${ico("calc",22)}<span>מחשבון</span></button><button type="button" class="btn${x.invDoc&&invChanged(x.invDoc)?" primary":""}" id="fInv" data-st="${x.invDoc?(invChanged(x.invDoc)?"fix":"view"):"send"}">${ico("file",22)}<span>חשבונית</span></button></div>
       <details class="fsec full" id="secExtra"><summary><span class="fst">תוספות</span><span class="fss" id="sumExtra"></span>${CHEVS}</summary><div class="grid">
       <div class="carrow full"><label class="check"><input type="checkbox" id="f_car" ${x.car?"checked":""}> רכב מצלמה</label>
-        <span class="carprice" id="carPriceWrap" ${x.car?"":"hidden"}><input id="f_carPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת רכב ליום" value="${esc(x.carPrice??"")}"><span class="sub">₪</span><span class="cartag" id="carTag"></span></span>
+        <span class="carprice${x.car?"":" off"}" id="carPriceWrap"><input id="f_carPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת רכב ליום" value="${esc(x.carPrice??"")}"><span class="sub">₪</span><span class="cartag" id="carTag"></span></span>
         <span class="sub" id="carHint"></span></div>
       <div class="carrow full"><label class="check"><input type="checkbox" id="f_self" ${x.selfArrive!==false?"checked":""}> הגעתי עצמאי</label>
-        <span class="carprice fuelw" id="fuelWrap" ${x.selfArrive!==false?"":"hidden"}><input id="f_fuelAmt" type="number" min="0" step="1" inputmode="decimal" aria-label="החזר דלק" placeholder="0" value="${esc(x.fuelAmt||"")}"><span class="sub">₪ דלק</span></span></div>
+        <span class="carprice fuelw${x.selfArrive!==false?"":" off"}" id="fuelWrap"><input id="f_fuelAmt" type="number" min="0" step="1" inputmode="decimal" aria-label="החזר דלק" placeholder="0" value="${esc(x.fuelAmt||"")}"><span class="sub">₪ דלק</span></span></div>
       <div class="carrow full"><label class="check"><input type="checkbox" id="f_eq" ${x.eq?"checked":""}> ציוד שלי (השכרה)</label>
-        <span class="carprice" id="eqWrap" ${x.eq?"":"hidden"}><input id="f_eqPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת ציוד ליום" value="${esc(x.eqPrice??"")}"><span class="sub">₪</span></span></div>
-      <div class="full eqdesc" id="eqDescWrap" ${x.eq?"":"hidden"}><label class="f"><input id="f_eqDesc" type="text" placeholder="איזה ציוד? (למשל מוניטור פוקוס)" aria-label="תיאור הציוד" value="${esc(x.eqDesc||"")}"></label></div>
+        <span class="carprice${x.eq?"":" off"}" id="eqWrap"><input id="f_eqPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת ציוד ליום" value="${esc(x.eqPrice??"")}"><span class="sub">₪</span></span></div>
+      <div class="full eqdesc${x.eq?"":" off"}" id="eqDescWrap"><label class="f"><input id="f_eqDesc" type="text" placeholder="איזה ציוד? (למשל מוניטור פוקוס)" aria-label="תיאור הציוד" value="${esc(x.eqDesc||"")}"></label></div>
       <div class="carrow full c-promo"><label class="check"><input type="checkbox" id="f_pnight" ${x.promoNight?"checked":""}> תוספת לילה (20% מהיומית)</label></div>
       <div class="full grid shootOnly" style="padding:0">
         ${fld("החרגה",`<select id="f_exc"><option value="">ללא</option><option value="partial">יום חלקי</option><option value="act">אישור אקט</option></select><span class="hint" id="excHint"></span>`,"c-drama")}
@@ -4186,9 +4186,10 @@ function wireWorkForm(){
     if(isP){const l=linkedPrepAmount(d.production,d.date);const full=$("f_prepLen").value==="full";$("prepHint").textContent=l?`${full?"יומית מלאה":"חצי מיומית"} של "${l.from.name}" (${money(l.from.rate)})`:"לא נמצא יום צילום עם אותו שם"}
     const cr=num(actSettings().carRate);
     {const h=$("clkHintF");if(h){const C=getClock();const t=ymd(new Date());h.innerHTML=""}}
-    $("carPriceWrap").hidden=!d.car;$("eqWrap").hidden=!d.eq;$("eqDescWrap").hidden=!d.eq;
+    // מחלקה "off" ולא hidden: [hidden] מוסתר מיד (display:none) ואז אין הנפשה
+    $("carPriceWrap").classList.toggle("off",!d.car);$("eqWrap").classList.toggle("off",!d.eq);$("eqDescWrap").classList.toggle("off",!d.eq);
     // דלק נפתח ליד "הגעתי עצמאי"; הסרת הסימון מוחקת את הסכום
-    {const fs=$("f_self"),fa=$("f_fuelAmt");if(fs&&fa){if(src==="f_self"&&!fs.checked&&fa.value){fa.value="";d.fuelAmt=0}$("fuelWrap").hidden=!fs.checked&&!num(fa.value)}}
+    {const fs=$("f_self"),fa=$("f_fuelAmt");if(fs&&fa){if(src==="f_self"&&!fs.checked&&fa.value){fa.value="";d.fuelAmt=0}$("fuelWrap").classList.toggle("off",!fs.checked&&!num(fa.value))}}
     {const l2=$("f_location2");if(l2&&l2.value.trim()){$("loc2L").hidden=false;$("locAdd").hidden=true}}
     // פרויקט (סדרה) רק במחשבון דרמות או דרמות מותאם
     {const pl=$("projL");if(pl){const on=cc==="drama"||cc==="drama2";pl.hidden=!on;if(!on&&$("projSug"))$("projSug").hidden=true}}
