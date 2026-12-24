@@ -3980,13 +3980,13 @@ function openForm(r,preset){
         ${fld("שעת סיום (ראפ)",inp("f_end",x.end,"time",'class="tc"'))}
         <div class="full hint tcx" id="tcxHint" hidden>הסיום אחרי חצות, נחשב ליום הבא</div>
         <div class="hint full" id="clkHintF" style="color:var(--ok)"></div>
-        <label class="f full">לוקיישן<span class="locrow">${inp("f_location",x.location||"","text",'list="dlLoc" autocomplete="off" placeholder="למשל: חיפה"')}<button type="button" class="locadd" id="locAdd" aria-label="לוקיישן נוסף" title="לוקיישן נוסף" ${x.location2?"hidden":""}>${ico("plus",18)}</button></span></label>
-        <label class="f full" id="loc2L" ${x.location2?"":"hidden"}>לוקיישן נוסף${inp("f_location2",x.location2||"","text",'list="dlLoc" autocomplete="off" placeholder="אם עברתם לוקיישן באמצע היום"')}</label>
         ${fld("יומית — תעריף (₪)",inp("f_daily",x.daily,"number",'min="0" step="1" inputmode="decimal"'))}
         <label class="f">שעות נוספות (₪)
           <input id="f_ot" type="number" min="0" step="1" inputmode="decimal" value="${esc(x.otOverride??"")}">
         </label>
         <div class="full otline"><span class="hint" id="otHint"></span><button type="button" class="linkbtn" id="f_otReset" hidden>חזור לחישוב אוטומטי</button></div>
+        <label class="f full">לוקיישן<span class="locrow">${inp("f_location",x.location||"","text",'list="dlLoc" autocomplete="off" placeholder="למשל: חיפה"')}<button type="button" class="locadd" id="locAdd" aria-label="לוקיישן נוסף" title="לוקיישן נוסף" ${x.location2?"hidden":""}>${ico("plus",18)}</button></span></label>
+        <label class="f full" id="loc2L" ${x.location2?"":"hidden"}>לוקיישן נוסף${inp("f_location2",x.location2||"","text",'list="dlLoc" autocomplete="off" placeholder="אם עברתם לוקיישן באמצע היום"')}</label>
       </div>
       <div class="full grid prepOnly fblk">
         ${fld(`<span id="prepLenL">אורך יום ה${prepLabel(x)}</span>`,`<select id="f_prepLen"><option value="half">חצי יום</option><option value="full">יום מלא</option></select>`)}
