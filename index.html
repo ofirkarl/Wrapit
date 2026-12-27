@@ -2315,8 +2315,18 @@ function computeAll(rows){const base=actSettings();const pcs=(S.settings&&S.sett
   const out=PayEngine.computeMonth(rows,base,ZMANIM);
   for(const [k,pc] of Object.entries(pcs)){if(!pc||!pc.params||!Object.keys(pc.params).length)continue;const mine=rows.filter(r=>isD(r)&&baseName(r.production)===k);if(!mine.length)continue;
     const m=PayEngine.computeMonth(rows,{...base,...pc.params},ZMANIM);mine.forEach(r=>{const c=m.get(r.id);if(c){c.prodCalc=pc.file||k;out.set(r.id,c)}})}
+  carrySh(rows,out);
   return out}
-// אגורות מתעגלות למעלה רק בתצוגה ובסכום הסופי. החישוב עצמו נשאר מדויק, כמו באקסל של האיגוד — עיגול של כל רכיב בכל יום צובר שקלים
+// שקלים שלמים עם שארית רצה: לאורך ימי ההפקה בחודש העיגול נעשה על הסכום המצטבר, והשארית עוברת לרכיב הבא ולא מצטברת.
+// כך כל רכיב וכל יום בשקלים שלמים, השורות בכל מסך מסתכמות בדיוק לסה״כ, והסה״כ = האקסל המדויק מעוגל למעלה פעם אחת
+const CAR_W=["base","ot","meals","night","turn","shabbat","weekly","rings","travel"],CAR_O=["car","equip","fuel","misc"];
+function carrySh(rows,out){const G=new Map();
+  for(const r of rows){const c=out.get(r.id);if(!c||!r.date)continue;const p=baseName(r.production),k=p?p+"|"+billYm(r):"#"+r.id;if(!G.has(k))G.set(k,[]);G.get(k).push([r,c])}
+  const up=v=>Math.ceil(Math.round(v*100)/100-0.005)||0;
+  for(const L of G.values()){L.sort((a,b)=>a[0].date.localeCompare(b[0].date)||String(a[0].id).localeCompare(String(b[0].id)));
+    for(const K of [CAR_W,CAR_O]){let ex=0,sh=0;for(const [,c] of L)for(const k of K){const v=c[k];if(typeof v!=="number"||!v)continue;ex+=v;const n=up(ex)-sh;sh+=n;const d=n-v;
+      c[k]=n;if(typeof c.total==="number")c.total+=d;if(k!=="base"&&k!=="ot"&&typeof c.extras==="number")c.extras+=d}}
+    for(const [,c] of L)for(const k of ["total","extras"])if(typeof c[k]==="number")c[k]=Math.round(c[k]*100)/100}}
 const ceilSh=v=>{v=Math.round(num(v)*100)/100;return (v<0?-Math.ceil(-v-0.005):Math.ceil(v-0.005))||0};
 function pcReportHtml(pc){const L=pcParamLines(pc);const un=(pc.diffs||[]).filter(d=>!d.applied);
   return `<div class="pcrep">${L.length?`<div class="pcsec"><div class="pch">✓ הבדלים שהוחלו על החישוב</div>${L.map(l=>`<div class="pcl"><span>${esc(l.label)}</span><span class="pcv"><s>${esc(String(l.from))}</s> ← <b>${esc(String(l.to))}</b></span></div>`).join("")}</div>`:(!un.length?`<div class="pcsec"><div class="pch">✓ זהה למחשבון הבסיס — לא נמצאו הבדלים</div></div>`:"")}
@@ -2714,7 +2724,9 @@ function invChanged(d,draft){let rows=[...S.rows.values()].filter(r=>r.invDoc&&d
   if(draft){rows=rows.map(r=>r.id===draft.id?{...r,...draft}:r);const all=[...S.rows.values()].filter(r=>r.id!==draft.id).map(migrate);all.push(rows.find(r=>r.id===draft.id));
     const keep=S.calc;try{S.calc=computeAll(all);return invChanged0(d,rows)}finally{S.calc=keep}}
   return invChanged0(d,rows)}
-function invChanged0(d,rows){if(d.sig)return invSig(rows)!==d.sig;
+// שורה שאינה יום (שעות נוספות, תוספות…) יכולה לזוז בשקל בגלל השארית הרצה — זה לא שינוי בימים
+function sigSame(a,b){if(a===b)return true;const A=a.split("\n"),B=b.split("\n");return A.length===B.length&&A.every((x,i)=>{if(x===B[i])return true;const p=x.split("|"),q=B[i].split("|"),u=+p.pop(),v=+q.pop();return p.join("|")===q.join("|")&&!/^\d\d\/\d\d/.test(x)&&Math.abs(u-v)<1.01})}
+function invChanged0(d,rows){if(d.sig)return !sigSame(invSig(rows),d.sig);
   // חשבונית ישנה בלי חתימה: משווים סכום
   return d.total?Math.abs(rows.reduce((s,r)=>s+total(r),0)-num(d.total))>=1:false}
 function pgInvRows(g){const td=ymd(new Date());return (g.list||[]).filter(r=>r.kind==="work"&&!r.invoice&&!r.invDoc&&r.date<=td)}
@@ -4866,19 +4878,19 @@ function renderCmp(rows,d,doc,err){
   const used=new Set(),out=[];
   for(const l of inv){const i=app.findIndex((x,j)=>!used.has(j)&&x.t===l.t);if(i>=0)used.add(i);out.push({t:l.t,inv:l.a,app:i>=0?app[i].a:null})}
   app.forEach((x,j)=>{if(!used.has(j))out.push({t:x.t,inv:null,app:x.a})});
-  const bad=r=>r.inv===null||r.app===null||Math.abs(r.inv-r.app)>=0.5;
+  const bad=r=>r.inv===null||r.app===null||Math.abs(r.inv-r.app)>1.01;
   const appT=R2(app.reduce((s,l)=>s+l.a,0)),invEx=doc?R2(doc.amountExcludeVat!=null?doc.amountExcludeVat:inv.reduce((s,l)=>s+l.a,0)):num(d.total),invIn=doc&&doc.amount!=null?R2(doc.amount):R2(invEx*(1+VAT_RATE));
   const nb=out.filter(bad).length,dt=R2(appT-invEx);
   const st=err==="load"?`<div class="note"><span class="spin" style="display:inline-block;vertical-align:middle"></span> קורא את החשבונית מחשבונית ירוקה…</div>`
     :err?`<div class="errbox">${esc(err)}</div>`
-    :!nb&&Math.abs(dt)<0.5?`<div class="cmpst ok">✓ החשבונית תואמת לאפליקציה</div>`
-    :`<div class="cmpst bad">⚠ ${Math.abs(dt)>=0.5?`האפליקציה ${dt>0?"גבוהה":"נמוכה"} ב־${money(Math.abs(dt))} לפני מע״מ`:"אותו סכום, שורות שונות"}${nb?` · ${nb===1?"שורה אחת שונה":nb+" שורות שונות"}`:""}</div>`;
+    :!nb&&Math.abs(dt)<=1.01?`<div class="cmpst ok">✓ החשבונית תואמת לאפליקציה</div>`
+    :`<div class="cmpst bad">⚠ ${Math.abs(dt)>1.01?`האפליקציה ${dt>0?"גבוהה":"נמוכה"} ב־${money(Math.abs(dt))} לפני מע״מ`:"אותו סכום, שורות שונות"}${nb?` · ${nb===1?"שורה אחת שונה":nb+" שורות שונות"}`:""}</div>`;
   const c=v=>v===null?`<td class="num miss">—</td>`:`<td class="num">${money(v)}</td>`;
   const body=out.map(r=>`<tr${doc&&bad(r)?' class="diff"':""}><td>${esc(r.t)}</td>${doc?c(r.inv):""}${c(r.app)}</tr>`).join("");
   const ft=doc?`<tr><td>סה״כ לפני מע״מ</td><td class="num">${money(invEx)}</td><td class="num">${money(appT)}</td></tr><tr class="vat"><td>מע״מ</td><td class="num">${money(invIn-invEx)}</td><td class="num">${money(appT*VAT_RATE)}</td></tr><tr><td>כולל מע״מ</td><td class="num">${money(invIn)}</td><td class="num">${money(appT*(1+VAT_RATE))}</td></tr>`
     :`<tr><td>סה״כ לפני מע״מ</td><td class="num">${money(appT)}</td></tr><tr><td>כולל מע״מ</td><td class="num">${money(appT*(1+VAT_RATE))}</td></tr>`;
   $("cmpBody").innerHTML=st+`<table><thead><tr><th></th>${doc?'<th class="num">בחשבונית</th>':""}<th class="num">באפליקציה</th></tr></thead><tbody>${body}</tbody><tfoot>${ft}</tfoot></table>`+
-    `<div class="cmpbtns">${d.url?`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">${ico("download",15)} PDF</a>`:""}<button type="button" class="btn${invChanged(d)||(doc&&(nb||Math.abs(dt)>=0.5))?" primary":""}" id="cmpFix">${ico("file",15)} חשבונית מתוקנת</button><button type="button" class="btn" id="cmpOk">סגור</button></div>`;
+    `<div class="cmpbtns">${d.url?`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">${ico("download",15)} PDF</a>`:""}<button type="button" class="btn${invChanged(d)||(doc&&(nb||Math.abs(dt)>1.01))?" primary":""}" id="cmpFix">${ico("file",15)} חשבונית מתוקנת</button><button type="button" class="btn" id="cmpOk">סגור</button></div>`;
   $("cmpOk").onclick=()=>closeOv("ovCmp");if($("cmpFix"))$("cmpFix").onclick=()=>{closeOv("ovCmp");invReissue(docKey(d))}}
 // חשבונית מתוקנת: מבטלים וסוגרים את הישנה (עם אישור, כמו "בטל וסגור"), ומיד נפתחת חשבונית חדשה לאותם ימים
 async function invReissue(key){const ids=[...S.rows.values()].filter(r=>r.invDoc&&docKey(r.invDoc)===key).map(r=>r.id);if(!ids.length)return;
