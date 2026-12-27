@@ -2717,9 +2717,14 @@ function invChanged0(d,rows){if(d.sig)return invSig(rows)!==d.sig;
   // חשבונית ישנה בלי חתימה: משווים סכום
   return d.total?Math.abs(rows.reduce((s,r)=>s+total(r),0)-num(d.total))>=1:false}
 function pgInvRows(g){const td=ymd(new Date());return (g.list||[]).filter(r=>r.kind==="work"&&!r.invoice&&!r.invDoc&&r.date<=td)}
+// חשבונית שכבר הופקה להפקה: צפייה, או מתוקנת אם הימים השתנו. אותו כיתוב בכל הכפתורים
+const INV_T={send:"חשבונית",view:"צפה בחשבונית",fix:"חשבונית מתוקנת"};
+const invSt=d=>d?(invChanged(d)?"fix":"view"):"send";
+const pgLastDoc=list=>{const r=[...(list||[])].reverse().find(r=>r.invDoc&&docKey(r.invDoc));return r?r.invDoc:null};
+const invViewBtn=d=>{const st=invSt(d);return `<button type="button" class="btn${st==="fix"?" primary":""}" ${st==="fix"?"data-ivfix":"data-ivcmp"}="${esc(docKey(d))}">${ico("file",16)} ${INV_T[st]}</button>`};
 function pgInvBtn(g){S.pgRows=S.pgRows||{};S.pgRows[g.key]=g.list;const n=pgInvRows(g).length;
-  if(!n&&(g.list||[]).every(r=>r.invoice||r.invDoc)){const dr=[...(g.list||[])].reverse().find(r=>r.invDoc&&docKey(r.invDoc));
-    return dr?(invChanged(dr.invDoc)?`<button type="button" class="btn primary" data-ivfix="${esc(docKey(dr.invDoc))}">${ico("file",16)} חשבונית</button>`:`<button type="button" class="btn" data-ivcmp="${esc(docKey(dr.invDoc))}">${ico("file",16)} חשבונית</button>`):`<button type="button" class="btn" disabled>${ico("check",16)} חשבונית</button>`}
+  if(!n){const d=pgLastDoc(g.list);if(d)return invViewBtn(d);
+    if((g.list||[]).every(r=>r.invoice||r.invDoc))return `<button type="button" class="btn" disabled>${ico("check",16)} חשבונית</button>`}
   return `<button type="button" class="btn primary" data-ivopen="${esc(g.key)}"${n?"":" disabled"}>${ico("file",16)} חשבונית</button>`}
 // פרויקט (סדרה): טבלת סופ״שים לכל ההפקה — כל החודשים — עם בחירה ידנית אוטו/קצר/ארוך
 const wkPKey=r=>String(r.production||"").replace(/(^|\s)(הכנ(ה|ות)|זיכוי)(?=\s|$)/g," ").replace(/[.,|:;\-–—'"״׳()]/g," ").replace(/\s+/g," ").trim();
@@ -2839,7 +2844,7 @@ const pgOf=r=>PG.get(baseName(r.production));
       if(cut<0){g.list.forEach((x,i)=>{if(x.date&&x.date<=td)cut=i});if(cut<0)cut=g.list.length-1}
       const wait=!g.list[cut].invoice&&!g.list[cut].invDoc&&g.list[cut].date>td?g.list[cut].date:"";
       const wl="";
-      const btns=wait?`<button type="button" class="btn" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("calc",16)} שלח מחשבון${wl}</button><button type="button" class="btn primary" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("file",16)} חשבונית${wl}</button>`
+      const btns=wait?`<button type="button" class="btn" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("calc",16)} שלח מחשבון${wl}</button>${pgLastDoc(g.list)&&!pgInvRows(g).length?invViewBtn(pgLastDoc(g.list)):`<button type="button" class="btn primary" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("file",16)} חשבונית${wl}</button>`}`
         :`<button type="button" class="btn" data-cfopen="${esc(g.key)}">${ico("calc",16)} שלח מחשבון</button>${pgInvBtn(g)}`;
       const parts=g.list.map(x=>row(x,g));parts.splice(cut+1,0,`<div class="pgfoot${cut<g.list.length-1?" mid":""}">${wkPanel(g)}<div class="pgcalc">${btns}</div></div>`);
       return grp(g)+parts.map((h,i)=>kid(h,i)).join("")}).join("")+
@@ -3998,7 +4003,7 @@ function openForm(r,preset){
         ${fld(`<span id="prepLenL">אורך יום ה${prepLabel(x)}</span>`,`<select id="f_prepLen"><option value="half">חצי יום</option><option value="full">יום מלא</option></select>`)}
         ${fld(`<span id="prepAmtL">סכום יום ${prepLabel(x)} (₪)</span>`,inp("f_prep",x.prep,"number",'min="0" step="1" inputmode="decimal"')+`<span class="hint" id="prepHint"></span>`)}
       </div>
-      <div class="full fctr"><button type="button" class="btn" id="fDaySum">${ico("send",22)}<span>שעות היום</span></button><button type="button" class="btn" id="fCalc">${ico("calc",22)}<span>מחשבון</span></button><button type="button" class="btn${x.invDoc&&invChanged(x.invDoc)?" primary":""}" id="fInv" data-st="${x.invDoc?(invChanged(x.invDoc)?"fix":"view"):"send"}">${ico("file",22)}<span>חשבונית</span></button></div>
+      <div class="full fctr"><button type="button" class="btn" id="fDaySum">${ico("send",22)}<span>שעות היום</span></button><button type="button" class="btn" id="fCalc">${ico("calc",22)}<span>מחשבון</span></button><button type="button" class="btn${invSt(x.invDoc)==="fix"?" primary":""}" id="fInv" data-st="${invSt(x.invDoc)}">${ico("file",22)}<span>${INV_T[invSt(x.invDoc)]}</span></button></div>
       <details class="fsec full" id="secExtra"><summary><span class="fst">תוספות</span><span class="fss" id="sumExtra"></span>${CHEVS}</summary><div class="grid">
       <div class="carrow full"><label class="check"><input type="checkbox" id="f_car" ${x.car?"checked":""}> רכב מצלמה</label>
         <span class="carprice${x.car?"":" off"}" id="carPriceWrap"><input id="f_carPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="מחיר השכרת רכב ליום" value="${esc(x.carPrice??"")}"><span class="sub">₪</span><span class="cartag" id="carTag"></span></span>
@@ -4115,7 +4120,7 @@ function readForm(){
 }
 // כפתור החשבונית בטופס מתעדכן מיד עם כל שינוי: "צפה בחשבונית" ⇄ "חשבונית מתוקנת" (חוזר אם השינוי בוטל)
 function fInvSync(d){const b=$("fInv"),e=S.editing;if(!b||!e||!e.id||!e.invDoc)return;let ch=false;try{ch=invChanged(e.invDoc,{...d,id:e.id})}catch(_){return}
-  const st=ch?"fix":"view";if(b.dataset.st===st)return;b.dataset.st=st;b.classList.toggle("primary",ch);
+  const st=ch?"fix":"view";if(b.dataset.st===st)return;b.dataset.st=st;b.classList.toggle("primary",ch);b.querySelector("span").textContent=INV_T[st];
   b.classList.remove("swap");void b.offsetWidth;b.classList.add("swap")}
 function draftCalc(d){
   const id=(S.editing&&S.editing.id)||"__draft";
@@ -4592,12 +4597,12 @@ function pgPaidToggle(key){const g0=S.PG&&S.PG.get(key);if(!g0)return;S.paidFx={
 const pgAllRows=key=>[...S.rows.values()].filter(r=>r.kind==="work"&&r.production&&baseName(r.production)===key);
 function pgMenu(key){const g0=S.PG&&S.PG.get(key);if(!g0)return;const list=g0.list.map(r=>S.rows.get(r.id)||r).filter(Boolean);if(!list.length)return;
   const all=pgAllRows(key),proj=all.some(r=>r.project),paidAll=list.every(r=>r.paid),f=list[0],td=ymd(new Date());
-  const invN=pgInvRows({list}).length,tot=list.reduce((a,r)=>a+total(r),0),months=new Set(all.map(billYm)).size;
+  const invN=pgInvRows({list}).length,ivD=invN?null:pgLastDoc(list),tot=list.reduce((a,r)=>a+total(r),0),months=new Set(all.map(billYm)).size;
   $("pgmT").textContent=f.production||key;$("pgmS").textContent=[f.company,`${list.length} ימים בחודש הזה`+(months>1?` · ${all.length} בכל ההפקה`:""),money(tot)].filter(Boolean).join(" · ");
   const xr=(a,ic,t,val,cls="")=>`<button type="button" class="pgmi${cls?" "+cls:""}" data-pgm="${a}">${ico(ic,20)}<b>${t}</b>${val?`<small>${val}</small>`:""}</button>`;
   const xt=(a,ic,t,cls="")=>`<button type="button" class="pgmt${cls?" "+cls:""}" data-pgm="${a}">${ico(ic,22)}<span>${t}</span></button>`;
   const ctv=(()=>{const pc=prodCalc(f.production),cs=[...new Set(all.map(r=>r.calc||"drama"))];return cs.length>1?"מעורב":(pc&&(cs[0]===(pc.family||"drama"))?"מותאם":(CALCS[cs[0]]||cs[0]))})();
-  $("pgmB").innerHTML=`<div class="pgmbtns"><button type="button" class="btn" data-pgm="calc">${ico("calc",18)} שלח מחשבון</button><button type="button" class="btn primary${invN?"":" dis"}" data-pgm="inv">${ico("file",18)} חשבונית</button></div>`+
+  $("pgmB").innerHTML=`<div class="pgmbtns"><button type="button" class="btn" data-pgm="calc">${ico("calc",18)} שלח מחשבון</button><button type="button" class="btn${invN||!ivD||invSt(ivD)==="fix"?" primary":""}${invN||ivD?"":" dis"}" data-pgm="inv">${ico("file",18)} ${INV_T[invSt(ivD)]}</button></div>`+
     `<div class="pgmgrid">`+xt("paid","check",paidAll?"בטל שולם":"סמן כשולם")+xt("copy","copy","העתק סיכום")+xt("add","plus","הוסף יום")+xt("fold","fold",g0.collapsed?"פתח ימים":"קפל ימים")+`</div>`+
     `<div class="pgml">`+xr("proj","star",proj?"בטל סימון פרויקט":"סמן כפרויקט","",proj?"":"pj")+xr("edit","edit","שנה שם הפקה / חברה")+xr("ctype","calc","סוג מחשבון",ctv)+`</div>`+
     `<button type="button" class="pgmdel" data-pgm="del">${ico("trash",18)} מחק את ימי החודש (${list.length})</button>`;
@@ -4611,7 +4616,7 @@ function pgMenu(key){const g0=S.PG&&S.PG.get(key);if(!g0)return;const list=g0.li
     if(a==="fold"){closeOv("ovPg");pgFx(key,{});return}
     if(a==="ctype"){pgCalcPick(key,all);return}
     if(a==="calc"){closeOv("ovPg");cfOpenSend(key,S.month);return}
-    if(a==="inv"){closeOv("ovPg");S.pgRows=S.pgRows||{};S.pgRows[key]=list;pgInvOpen(key);return}
+    if(a==="inv"){closeOv("ovPg");if(ivD){invCompare(docKey(ivD));return}S.pgRows=S.pgRows||{};S.pgRows[key]=list;pgInvOpen(key);return}
     if(a==="paid"){closeOv("ovPg");pgPaidToggle(key);return}
     if(a==="copy"){const dd=s=>{const[y,m,d]=s.split("-");return `${+d}.${+m}`};const ds=list.map(r=>r.date).sort();
       const txt=`${f.production}${f.company?" · "+f.company:""}\n${dd(ds[0])}–${dd(ds[ds.length-1])} · ${list.length} ימים\nסה״כ ${money(tot)}`;
@@ -4844,7 +4849,7 @@ function renderCmp(rows,d,doc,err){
   const ft=doc?`<tr><td>סה״כ לפני מע״מ</td><td class="num">${money(invEx)}</td><td class="num">${money(appT)}</td></tr><tr class="vat"><td>מע״מ</td><td class="num">${money(invIn-invEx)}</td><td class="num">${money(appT*VAT_RATE)}</td></tr><tr><td>כולל מע״מ</td><td class="num">${money(invIn)}</td><td class="num">${money(appT*(1+VAT_RATE))}</td></tr>`
     :`<tr><td>סה״כ לפני מע״מ</td><td class="num">${money(appT)}</td></tr><tr><td>כולל מע״מ</td><td class="num">${money(appT*(1+VAT_RATE))}</td></tr>`;
   $("cmpBody").innerHTML=st+`<table><thead><tr><th></th>${doc?'<th class="num">בחשבונית</th>':""}<th class="num">באפליקציה</th></tr></thead><tbody>${body}</tbody><tfoot>${ft}</tfoot></table>`+
-    `<div class="cmpbtns">${d.url?`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">${ico("download",15)} PDF</a>`:""}${invChanged(d)||(doc&&(nb||Math.abs(dt)>=0.5))?`<button type="button" class="btn primary" id="cmpFix">${ico("file",15)} חשבונית מתוקנת</button>`:""}<button type="button" class="btn" id="cmpOk">סגור</button></div>`;
+    `<div class="cmpbtns">${d.url?`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">${ico("download",15)} PDF</a>`:""}<button type="button" class="btn${invChanged(d)||(doc&&(nb||Math.abs(dt)>=0.5))?" primary":""}" id="cmpFix">${ico("file",15)} חשבונית מתוקנת</button><button type="button" class="btn" id="cmpOk">סגור</button></div>`;
   $("cmpOk").onclick=()=>closeOv("ovCmp");if($("cmpFix"))$("cmpFix").onclick=()=>{closeOv("ovCmp");invReissue(docKey(d))}}
 // חשבונית מתוקנת: מבטלים וסוגרים את הישנה (עם אישור, כמו "בטל וסגור"), ומיד נפתחת חשבונית חדשה לאותם ימים
 async function invReissue(key){const ids=[...S.rows.values()].filter(r=>r.invDoc&&docKey(r.invDoc)===key).map(r=>r.id);if(!ids.length)return;
