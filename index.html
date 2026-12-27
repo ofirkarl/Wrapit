@@ -1110,8 +1110,8 @@ body{overflow-x:clip}
 .pgmi>b,.pgmi>span{flex:1}.pgmi span{display:flex;flex-direction:column;gap:2px}.pgmi small{color:var(--muted);font-size:14px}.pgmi .ico{flex:none;opacity:.85}
 .pgmi.pj .ico{color:var(--pj);opacity:1}.pgmi.danger{color:var(--err,#e5484d)}#pgmB .dis{opacity:.4;cursor:default}
 .pgmdel{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:12px;border-radius:12px;border:0;background:transparent;color:var(--err,#e5484d);font:inherit;font-weight:800;cursor:pointer}
-.rzg[data-pgrow]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.rzg.pgpress{transform:scale(.985);transition:transform .45s ease}
+#cards .rcard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.rcard.pgpress{transform:scale(.985);transition:transform .45s ease}
 .wkproj{--wkp:#C2387F;margin:4px 12px 10px;padding:12px;border-radius:14px;background:rgba(255,184,220,.07);border:1px solid rgba(255,184,220,.18)}
 .wkhd{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
 .wkcnt{font-size:.85em;padding:2px 10px;border-radius:99px;background:rgba(79,214,196,.15);color:#4FD6C4}.wkcnt.full{background:rgba(240,107,178,.18);color:var(--wkp)}
@@ -4678,19 +4678,21 @@ $("tbl").addEventListener("click",onListClick);
 // מעבר למונוכרום אחרי לחיצה על "שולם": מחזיר class+style עם delay שלילי, כדי שרינדור חוזר לא יתחיל את ההנפשה מחדש
 const pfx=(...ks)=>{const f=S.paidFx;if(!f||!ks.includes(f.k))return "";const e=Date.now()-f.t;return e<1400?` pfx" style="--pfd:-${e}ms`:""};
 const paidFx=k=>S.paidFx&&S.paidFx.k===k&&Date.now()-S.paidFx.t<900?" fx":"";
-function pgPaidToggle(key){const g0=S.PG&&S.PG.get(key);if(!g0)return;S.paidFx={k:"g:"+key,t:Date.now()};const g={list:g0.list.map(r=>S.rows.get(r.id)||r)};
+// קבוצת הפקה לתפריט. הפקה של יום אחד בחודש אינה קבוצה ברשימה, אבל מקבלת אותו תפריט
+const pgGet=key=>{const g=S.PG&&S.PG.get(key);if(g)return g;const l=pgAllRows(key).filter(r=>billYm(r)===S.month);return l.length?{key,list:l,single:true}:null};
+function pgPaidToggle(key){const g0=pgGet(key);if(!g0)return;S.paidFx={k:g0.single?g0.list[0].id:"g:"+key,t:Date.now()};const g={list:g0.list.map(r=>S.rows.get(r.id)||r)};
   const all=g.list.every(r=>r.paid);const before=g.list.map(r=>({...r}));for(const r of g.list){const n={...r,paid:!all};S.rows.set(r.id,n);putRow(n).catch(()=>toast("לא נשמר"))}render();
-  toastUndo((all?"בוטל סימון שולם: ":"שולם: ")+(g.list[0].production||"")+" · "+(g.list.length)+" ימים",()=>{for(const o of before){S.rows.set(o.id,o);putRow(o).catch(saveFail)}render()})}
+  toastUndo((all?"בוטל סימון שולם: ":"שולם: ")+(g.list[0].production||"")+" · "+(g.list.length===1?"יום אחד":g.list.length+" ימים"),()=>{for(const o of before){S.rows.set(o.id,o);putRow(o).catch(saveFail)}render()})}
 const pgAllRows=key=>[...S.rows.values()].filter(r=>r.kind==="work"&&r.production&&baseName(r.production)===key);
-function pgMenu(key){const g0=S.PG&&S.PG.get(key);if(!g0)return;const list=g0.list.map(r=>S.rows.get(r.id)||r).filter(Boolean);if(!list.length)return;
+function pgMenu(key){const g0=pgGet(key);if(!g0)return;const list=g0.list.map(r=>S.rows.get(r.id)||r).filter(Boolean);if(!list.length)return;
   const all=pgAllRows(key),proj=all.some(r=>r.project),paidAll=list.every(r=>r.paid),f=list[0],td=ymd(new Date());
   const invN=pgInvRows({list}).length,ivD=invN?null:pgLastDoc(list),tot=list.reduce((a,r)=>a+total(r),0),months=new Set(all.map(billYm)).size;
-  $("pgmT").textContent=f.production||key;$("pgmS").textContent=[f.company,`${list.length} ימים בחודש הזה`+(months>1?` · ${all.length} בכל ההפקה`:""),money(tot)].filter(Boolean).join(" · ");
+  $("pgmT").textContent=f.production||key;$("pgmS").textContent=[f.company,(list.length===1?"יום אחד בחודש הזה":`${list.length} ימים בחודש הזה`)+(months>1?` · ${all.length} בכל ההפקה`:""),money(tot)].filter(Boolean).join(" · ");
   const xr=(a,ic,t,val,cls="")=>`<button type="button" class="pgmi${cls?" "+cls:""}" data-pgm="${a}">${ico(ic,20)}<b>${t}</b>${val?`<small>${val}</small>`:""}</button>`;
   const xt=(a,ic,t,cls="")=>`<button type="button" class="pgmt${cls?" "+cls:""}" data-pgm="${a}">${ico(ic,22)}<span>${t}</span></button>`;
   const ctv=(()=>{const pc=prodCalc(f.production),cs=[...new Set(all.map(r=>r.calc||"drama"))];return cs.length>1?"מעורב":(pc&&(cs[0]===(pc.family||"drama"))?"מותאם":(CALCS[cs[0]]||cs[0]))})();
   $("pgmB").innerHTML=`<div class="pgmbtns"><button type="button" class="btn" data-pgm="calc">${ico("calc",18)} שלח מחשבון</button><button type="button" class="btn${invN||!ivD||invSt(ivD)==="fix"?" primary":""}${invN||ivD?"":" dis"}" data-pgm="inv">${ico("file",18)} ${INV_T[invSt(ivD)]}</button></div>`+
-    `<div class="pgmgrid">`+xt("paid","check",paidAll?"בטל שולם":"סמן כשולם")+xt("copy","copy","העתק סיכום")+xt("add","plus","הוסף יום")+xt("fold","fold",g0.collapsed?"פתח ימים":"קפל ימים")+`</div>`+
+    `<div class="pgmgrid"${g0.single?' style="grid-template-columns:repeat(3,1fr)"':""}>`+xt("paid","check",paidAll?"בטל שולם":"סמן כשולם")+xt("copy","copy","העתק סיכום")+xt("add","plus","הוסף יום")+(g0.single?"":xt("fold","fold",g0.collapsed?"פתח ימים":"קפל ימים"))+`</div>`+
     `<div class="pgml">`+xr("proj","star",proj?"בטל סימון פרויקט":"סמן כפרויקט","",proj?"":"pj")+xr("edit","edit","שנה שם הפקה / חברה")+xr("ctype","calc","סוג מחשבון",ctv)+`</div>`+
     `<button type="button" class="pgmdel" data-pgm="del">${ico("trash",18)} מחק את ימי החודש (${list.length})</button>`;
   $("pgmB").onclick=async e=>{const b=e.target.closest("[data-pgm]");if(!b||b.classList.contains("dis"))return;const a=b.dataset.pgm;
@@ -4765,16 +4767,17 @@ function pgEditForm(key,all){const f=all[0];
     closeOv("ovPg");render();toastUndo(`עודכן: ${np} · ${all.length} ימים`,()=>{for(const o of before){S.rows.set(o.id,o);putRow(o).catch(saveFail)}render()})};
   setTimeout(()=>$("pgm_p").focus(),30)}
 $("pgmX").onclick=()=>closeOv("ovPg");$("ovPg").addEventListener("click",e=>{if(e.target===$("ovPg"))closeOv("ovPg")});
-(()=>{let t=null,sx=0,sy=0,key=null,down=false;const L=$("cards");
+const pgHit=t=>{const h=t.closest("[data-pgrow]");if(h)return {h,key:h.dataset.pgrow};const d=t.closest("[data-id]"),r=d&&S.rows.get(d.dataset.id),k=r&&r.kind==="work"&&S.tab==="work"&&baseName(r.production);return k&&!(S.PG&&S.PG.has(k))&&pgGet(k)?{h:t.closest(".rcard,tr")||d,key:k}:null};
+for(const L of [$("cards"),$("tbl")])(()=>{let t=null,sx=0,sy=0,key=null,down=false;
   const cancel=()=>{clearTimeout(t);t=null;down=false;const el=L.querySelector(".pgpress");el&&el.classList.remove("pgpress")};
-  L.addEventListener("pointerdown",e=>{if(e.button>0)return;const h=e.target.closest(".rzg[data-pgrow]");if(!h||e.target.closest("button"))return;
-    if(h.dataset.busy||(S.pgLock&&Date.now()<S.pgLock+300))return;key=h.dataset.pgrow;sx=e.clientX;sy=e.clientY;down=true;
+  L.addEventListener("pointerdown",e=>{if(e.button>0||e.target.closest("button,input,select,a"))return;const hit=pgHit(e.target);if(!hit)return;const h=hit.h;
+    if(h.dataset.busy||(S.pgLock&&Date.now()<S.pgLock+300))return;key=hit.key;sx=e.clientX;sy=e.clientY;down=true;
     t=setTimeout(()=>{t=null;if(!down||!h.isConnected){cancel();return}h.classList.remove("pgpress");S.pgLP=Date.now();try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}try{getSelection().removeAllRanges()}catch(_){}$("ovPg").classList.add("hold");setTimeout(()=>$("ovPg").classList.remove("hold"),1500);pgMenu(key);if(!$("ovPg").classList.contains("open"))$("ovPg").classList.remove("hold")},650);
     setTimeout(()=>{if(t&&down)h.classList.add("pgpress")},180)});
-  L.addEventListener("pointermove",e=>{if(t&&Math.hypot(e.clientX-sx,e.clientY-sy)>8)cancel()});
+  L.addEventListener("pointermove",e=>{if(t&&Math.hypot(e.clientX-sx,e.clientY-sy)>(e.pointerType==="mouse"?8:16))cancel()});
   ["pointerup","pointercancel","pointerleave"].forEach(ev=>L.addEventListener(ev,()=>{if(t||down)cancel()}));
   addEventListener("scroll",()=>{if(t)cancel()},{passive:true});
-  L.addEventListener("contextmenu",e=>{const h=e.target.closest(".rzg[data-pgrow]");if(!h)return;e.preventDefault();if(e.pointerType&&e.pointerType!=="mouse")return;cancel();if($("ovPg").classList.contains("open"))return;S.pgLP=Date.now();pgMenu(h.dataset.pgrow)});
+  L.addEventListener("contextmenu",e=>{const hit=pgHit(e.target);if(!hit)return;e.preventDefault();if(e.pointerType&&e.pointerType!=="mouse")return;cancel();if($("ovPg").classList.contains("open"))return;S.pgLP=Date.now();pgMenu(hit.key)});
   // האצבע עדיין על המסך כשהתפריט נפתח — לא לבחור טקסט ולא ללחוץ על פריט עד שמרימים אותה
   const rel=()=>{const o=$("ovPg");if(!o.classList.contains("hold"))return;S.pgLP=Date.now();setTimeout(()=>{o.classList.remove("hold");try{getSelection().removeAllRanges()}catch(_){}},60)};
   ["pointerup","pointercancel","touchend","touchcancel"].forEach(ev=>document.addEventListener(ev,rel,true));
