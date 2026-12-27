@@ -2180,7 +2180,7 @@ function cfCalcWith(off){const key=[...(off||[])].sort().join(",");if(!key)retur
   if(cfCalcCache.src!==S.calc){cfCalcCache.clear();cfCalcCache.src=S.calc}
   if(cfCalcCache.has(key))return cfCalcCache.get(key);if(cfCalcCache.size>40)cfCalcCache.clear();
   const m=computeAll([...S.rows.values()].map(migrate).map(r=>cfEff(r,off)));cfCalcCache.set(key,m);return m}
-const cfAmtC=(r,c)=>c?c.total-num(c.car)-num(c.equip)-num(c.fuel):total(r);
+const cfAmtC=(r,c)=>c?c.total-num(c.car)-num(c.equip)-num(c.fuel)-num(c.misc):total(r);
 const cfMin=m=>{m=Math.round(num(m));return m>0?pad(Math.floor(m/60))+":"+pad(m%60):""};
 const cfSunday=ds=>{const d=PayEngine.dow(ds);return addDays(ds,-d)};
 function cfLabelCell(sh,re,r0,r1){const a=sh.find(re,r0,r1);if(!a)return null;const [c,n]=xlA(a);let best=null;
@@ -2238,6 +2238,28 @@ function cfHolidayRows(A,F,start,sm){cfUnshare(A,sm);
       if(c&&c.f!=null){const fe=A.doc.createElementNS(XL_NS,"f");fe.textContent=nf;if(c.arr){fe.setAttribute("t","array");fe.setAttribute("ref",a)}el.appendChild(fe)}
       else if(c&&c.v!=null&&c.v!==""){if(typeof c.v==="number")A.num(a,c.v);else A.str(a,c.v)}}
     A.str(F.note+r,PayEngine.holiday(ZMANIM,d)==="yt"?"חג":"ערב חג")}}
+/* שקלים שלמים בקובץ שנשלח: כל תא סכום נעטף ב־ROUND עם ההפרש לסכום של האפליקציה, כך שהשורות, הסה״כ, האפליקציה והחשבונית זהים. הנוסחאות נשארות חיות.
+   b/o/x/t = יומית, נוספות, אחרות, סה״כ של שורה; od/xd = עמודות הפירוט שמהן הם מחושבים */
+const CF_SUM={drama:{meal:"AC",cnt:["M","L"],b:"AV",o:"AW",x:"AX",t:"AY",od:["X"],xd:["AC","AF","AI","AM","AS","AP","AT"]},drama2:{meal:"AE",cnt:["P","O"],b:"AV",o:"AW",x:"AX",t:"AY",od:["Z"],xd:["AE","AH","AJ","AM","AS","M","AT"]},
+  doco:{meal:"AC",b:"AN",o:"AO",x:"AP",t:"AQ",od:["T"],xd:["V","Z","AC","AG","AK","AL"]},promo:{meal:"Z",b:"AM",o:"AN",x:"AO",t:"AP",od:["U"],xd:["Z","AE","AK"]}};
+async function cfRound(W,A,sh,F,job,inRange,start){
+  const Q=CF_SUM[job.fam],api=[];for(const s of W.sheets)api[s.i]=await W.sheet(s);cfUnshare(A,cfSharedMap(A));
+  const eng=()=>{const G=xlEngine(W,api);return a=>{const v=G.cell(sh.i,...xlA(a));return typeof v==="number"?v:v instanceof XErr?NaN:0}};
+  const up=v=>Math.ceil(Math.round(v*100)/100-0.005)||0,TR=F.r0+F.n;let g=eng();
+  const set=(a,to)=>{const v=g(a);if(isNaN(v)||Math.abs(v-to)<1e-9)return;const el=A.cell(a,false),f=el&&xlKids(el,"f")[0];if(!f){A.num(a,to);return}const d=Math.round((to-v)*100)/100;if(d||v%1)f.textContent=`ROUND((${f.textContent})${d<0?"-":"+"}${Math.abs(d)},0)`};
+  const sel=job.ids?inRange.filter(r=>job.ids.has(r.id)):inRange,by=new Map(sel.map(r=>[Math.round((Date.parse(r.date+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/864e5),r]));
+  const app=sel.reduce((t,r)=>t+cfAmtC(r,job.calc&&job.calc.get(r.id)),0),L=[];let ex=0,rn=0;
+  for(let i=0;i<F.n;i++){const R=F.r0+i,r=by.get(i),c=r&&job.calc&&job.calc.get(r.id),e=[Q.b,Q.o,Q.x].map(k=>g(k+R));if(e.some(isNaN))return {xl:NaN,app};
+    // הסכומים של האפליקציה לאותו יום; כשסכום שייך באקסל לשורה אחרת (מנוחה שבועית) — עיגול רץ
+    const ot=c?num(c.ot):0,want=c?[r.dayType==="prep"?0:num(c.base),ot,0]:null;if(want)want[2]=cfAmtC(r,c)-want[0]-ot;
+    e.forEach((v,k)=>{ex+=v;const w=want&&Math.abs(want[k]-v)<1.01&&want[k]%1===0,to=w?want[k]:up(ex)-up(ex-v);rn+=to;L.push({R,k,v,to,w})})}
+  // שקל שנשאר מהחלוקה: על שורה שלא נקבעה מהאפליקציה
+  let d=Math.round(app-rn);if(Math.abs(d)<=3)for(const x of L){if(!d)break;if(!x.w&&x.v%1&&Math.abs(x.to+Math.sign(d)-x.v)<1.5){x.to+=Math.sign(d);d-=Math.sign(d)}}
+  for(const x of L){const k=[Q.b,Q.o,Q.x][x.k],det=x.k===1?Q.od:x.k===2?Q.xd:[];const vs=det.map(q=>g(q+x.R)),sm=vs.reduce((a,b)=>a+b,0);
+    if(!det.length||Math.abs(sm-x.v)>0.005){if(Math.abs(x.v)>1e-9)set(k+x.R,x.to);vs.forEach((v,i)=>{if(v&&v%1)set(det[i]+x.R,up(v))});continue}
+    // הפירוט מסתכם בדיוק לעמודת הסיכום של אותה שורה
+    let a=0,z=0;const nz=vs.map((v,i)=>i).filter(i=>Math.abs(vs[i])>1e-9);nz.forEach((i,n)=>{a+=vs[i];const to=n===nz.length-1?x.to-z:up(a)-z;z+=to;set(det[i]+x.R,to)})}
+  g=eng();return {xl:Math.round(g(Q.t+TR)*100)/100,app}}
 /* job: {fam, ym:"2026-11", rows:[app rows], calc:Map, prod, company, name, role} -> {blob, sheet, warn:[], placed:[ids]} */
 async function cfFill(buf,job){
   const F=CF_FAM[job.fam];if(!F)throw {code:"no_calc",message:"אין מחשבון אקסל לסוג הזה"};
@@ -2270,7 +2292,9 @@ async function cfFill(buf,job){
       const nx=inRange.filter(r=>r.date>ds&&r.date<=addDays(ds,6)&&r.dayType!=="prep").sort((a,b)=>a.date.localeCompare(b.date))[0];
       const nc=nx&&job.calc&&job.calc.get(nx.id);const t=nx&&nx.wkType?(nx.wkType==="short"?"קצר":"ארוך"):nc&&nc.weeklyType?(/^קצר/.test(nc.weeklyType)?"קצר":"ארוך"):dflt;if(cur!==t)A.str("AN"+R,t)}}
   const placed=[];
-  for(const r of inRange){const i=Math.round((Date.parse(r.date+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/864e5);const R=F.r0+i;const c=job.calc&&job.calc.get(r.id)||{};
+  // ימים שלא בחודש הזה נכנסים רק כרקע לשעות מעבר: בלי הכנות, ובלי סכומים
+  const mine=r=>!job.ids||job.ids.has(r.id);
+  for(const r of inRange){if(!mine(r)&&(r.dayType==="prep"||!r.start||!r.end))continue;const i=Math.round((Date.parse(r.date+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/864e5);const R=F.r0+i;const c=job.calc&&job.calc.get(r.id)||{};
     const notes=[];const prev=A.val(F.note+R);if(prev&&String(prev).trim())notes.push(String(prev).trim());
     // הוצאות "שונות" של היום נכנסות לחשבונית בלבד, לא למחשבון האיגוד
     let misc=0;
@@ -2281,6 +2305,7 @@ async function cfFill(buf,job){
       if(r.start&&r.end){let st=r.start,en=r.end;
         // פרסומות: נסיעה מחוץ לאזור החופשי היא זמן עבודה — השעות בקובץ כוללות אותה
         if(job.fam==="promo"&&(num(r.trGo)||num(r.trBack))){const sh=(t,m)=>{const[a,b]=t.split(":").map(Number);let x=((a*60+b+m)%1440+1440)%1440;return String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0")};st=sh(st,-num(r.trGo));en=sh(en,num(r.trBack));if(num(r.trGo)||num(r.trBack))notes.push("כולל נסיעה")}
+        if(job.fam==="doco"&&en==="00:00")en="24:00"; // הנוסחה של שעות המעבר בקובץ מתעלמת מסיום ב־00:00
         A.str("F"+R,st);A.str("H"+R,en)}else warn.push({code:"no_hours",date:r.date});
       if(F.exc&&r.exc==="partial")A.str(F.exc+R,"יום חלקי");
       if(F.exc&&r.exc==="act"&&job.fam==="drama")A.str(F.exc+R,"אישור אקט");
@@ -2302,13 +2327,24 @@ async function cfFill(buf,job){
     if(misc)A.num(F.misc+R,Math.round(misc*100)/100);
     A.str(F.note+R,notes.join(" · "));
     placed.push(r.id)}
+  // יום שהועבר מחודש אחר נספר באקסל (הקובץ סופר לפי חודש התאריך), ויום רקע לא נספר
+  cfUnshare(A,cfSharedMap(A));
+  // נוסחת ארוחות שחסרה בשורה בקובץ האיגוד (למשל 8/12/26 בהסכם החדש) — מועתקת מהשורה הסמוכה
+  {const k=CF_SUM[job.fam].meal;for(let i=0;i<F.n;i++){const a=k+(F.r0+i);if(A.isFormula(a))continue;for(const j of [i-1,i+1,i-2,i+2]){if(j<0||j>=F.n)continue;const el=A.cell(k+(F.r0+j),false),f=el&&xlKids(el,"f")[0];if(!f)continue;
+      A.clear(a);const fe=A.doc.createElementNS(XL_NS,"f");fe.textContent=xlShift(f.textContent,i-j,0);A.cell(a,true).appendChild(fe);break}}}
+  if(!F.week){const Q=CF_SUM[job.fam],fx=(a,fn)=>{const el=A.cell(a,false),f=el&&xlKids(el,"f")[0];if(f)f.textContent=fn(f.textContent)};
+    for(const r of inRange){if(r.dayType==="prep"||!r.start||!r.end)continue;const R=F.r0+Math.round((Date.parse(r.date+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/864e5);
+      if(mine(r)){if(Q.cnt&&r.date.slice(0,7)!==job.ym)fx(Q.cnt[0]+R,()=>`IF(${Q.cnt[1]}${R}>0,1,0)`)}
+      else if(Q.cnt)fx(Q.cnt[0]+R,()=>"0");else for(const k of [Q.b,Q.o,Q.x])fx(k+R,f=>`(${f})*0`)}}
+  // הסה״כ באקסל חייב להיות זהה לסה״כ בחלון; אם לא — אזהרה לפני שליחה
+  const chk=await cfRound(W,A,sh,F,job,inRange,start);if(!(Math.abs(chk.xl-chk.app)<0.5))warn.push({code:"sum",...chk});
   A.dropCached();
   for(const s of W.sheets)if(s!==sh){const o=await W.sheet(s);o.select(false)}
   A.select(true);
   const bv=W.wbDoc.getElementsByTagNameNS(XL_NS,"workbookView")[0];if(bv)bv.setAttribute("activeTab",String(sh.i));
   let cp=W.wbDoc.getElementsByTagNameNS(XL_NS,"calcPr")[0];if(!cp){cp=W.wbDoc.createElementNS(XL_NS,"calcPr");W.wbDoc.documentElement.appendChild(cp)}cp.setAttribute("fullCalcOnLoad","1");
   const blob=await W.save();
-  return {blob,sheet:sh.name,start,end,warn,placed,W,sh}}
+  return {blob,sheet:sh.name,start,end,warn,placed,chk,W,sh}}
 
 // סוג המחשבון של הפקה = של ימי הצילום שלה (ימי הכנה/זיכוי נכנסים לאותו קובץ)
 function prodFam(r){const k=baseName(r.production);const sh=[...S.rows.values()].filter(x=>x.kind==="work"&&x.dayType!=="prep"&&baseName(x.production)===k);return sh.length?cfFamOf(sh):(r.calc||"drama")}
@@ -5289,7 +5325,7 @@ function u8b64(u){let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode
 const CF_SIGK=["date","dayType","start","end","daily","prep","exc","bfSkip","lunchLate","thirdLate","mealShort","ringGo","ringBack","travel100","travel150","travel200","trGo","trBack","travelAmt","fuelAmt","prepLen","car","carPrice","eq","eqPrice","promoType","promoNight","calc"];
 const CF_SIGK1=[...CF_SIGK.slice(0,21),"misc",...CF_SIGK.slice(21)];
 function cfSig(r){const s=JSON.stringify(CF_SIGK1.map(k=>r[k]===undefined||r[k]===null?"":String(r[k])));let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
-const cfAmt=r=>{const c=calcFor(r);return c?c.total-num(c.car)-num(c.equip)-num(c.fuel):total(r)};
+const cfAmt=r=>{const c=calcFor(r);return c?c.total-num(c.car)-num(c.equip)-num(c.fuel)-num(c.misc):total(r)};
 const CF_FL={date:"תאריך",dayType:"סוג יום",start:"שעת התחלה",end:"שעת סיום",daily:"יומית",prep:"סכום הכנה",exc:"חריגה",bfSkip:"דילוג בוקר",lunchLate:"איחור צהריים",thirdLate:"איחור ארוחה שלישית",mealShort:"ארוחה מקוצרת",ringGo:"טבעת הלוך",ringBack:"טבעת חזור",travel100:"נסיעות 100%",travel150:"נסיעות 150%",travel200:"נסיעות 200%",trGo:"נסיעה הלוך",trBack:"נסיעה חזור",travelAmt:"נסיעות (סכום)",fuelAmt:"החזר דלק",prepLen:"אורך הכנה",misc:"שונות",car:"רכב",carPrice:"מחיר רכב",eq:"ציוד",eqPrice:"מחיר ציוד",promoType:"סוג פרומו",promoNight:"לילה (פרומו)",calc:"סוג מחשבון"};
 const cfVals=r=>{const o={};for(const k of CF_SIGK){const v=r[k];if(v===undefined||v===null||v===""||v===false||v===0||v==="0")continue;o[k]=String(v)}return o};
 function cfSig2(r){const s=JSON.stringify(Object.entries(cfVals(r)).sort());let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return "2"+(h>>>0).toString(36)}
@@ -5393,13 +5429,13 @@ async function cfBuild(){const st=S.cf;const all=cfProdRows(st.key);const inM=al
   const f0=sel.find(r=>r.dayType!=="prep")||sel[0];
   const rows=(fam==="promo"?sel:[...sel,...all.filter(r=>cfYm(r)!==st.ym&&!r.cfMonth&&!cfFut(r))]).map(r=>cfEff(migrate(r),st.off));
   const nm=(S.settings.calcName||CF_NAME0).trim(),role=(S.settings.calcRole||CF_ROLE0).trim();
-  const res=await cfFill(src.bytes,{fam,ym:st.ym,rows,calc:cfCalcWith(st.off),prod:f0.production||st.key,company:f0.company||"",name:nm,role});
+  const res=await cfFill(src.bytes,{fam,ym:st.ym,rows,ids:new Set(sel.map(r=>r.id)),calc:cfCalcWith(st.off),prod:f0.production||st.key,company:f0.company||"",name:nm,role});
   const fname=("מחשבון "+(f0.production||st.key)+" "+cfMonthName(st.ym)+" - "+nm).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()+".xlsx";
   return {...res,fam,sel,f0,fname,nm,src}}
 function cfErrText(e){const m=e&&(e.message||e.code)||"";if(e&&e.code==="no_month")return "אין בקובץ המחשבון לשונית ל"+e.month+".";
   if(e&&e.code==="holiday_month")return "ב"+e.month+" יש חג באמצע השבוע ("+e.dates.map(d=>d.slice(8,10)+"/"+d.slice(5,7)).join(", ")+"). לחודש הזה צריך קובץ איגוד שכולל אותו.";
   if(e&&(e.code==="no_clean"||e.code==="no_zmanim"))return "לא הצלחתי לבנות לשונית ל"+e.month+". צריך קובץ איגוד שכולל אותו.";return m?String(m):"לא הצלחתי להכין את המחשבון."}
-function cfWarnText(w){return w.map(x=>x.code==="no_hours"?"חסרות שעות ב-"+fmtDate(x.date):x.code==="rates"?"יותר משלוש יומיות שונות בחודש":x.code==="out"&&S.cf&&cfFamOf([...S.cf.sel].map(id=>S.rows.get(id)).filter(Boolean))==="promo"?"במחשבון הפרומו נכנס רק שבוע אחד":x.code==="ot_manual"?"שעות נוספות ידניות ב-"+fmtDate(x.date)+" (באקסל מחושב לפי השעות)":"").filter(Boolean)}
+function cfWarnText(w){return w.map(x=>x.code==="sum"?`הסה״כ באקסל שונה: ${isNaN(x.xl)?"שגיאה בקובץ":money(x.xl)}, באפליקציה ${money(x.app)}`:x.code==="no_hours"?"חסרות שעות ב-"+fmtDate(x.date):x.code==="rates"?"יותר משלוש יומיות שונות בחודש":x.code==="out"&&S.cf&&cfFamOf([...S.cf.sel].map(id=>S.rows.get(id)).filter(Boolean))==="promo"?"במחשבון הפרומו נכנס רק שבוע אחד":x.code==="ot_manual"?"שעות נוספות ידניות ב-"+fmtDate(x.date)+" (באקסל מחושב לפי השעות)":"").filter(Boolean)}
 /* גיבוי: ייצוא וייבוא של כל הנתונים (גם למעבר לגרסה העצמאית) */
 function wireData(){
   $("saOut").hidden=!SA;if(SA)$("saSignOut").onclick=()=>claude.signOut();
