@@ -3679,7 +3679,7 @@ function navBack(){const tp=document.getElementById("tpick");if(tp&&tp.classList
   if(S.tab!=="work"){S.tab="work";render()}}
 window.addEventListener("popstate",()=>{if(navIgnore){navIgnore=false;return}navArmed=false;navBack();navSync()});
 function openOv(id){setTimeout(navSync,0);if(S.noFocus&&$(id).classList.contains("open"))return;lastFocus=document.activeElement;$(id).classList.add("open");setTimeout(()=>{const f=$(id).querySelector("input:not([type=hidden]),select,textarea,button:not(.fX)");f&&f.focus()},20)}
-function closeOv(id){setTimeout(navSync,0);$(id).classList.remove("open");lastFocus&&lastFocus.focus&&lastFocus.focus()}
+function closeOv(id){setTimeout(navSync,0);$(id).classList.remove("open");lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true})}
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){for(const id of ["ovConfirm","ovCsv","ovIncD","ovPg","ovForm","ovSet","ovInv"])if($(id).classList.contains("open")){if(id==="ovConfirm")confirmRes(false);else closeOv(id);break}}
   if(e.key==="Tab"){const ov=[...document.querySelectorAll(".ov.open")].pop();if(!ov)return;const f=[...ov.querySelectorAll("button,input,select,textarea")].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){z.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===z){a.focus();e.preventDefault()}}
@@ -3886,19 +3886,20 @@ const emList=t=>String(t||"").split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean),
 // השדה המקורי (id) נשאר מוסתר ומחזיק את כל הכתובות מופרדות בפסיק — כך שאר הקוד לא משתנה
 function emChips(id){const h=$(id);if(!h)return;if(h._chipSync){h._chipSync();return}
   const w=document.createElement("div");w.className="emchips";w.dir="ltr";
-  const t=document.createElement("input");t.type="email";t.inputMode="email";t.autocomplete="off";t.className="emtyp";t.setAttribute("enterkeyhint","next");t.setAttribute("aria-label","כתובת מייל — Enter להוספה");
+  const t=document.createElement("input");t.type="email";t.inputMode="email";t.autocomplete="off";t.className="emtyp";t.setAttribute("enterkeyhint","go");t.setAttribute("aria-label","כתובת מייל — Enter להוספה");
   const ph=h.getAttribute("placeholder")||"";let list=[];
   const push=()=>{h.value=[...list,t.value.trim()].filter(Boolean).join(", ");h.dispatchEvent(new Event("input",{bubbles:true}))};
   const draw=()=>{w.querySelectorAll(".emchip").forEach(x=>x.remove());list.forEach((e,i)=>{const c=document.createElement("span");c.className="emchip"+(emBad(e)?" bad":"");
-      c.innerHTML=`<span>${esc(e)}</span><button type="button" aria-label="הסר ${esc(e)}">×</button>`;c.querySelector("button").onclick=ev=>{ev.preventDefault();list.splice(i,1);draw();push();t.focus()};w.insertBefore(c,t)});
+      c.innerHTML=`<span>${esc(e)}</span><button type="button" aria-label="הסר ${esc(e)}">×</button>`;const x=c.querySelector("button");x.onmousedown=ev=>ev.preventDefault();x.onclick=ev=>{ev.preventDefault();list.splice(i,1);draw();push()};w.insertBefore(c,t)});
     t.placeholder=list.length?"":ph};
   const commit=()=>{const v=emList(t.value);if(!v.length){t.value="";return}if(v.some(x=>emBad(x))){w.classList.add("bad");return}
     for(const x of v)if(!list.includes(x))list.push(x);t.value="";w.classList.remove("bad");draw();push()};
-  t.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===","||e.key===";"||(e.key===" "&&t.value.trim())){e.preventDefault();commit()}
+  t.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===","||e.key===";"||(e.key===" "&&t.value.trim())){e.preventDefault();commit();kbShow(t)}
     else if(e.key==="Backspace"&&!t.value&&list.length){e.preventDefault();list.pop();draw();push()}});
   t.addEventListener("input",()=>{w.classList.remove("bad");if(/[,;\s]/.test(t.value))commit();else push()});
-  t.addEventListener("blur",commit);
-  w.addEventListener("click",e=>{if(e.target===w){e.preventDefault();t.focus()}});
+  // מקלדת שמתנהגת כ"הבא" ומעבירה לשדה אחר (בלי נגיעה במסך ובלי Tab): מוסיפים את הכתובת וחוזרים לשדה
+  t.addEventListener("blur",e=>{commit();const n=e.relatedTarget,ov=w.closest(".ov");if(n&&ov&&ov.contains(n)&&Date.now()-userMove>600)setTimeout(()=>{if(t.isConnected)t.focus({preventScroll:true})},0)});
+  w.addEventListener("click",e=>{if(e.target===w){e.preventDefault();t.focus({preventScroll:true})}});
   // ערך שנכתב מבחוץ (השלמה מלקוח קיים / חשבונית ירוקה) → מצייר מחדש
   h._chipSync=()=>{const cur=[...list,t.value.trim()].filter(Boolean).join(", ");if(h.value===cur)return;list=emList(h.value);t.value="";draw()};
   h.type="hidden";h.after(w);w.appendChild(t);list=emList(h.value);draw()}
@@ -4224,7 +4225,7 @@ function bdLine(k,v,note){return v?`<div class="ln"><span>${k}${note?` <span cla
 function wireWorkForm(){
   wireMisc();
   if($("fCsLoad")){$("fCsLoad").onclick=csLoadForForm;$("fCsView").onclick=()=>{if(S.draft&&S.draft.csFile)csView(S.draft.csFile)};
-    $("fCsReset").onclick=()=>{const d=S.draft;delete d.csFile;delete d.csx;delete d.csCall;delete d.csSrc;$("fCsView").hidden=true;$("fCsReset").hidden=true;$("fCsLoad").hidden=false;$("fCsMsg").textContent="";csHints();$("fCsLoad").focus()};csHints()}
+    $("fCsReset").onclick=()=>{const d=S.draft;delete d.csFile;delete d.csx;delete d.csCall;delete d.csSrc;$("fCsView").hidden=true;$("fCsReset").hidden=true;$("fCsLoad").hidden=false;$("fCsMsg").textContent="";csHints();$("fCsLoad").focus({preventScroll:true})};csHints()}
   if($("fCalc"))$("fCalc").onclick=()=>{const d=readForm();const k=baseName(d.production);if(d.kind!=="work"||!k){toast("צריך שם הפקה");$("f_production")&&$("f_production").focus();return}
     S.afterSave=()=>cfOpenSend(k,billYm(d));$("form").requestSubmit()};
   // חשבונית מהטופס: שומר, ואז — יום בלי חשבונית: חשבונית לימי ההפקה בחודש; יום בחשבונית: חלון ההשוואה (שם "חשבונית מתוקנת" אם משהו השתנה)
@@ -4373,7 +4374,7 @@ function wireWorkForm(){
   $("formBody").querySelectorAll("[data-calc]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.calc,pc=prodCalc(d.production);
     if(k==="drama"&&pc){toast(`ל„${baseName(d.production)}” יש מחשבון מותאם (${pc.file}). כדי לחזור למחשבון הרגיל: הצג ← הסר את הקובץ.`);return}
     d.calc=k==="drama2"&&pc?(pc.family||"drama"):k;(d._af||(d._af={})).calcTouched=true;d._af.calc=false;upd("calc")}));
-  $("f_otReset").addEventListener("click",()=>{d.otManualEdit=false;d.otOverride=null;upd("reset");$("f_ot").focus()});
+  $("f_otReset").addEventListener("click",()=>{d.otManualEdit=false;d.otOverride=null;upd("reset")});
   upd("init");
 }
 
@@ -4645,13 +4646,31 @@ $("clkBtn").onclick=e=>{e.stopPropagation();const pop=$("clkPop");
   if(pop.hidden){fillClockPop();pop.hidden=false;$("clkBtn").setAttribute("aria-expanded","true")}else closeClockPop()};
 $("calRefresh").onclick=()=>syncFromCalendar({manual:true,year:S.tab==="year"});
 $("calAction").onclick=()=>syncFromCalendar({manual:true,year:S.tab==="year"});
-(function(){const vv=window.visualViewport;if(!vv)return;const st=document.documentElement.style;
-  const upd=()=>{const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);st.setProperty("--vvh",vv.height+"px");st.setProperty("--vvt",vv.offsetTop+"px");st.setProperty("--kb",kb>80?"40px":"0px");
-    const a=document.activeElement;if(kb>80&&a&&a.closest&&a.closest(".ov.open")&&kbField(a))setTimeout(()=>a.scrollIntoView({block:"center",behavior:"smooth"}),60)};
-  vv.addEventListener("resize",upd);vv.addEventListener("scroll",upd);upd()})();
-// רק שדות שפותחים מקלדת נגללים למרכז; תיבת סימון / כפתור לא מזיזים את הדף
+// לא מקפיצים: שדה שנראה כולו לא מזיז את הדף. רק שדה שהמקלדת או הכותרת מכסות נגלל, ורק במרחק שחסר
+let userMove=0;
+["pointerdown","mousedown","touchstart"].forEach(k=>document.addEventListener(k,()=>{userMove=Date.now()},{capture:true,passive:true}));
+document.addEventListener("keydown",e=>{if(e.key==="Tab")userMove=Date.now()},true);
 const kbField=t=>t&&(t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&!t.readOnly&&!/^(checkbox|radio|button|submit|reset|range|color|file|date|time)$/.test(t.type)));
-document.addEventListener("focusin",e=>{const t=e.target;if(t.closest&&t.closest(".ov.open")&&kbField(t))setTimeout(()=>t.scrollIntoView({block:"center",behavior:"smooth"}),300)});
+const ovScroller=(t,ov)=>{let sc=t.parentElement;while(sc&&sc!==ov&&!(sc.scrollHeight>sc.clientHeight+1&&/auto|scroll/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;sc=sc||ov;return sc};
+function kbShow(t){const ov=t.closest&&t.closest(".ov.open");if(!ov||document.activeElement!==t)return;
+  const sc=ovScroller(t,ov),vv=window.visualViewport,r=t.getBoundingClientRect(),o=sc.getBoundingClientRect(),sticky=q=>{const e=ov.querySelector(q);return e&&!e.contains(t)&&getComputedStyle(e).position==="sticky"?e.getBoundingClientRect():null};
+  const h=sticky(".fstick"),f=sticky(".foot"),top=Math.max(o.top,h?h.bottom:0)+8,bot=Math.min(o.bottom,vv?vv.offsetTop+vv.height:innerHeight,f?f.top:Infinity)-8;
+  const dy=r.top<top?r.top-top:r.bottom>bot?Math.min(r.bottom-bot,r.top-top):0;if(Math.abs(dy)>1)sc.scrollBy({top:dy,behavior:"smooth"})}
+// בחירה או הקלדה שמשנות את הגובה של משהו מעל הבקרה: הבקרה נשארת באותו מקום במסך
+["input","change"].forEach(k=>document.addEventListener(k,e=>{const t=e.target,ov=t.closest&&t.closest(".ov.open");if(!ov||!t.offsetParent)return;const sc=ovScroller(t,ov),y=t.getBoundingClientRect().top,s0=sc.scrollTop;
+  requestAnimationFrame(()=>{if(!t.isConnected||!t.offsetParent||sc.scrollTop!==s0)return;const d=t.getBoundingClientRect().top-y;if(Math.abs(d)>.5)sc.scrollBy({top:d,behavior:"instant"})})},true));
+(function(){const vv=window.visualViewport;if(!vv)return;const st=document.documentElement.style;let last=vv.height;
+  const upd=()=>{const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);st.setProperty("--vvh",vv.height+"px");st.setProperty("--vvt",vv.offsetTop+"px");st.setProperty("--kb",kb>80?"40px":"0px")};
+  // רק כשהמקלדת נפתחת או גדלה (המסך מתקצר), לא בכל גלילה
+  vv.addEventListener("resize",()=>{upd();const a=document.activeElement;if(vv.height<last-20&&kbField(a))setTimeout(()=>kbShow(a),60);last=vv.height});
+  vv.addEventListener("scroll",upd);upd()})();
+document.addEventListener("focusin",e=>{const t=e.target;if(t.closest&&t.closest(".ov.open")&&kbField(t)){
+  // בלי זה אנדרואיד מציג "הבא" ומקפיץ לשדה הבא
+  if(t.tagName==="INPUT"&&!t.hasAttribute("enterkeyhint"))t.setAttribute("enterkeyhint","done");
+  setTimeout(()=>kbShow(t),300)}});
+// Enter בשדה של חלון: לא שומר, לא סוגר ולא עובר שדה. בטלפון רק סוגר את המקלדת
+document.addEventListener("keydown",e=>{const t=e.target;if(e.key!=="Enter"||e.defaultPrevented||e.isComposing||t.tagName!=="INPUT"||/^(button|submit|reset|file|image)$/.test(t.type)||!t.closest(".ov.open"))return;
+  e.preventDefault();if(kbField(t)&&matchMedia("(pointer:coarse)").matches)t.blur()});
 function onListClick(e){
   if(S.pgLP&&Date.now()-S.pgLP<800){S.pgLP=0;e.stopPropagation();return}
   if(S.swiped&&Date.now()-S.swiped<350){e.stopPropagation();return}
