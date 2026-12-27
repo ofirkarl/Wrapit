@@ -2733,7 +2733,24 @@ function wkPanel(g){const l=g.list||[];if(!l.some(r=>r.project))return "";const 
     const seg=[["","אוטו"],["short","קצר"],["long","ארוך"]].map(([v,t])=>`<button type="button" class="wkb${m===v?" on":""}" data-wkset="${esc(r.id)}" data-v="${v}" aria-pressed="${m===v}">${t}</button>`).join("");
     return `<div class="wkr${other?" oth":""}"><span class="wkd">${dd(fri)}–${dd(sat)}${other?` <small>${HE_MONTHS[+sat.slice(5,7)-1]}</small>`:""}</span><span class="wkh">${fmtH(c.weeklyRestHours)} ש׳ מנוחה${fut?" · משוער":""}</span>${st}<span class="wkseg">${seg}</span></div>`}).join("");
   return `<div class="wkproj"><div class="wkhd"><span>סופ״שים בפרויקט</span><span class="wkcnt${used>=2?" full":""}">קוצרו ${used} מתוך 2</span></div>${items}<div class="wknote">אוטו = שני הסופ״שים הראשונים שקוצרו בכל ההפקה. סימון ידני של "קצר" תופס מקום מתוך ה-2.</div></div>`}
-function pgInvOpen(key){const list=(S.pgRows||{})[key]||[];const rows=pgInvRows({list}).sort((a,b)=>a.date.localeCompare(b.date));if(!rows.length)return;
+// סשן שמתחיל בסוף החודש: ימים שצמודים (עד 3 ימים) לימים של אותה הפקה בחודש הבא, אחרי הפסקה מהסשן הקודם. למשל הכנה ב-30/11 לצילומים ב-1/12
+const dGap=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+function nextSess(rows){const w=rows.filter(r=>r.kind==="work"&&r.date&&!r.cfMonth&&!r.invoice&&!r.invDoc);if(!w.length)return [];
+  const out=[];for(const k of new Set(w.map(r=>baseName(r.production)))){if(!k)continue;const all=cfProdRows(k).filter(r=>r.date);
+    for(const ym of new Set(w.filter(r=>baseName(r.production)===k).map(r=>r.date.slice(0,7)))){
+      const nx=all.find(r=>r.date>monthEnd(ym));if(!nx)continue;let at=nx.date;const cl=[];
+      for(const r of all.filter(r=>r.date.slice(0,7)===ym).reverse()){if(dGap(r.date,at)>3)break;cl.push(r);at=r.date}
+      // סשן אחד ארוך שחוצה את סוף החודש נשאר מפוצל לפי חודשים כרגיל
+      if(!cl.length||cl.some(r=>!cfCanMove(r)))continue;
+      for(const r of cl)if(w.some(x=>x.id===r.id))out.push(r)}}
+  return out.sort((a,b)=>a.date.localeCompare(b.date))}
+async function nextSessAsk(list){const nm=cfNextYm(list[0].date.slice(0,7)),M=HE_MONTHS[+nm.slice(5)-1],C=HE_MONTHS[+list[0].date.slice(5,7)-1];
+  const no=$("cNo"),old=no.textContent;no.textContent="השאר ב"+C;
+  const yes=await confirmDlg(`להעביר ל${M}?`,list.map(r=>`<b>${fmtDate(r.date)}</b>${r.dayType==="prep"?" "+esc(prepLabel(r)):""}`).join("<br>")+`<br>שייך לסשן של ${M}.`,"העבר ל"+M);no.textContent=old;
+  if(yes){for(const r of list){const n={...(S.rows.get(r.id)||r),cfMonth:nm};S.rows.set(n.id,n);putRow(n).catch(saveFail)}render();toast(`הועבר ל${M}`)}
+  return yes}
+async function pgInvOpen(key){const list=(S.pgRows||{})[key]||[];let rows=pgInvRows({list}).sort((a,b)=>a.date.localeCompare(b.date));if(!rows.length)return;
+  const ns=nextSess(rows),mv1=ns.length?await nextSessAsk(ns):false;if(mv1===null)return;if(mv1){rows=rows.filter(r=>!ns.some(x=>x.id===r.id));if(!rows.length)return}
   const company=compBest([...new Set(rows.map(r=>(r.company||"").trim()))]),production=(rows[0].production||"").trim();
   openInvoices();prepInvoice({company,production,rows})}
 // פתיחה/סגירה מונפשת של קבוצת הפקה: הכותרת נשארת במקום, הימים נפרשים/מתקפלים והתוכן מתחת גולש בחלקות
@@ -4930,7 +4947,7 @@ function renderInv(){if(!invState)return;
         <div style="text-align:left"><div class="amt">${money(tot)}</div>
         ${g.company?`<button class="btn primary" data-grp="${i}" ${open?"":"disabled"} style="margin-top:6px">${open?"הכן חשבונית":"הכל הופק"}</button>`:`<div class="sub">הוסף חברת הפקה לימים</div>`}</div></div>`}).join("")+'</div>';
     if(issued)b.insertAdjacentHTML("beforeend",issued);invVoidWire(b);
-    b.querySelectorAll("[data-grp]").forEach(btn=>btn.onclick=()=>prepInvoice(gs[+btn.dataset.grp]));invVoidWire(b);
+    b.querySelectorAll("[data-grp]").forEach(btn=>btn.onclick=async()=>{let g=gs[+btn.dataset.grp];const ns=nextSess(g.rows),mv1=ns.length?await nextSessAsk(ns):false;if(mv1===null)return;if(mv1){g={...g,rows:g.rows.filter(r=>!ns.some(x=>x.id===r.id))};if(!g.rows.length){renderInv();return}}prepInvoice(g)});invVoidWire(b);
     return;
   }
   if(invState.view==="draft"){
@@ -5213,7 +5230,8 @@ const cfCanMove=r=>{if(!r.date)return false;const n1=cfNextYm(r.date.slice(0,7))
 // "השבוע האחרון בחודש" = 7 הימים האחרונים שלו
 function cfLastWeek(r){return !!(r&&r.date)&&r.date>addDays(monthEnd(r.date.slice(0,7)),-7)}
 function cfFut(r){return !!r.date&&r.date>ymd(new Date())}
-function cfOpenSend(key,ym){
+async function cfOpenSend(key,ym){
+  {const ns=nextSess(cfProdRows(key).filter(r=>cfYm(r)===(ym||S.month)&&!cfFut(r)&&!r.calcSent));if(ns.length&&await nextSessAsk(ns)===null)return}
   const all=cfProdRows(key);if(!all.length){toast("אין ימים להפקה הזאת");return}
   const months=[...new Set(all.map(cfYm))].sort();if(!ym||!months.includes(ym))ym=months.includes(S.month)?S.month:months[months.length-1];
   S.cf={key,ym,sel:new Set(all.filter(r=>cfYm(r)===ym&&!cfFut(r)).map(r=>r.id)),off:new Set(),fb:null};
@@ -5389,7 +5407,7 @@ function fmSiblings(){const e=S.editing;if(!e||e.kind!=="work")return null;const
     if(lock!==1)return;dx=X;side(dx>=0?1:-1);move()});
   const end=e=>{if(e.pointerId!==pid)return;if(!on||lock!==1||!G){on=false;return}on=false;quiet=Date.now()+500;finish(Math.abs(dx)>Math.min(90,innerWidth*.22))};
   ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",e=>{if(e.pointerId!==pid)return;if(G){dx=0;finish(false)}on=false})})();
-if(location.hostname==="localhost")window.__T={isDue,invReissue,pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
+if(location.hostname==="localhost")window.__T={nextSess,pgInvOpen,isDue,invReissue,pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
 /* ---------- boot ---------- */
 if(SA&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
