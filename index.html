@@ -299,6 +299,9 @@ table.lines{width:100%;table-layout:auto}
 .lines .lpo{display:block;margin:2px 0 0 auto;padding:4px 0;border:0;background:none;color:inherit;opacity:.7;font:inherit;font-size:12px;text-decoration:line-through;cursor:pointer}
 .lines .lpo[hidden]{display:none}
 .lines .lrm{display:grid;place-items:center;width:32px;height:44px;margin:-6px -6px;padding:0;border:0;background:none;color:inherit;cursor:pointer}
+.lines tbody .lpi,.lines tbody td.ldc textarea{min-height:40px;line-height:26px}
+.ivoff{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 8px;font-size:14px;color:var(--muted)}
+.ivoff .linkbtn{min-height:44px;padding:0 4px;font-size:14px}
 #iv_add{min-height:44px;margin:0 0 8px}
 .lines td.ldc{width:100%}
 .lines td.ldc textarea{display:block;width:100%;min-width:0;box-sizing:border-box;resize:none;overflow:hidden;font:inherit;line-height:1.35;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--bg);color:inherit}
@@ -4346,7 +4349,7 @@ function relDoc(r){const d=r.invDoc,rest=[...S.rows.values()].filter(x=>x.id!==r
   // אם רק היום הזה מסביר את ההפרש, החשבונית של שאר הימים ממשיכה להיראות תקינה ולא "מתוקנת"
   const old=S.rows.get(r.id)||r,left=num(d.total)-rest.reduce((t,x)=>t+total(x),0),c=calcFor(old)||{},same=[total(old),total(old)-num(c.car),total(old)-num(c.equip),total(old)-num(c.car)-num(c.equip)].some(v=>Math.abs(v-left)<1.5);
   if(rest.length&&d.total&&same){const sig=invSig(rest);for(const x of rest){const n={...x,invDoc:{...x.invDoc,sig}};S.rows.set(n.id,n);putRow(n).catch(saveFail)}}
-  return {...r,invoice:false,invDoc:null,invOff:{id:d.id||null,number:d.number||null}}}
+  return {...r,invoice:false,invDoc:null,invOff:{id:d.id||null,number:d.number||null,url:d.url||null}}}
 $("form").addEventListener("submit",async e=>{
   e.preventDefault();
   let d=readForm();
@@ -4995,6 +4998,9 @@ async function giCheck(){
   catch(e){st.innerHTML=`${esc(giErr(e,false))} <button type="button" class="linkbtn" id="giRetry">נסה שוב</button>`;st.className="note errbox";if(invState){invState.ok=false;giDraftOk()}
     $("giRetry").onclick=async()=>{await giCheck();if(invState&&invState.ok&&invState.view!=="list")renderInv()}}
 }
+// החשבונית שבה היום כבר חויב: דף החשבונית באפליקציה אם יש בה עוד ימים, אחרת המסמך עצמו
+function offLink(o){const r=[...S.rows.values()].find(r=>r.invDoc&&((o.id&&r.invDoc.id===o.id)||(o.number&&String(r.invDoc.number)===String(o.number))));
+  if(r)return ()=>invCompare(docKey(r.invDoc));return /^https:/.test(o.url||"")?()=>window.open(o.url,"_blank","noopener"):null}
 // חזרה מדף החשבונית: למקום שממנו נפתח (רשימת ההפקות, טופס היום, או רשימת החשבוניות)
 function ivBack(){const f=invState&&invState.from;if(f==="list"){invState.view="list";renderInv();return}closeOv("ovInv");if(typeof f==="function")f()}
 function renderInv(){if(!invState)return;
@@ -5035,6 +5041,7 @@ function renderInv(){if(!invState)return;
       <div style="display:grid;gap:4px;padding:8px 0">${D.rows.map(r=>`<label class="check"><input type="checkbox" data-row="${esc(r.id)}" ${D.sel.has(r.id)?"checked":""}> ${r.date.split("-").reverse().slice(0,2).join("/")} · ${r.kind==="gear"?"ציוד"+(r.equipment?": "+esc(r.equipment):""):(r.dayType==="prep"?"הכנה · ":"")+esc(r.production||"יום עבודה")} · ${money(total(r))}</label>`).join("")}</div></details>
     <table class="lines"><thead><tr><th></th><th>שורה</th><th class="num">סה״כ</th></tr></thead><tbody id="iv_lines"></tbody>
     <tfoot><tr><td></td><td><b>סה״כ לפני מע״מ</b></td><td class="num"><b id="iv_tot"></b></td></tr></tfoot></table>
+    <div id="iv_off"></div>
     <button type="button" class="btn" id="iv_add">${ico("plus",16)} הוסף שורה</button>
     <div class="hint">המע״מ יתווסף בחשבונית ירוקה לפי הגדרות העסק שלך.</div>
     ${fld("תוכן מתחת לשורות הפירוט",`<textarea id="iv_rem" rows="4" placeholder="למשל פרטי חשבון בנק — נשמר לחשבוניות הבאות">${esc(D.remarks||"")}</textarea>`,"full")}
@@ -5060,13 +5067,17 @@ function renderInv(){if(!invState)return;
       $("iv_send").disabled=!D.email;if(!D.email){$("iv_send").checked=false;D.sendEmail=false}
     };
     const drawLines=()=>{const pv=n=>n?n.toLocaleString("he-IL"):"";
-      $("iv_lines").innerHTML=D.lines.length?D.lines.map((l,i)=>`<tr><td>${l.extra?`<button type="button" class="lrm" data-lx="${i}" aria-label="מחק שורה">${ico("x",16)}</button>`:`<input type="checkbox" data-li="${i}" ${l.on?"checked":""} aria-label="כלול שורה">`}</td><td class="ldc"><textarea data-ld="${i}" rows="1" aria-label="תיאור השורה"${l.extra?' placeholder="תיאור"':""}>${esc(l.description)}</textarea>${l.off?`<div class="sub">כבר חויב${l.off.number?" ב-#"+esc(l.off.number):""}</div>`:""}</td><td class="num"><input type="text" class="lpi" data-lp="${i}" inputmode="decimal" autocomplete="off" aria-label="סכום השורה" value="${pv(l.price)}"${l.extra?' placeholder="סכום"':""}>${l.extra?"":`<button type="button" class="lpo" data-lo="${i}" aria-label="חזרה לסכום המחושב" ${l.price===l.auto?"hidden":""}>${money(l.auto)}</button>`}</td></tr>`).join(""):'<tr><td></td><td colspan="2" class="sub">לא נבחרו ימים</td></tr>';
+      // ימים שכבר חויבו בחשבונית אחרת לא בטבלה: שורה מתחת לסה״כ, עם קישור לחשבונית ההיא ו"הוסף"
+      const out=l=>l.off&&!l.on,OF=D.lines.map((l,i)=>out(l)?`<div class="ivoff"><span>${esc(l.description)} · כבר חויב${l.off.number?` ב-${offLink(l.off)?`<button type="button" class="linkbtn" data-ofv="${i}">#${esc(l.off.number)}</button>`:"#"+esc(l.off.number)}`:""}</span><button type="button" class="linkbtn" data-ofa="${i}">הוסף</button></div>`:"").join("");
+      $("iv_off").innerHTML=OF;$("iv_off").querySelectorAll("[data-ofa]").forEach(x=>x.onclick=()=>{D.lines[+x.dataset.ofa].on=true;drawLines();syncD("line")});
+      $("iv_off").querySelectorAll("[data-ofv]").forEach(x=>x.onclick=()=>offLink(D.lines[+x.dataset.ofv].off)());
+      $("iv_lines").innerHTML=D.lines.some(l=>!out(l))?D.lines.map((l,i)=>out(l)?"":`<tr><td>${l.extra?`<button type="button" class="lrm" data-lx="${i}" aria-label="מחק שורה">${ico("x",16)}</button>`:`<input type="checkbox" data-li="${i}" ${l.on?"checked":""} aria-label="כלול שורה">`}</td><td class="ldc"><textarea data-ld="${i}" rows="1" aria-label="תיאור השורה"${l.extra?' placeholder="תיאור"':""}>${esc(l.description)}</textarea></td><td class="num"><input type="text" class="lpi" data-lp="${i}" inputmode="decimal" autocomplete="off" aria-label="סכום השורה" value="${pv(l.price)}"${l.extra?' placeholder="סכום"':""}>${l.extra?"":`<button type="button" class="lpo" data-lo="${i}" aria-label="חזרה לסכום המחושב" ${l.price===l.auto?"hidden":""}>${money(l.auto)}</button>`}</td></tr>`).join(""):'<tr><td></td><td colspan="2" class="sub">לא נבחרו ימים</td></tr>';
       $("iv_lines").querySelectorAll("[data-lp]").forEach(p=>{p.addEventListener("focus",()=>p.select());p.addEventListener("blur",()=>{p.value=pv(D.lines[+p.dataset.lp]?.price)})});
       $("iv_lines").querySelectorAll("[data-lo]").forEach(x=>x.onclick=()=>{const l=D.lines[+x.dataset.lo];l.price=l.auto;drawLines();syncD("line")});
       $("iv_lines").querySelectorAll("[data-lx]").forEach(x=>x.onclick=()=>{D.lines.splice(+x.dataset.lx,1);drawLines();syncD("line")});
       const fit=t=>{t.style.height="auto";t.style.height=t.scrollHeight+"px"};
       $("iv_lines").querySelectorAll("textarea").forEach(t=>{fit(t);t.addEventListener("input",()=>fit(t))});
-      $("iv_lines").querySelectorAll("input,textarea").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>syncD(el.id||"line")))};
+      $("iv_lines").querySelectorAll("input,textarea").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>{syncD(el.id||"line");if(el.dataset.li&&D.lines[+el.dataset.li].off)drawLines()}))};
     drawLines();
     {let tm;$("iv_rem").addEventListener("input",()=>{D.remarks=$("iv_rem").value;if($("iv_pv").innerHTML)$("iv_pv").innerHTML='<div class="note">הפרטים השתנו — לחץ שוב על "תצוגה מקדימה".</div>';
       clearTimeout(tm);tm=setTimeout(()=>{S.settings.invRemarks=D.remarks;putSettings().catch(saveFail)},800)})}
