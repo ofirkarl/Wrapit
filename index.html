@@ -225,6 +225,7 @@ tfoot td{font-weight:700;border-bottom:0}
 .ov{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);overscroll-behavior:contain}
 .ov>*{margin-bottom:calc(24px + var(--kb,0px))}
 .dlg{background:var(--surface);border-radius:14px;width:100%;max-width:560px;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.dlg:focus,.ov:focus{outline:none}
 .dlg h2{margin:0 0 12px;font-size:18px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
 .grid .full{grid-column:1/-1}
@@ -2837,11 +2838,6 @@ function pgFx(key,e){
     void document.body.offsetHeight;
     kids.forEach((k,i)=>{k.style.transition=`height .5s ${EZ},padding .5s ${EZ}`;k.style.height=hs[i]+"px";k.style.paddingTop=k.style.paddingBottom=""});
     setTimeout(()=>kids.forEach(k=>{k.style.cssText=k.style.cssText.replace(/(overflow|height|transition|padding-top|padding-bottom):[^;]*;?/g,"")}),1100);
-    // אם הימים נפתחים מתחת לקצה המסך — גלילה רכה, באותו קצב, עד שרואים את כולם (או שהכותרת בראש המסך)
-    {const H2=pgHead(key);if(H2){const r=H2.getBoundingClientRect();const full=r.top+r.height+5+hs.reduce((a,b)=>a+b,0);
-      const vh=(window.visualViewport?visualViewport.height:innerHeight)-16;const need=Math.min(full-vh,r.top-12);
-      if(need>4){const y0=scrollY,t0=performance.now(),D=600,ez=t=>1-Math.pow(1-t,4);
-        const step=n=>{const t=Math.min(1,(n-t0)/D);window.scrollTo(0,y0+need*ez(t));if(t<1)requestAnimationFrame(step)};requestAnimationFrame(step)}}}
     return}
   // סגירה: גובה הרשימה ננעל; הימים מתקפלים ונעלמים, ומה שמתחתם עולה ב-transform (בלי שינויי layout) — ואז רינדור זהה ויזואלית
   const kids=[...document.querySelectorAll(".pgkid")].filter(k=>k.dataset.pgk===key);
@@ -3598,7 +3594,7 @@ function renderInc(){
     extSave([...cur,...add],`יובאו ${add.length} שורות${rows.length-add.length?` (${rows.length-add.length} כפולות דולגו)`:""}`)};
   box.querySelectorAll("[data-extdel]").forEach(b=>b.onclick=()=>{const cur=S.settings.extIncome||[];const e=cur.find(x=>x.id===b.dataset.extdel);if(e&&e.ref)S.settings.extIgnore=[...(S.settings.extIgnore||[]),e.ref];extSave(cur.filter(x=>x.id!==b.dataset.extdel));
     if(e)toastUndo("נמחק",()=>{if(e.ref)S.settings.extIgnore=(S.settings.extIgnore||[]).filter(r=>r!==e.ref);extSave([...(S.settings.extIncome||[]),e],"שוחזר")})});
-  if($("incSetGo"))$("incSetGo").onclick=()=>{openSettings();setTimeout(()=>{const f=$("setInc");if(f){f.open=true;f.scrollIntoView({block:"start"})}},50)};
+  if($("incSetGo"))$("incSetGo").onclick=()=>{openSettings();const f=$("setInc");if(f){f.open=true;f.scrollIntoView({block:"start"})}};
   {const ef=$("extFold");if(ef){ef.addEventListener("toggle",()=>{if(ef.open)diffMarkSeen()});if(S.diffOpen){ef.open=true;S.diffOpen=false;diffMarkSeen()}}}
   if(false)$("incTrack").onchange=()=>{const v=$("incTrack").value;if(!v)return;S.settings.incTrackFrom=v;putSettings().catch(saveFail);const open=[...box.querySelectorAll("details")].map(d=>d.open);renderInc();box.querySelectorAll("details").forEach((d,i)=>{if(open[i])d.open=true})};
   box.querySelectorAll("[data-incd]").forEach(t=>t.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();incDetail(t.dataset.incd)}});
@@ -3627,7 +3623,7 @@ function renderInc(){
     ed.querySelector('[data-sev="half"]').onclick=()=>{boxes.forEach(x=>{x.checked=x.dataset.sc==="car"||x.dataset.sc==="equip";amt(x.dataset.sc).disabled=!x.checked;if(!x.checked)amt(x.dataset.sc).value=""});spread();upd()};
     ed.querySelector('[data-sev="cancel"]').onclick=()=>ed.closest("tr").remove();
     ed.querySelector('[data-sev="save"]').onclick=()=>{const sp={};boxes.filter(x=>x.checked).forEach(x=>sp[x.dataset.sc]=num(amt(x.dataset.sc).value));saveOv(k,{split:sp});toast("הפיצול נשמר")};
-    upd();boxes.find(x=>x.checked)||ed.querySelector('[data-sev="half"]').focus();
+    upd();boxes.find(x=>x.checked)||ed.querySelector('[data-sev="half"]').focus({preventScroll:true});
   });
 }
 async function loadInc(from,to){
@@ -3652,7 +3648,7 @@ async function copyInc(){
   const rows=[["תאריך","חשבונית","לקוח","תיאור החשבונית","שורה","כמות","מחיר","סכום לפני מע״מ","קטגוריה"].join("\t")].concat(L.flatMap(l=>l.parts.map(p=>[l.date.split("-").reverse().join("/"),l.number,l.client,l.doc,l.line+(l.parts.length>1?" (פיצול)":""),l.qty,l.price,p.amount,INC_CAT[p.cat]].map(v=>String(v).replace(/\s+/g," ")).join("\t"))));
   const txt=rows.join("\n");
   try{await Promise.race([navigator.clipboard.writeText(txt),new Promise((_,r)=>setTimeout(()=>r(new Error("t")),1500))]);toast("השורות הועתקו — הדבק באקסל")}
-  catch(e){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();toast(ok?"השורות הועתקו — הדבק באקסל":"ההעתקה נחסמה בתצוגה הזו")}
+  catch(e){const ta=document.createElement("textarea");ta.value=txt;ta.readOnly=true;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();toast(ok?"השורות הועתקו — הדבק באקסל":"ההעתקה נחסמה בתצוגה הזו")}
 }
 function renderGear(rows){
   const tbl=$("tbl"),cards=$("cards");
@@ -3677,9 +3673,14 @@ function navBack(){const tp=document.getElementById("tpick");if(tp&&tp.classList
   const ovs=[...document.querySelectorAll(".ov.open")];if(ovs.length){const id=ovs.some(o=>o.id==="ovCsv")?"ovCsv":ovs[ovs.length-1].id;if(id==="ovInv"&&invState&&invState.view==="draft"){ivBack();return}if(id==="ovConfirm"&&typeof confirmRes==="function")confirmRes(false);else closeOv(id);return}
   if((S.q||"").trim()||S.srchOpen||S.filterCompany){S.q="";S.qProd="";S.srchOpen=false;S.filterCompany="";const f=$("fSearch");if(f)f.value="";render();return}
   if(S.tab!=="work"){S.tab="work";render()}}
+// חזרה בהיסטוריה (סגירת חלון או חיפוש) לא מחזירה את הדף למיקום גלילה ישן
+try{history.scrollRestoration="manual"}catch(e){}
 window.addEventListener("popstate",()=>{if(navIgnore){navIgnore=false;return}navArmed=false;navBack();navSync()});
-function openOv(id){setTimeout(navSync,0);if(S.noFocus&&$(id).classList.contains("open"))return;lastFocus=document.activeElement;$(id).classList.add("open");setTimeout(()=>{const f=$(id).querySelector("input:not([type=hidden]),select,textarea,button:not(.fX)");f&&f.focus()},20)}
-function closeOv(id){setTimeout(navSync,0);$(id).classList.remove("open");lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true})}
+// חוק: המקלדת נפתחת רק בלחיצה של המשתמש על שדה. בפתיחה ובסגירה הפוקוס עובר לחלון עצמו, אף פעם לא לשדה טקסט
+function ovFocus(ov){const d=ov.querySelector(".dlg")||ov;if(!d.hasAttribute("tabindex"))d.tabIndex=-1;d.focus({preventScroll:true})}
+function openOv(id){setTimeout(navSync,0);if(S.noFocus&&$(id).classList.contains("open"))return;lastFocus=document.activeElement;$(id).classList.add("open");ovFocus($(id))}
+function closeOv(id){setTimeout(navSync,0);$(id).classList.remove("open");
+  const l=lastFocus,ov=[...document.querySelectorAll(".ov.open")].pop();if(l&&l.isConnected&&l!==document.body&&!kbField(l))l.focus({preventScroll:true});else if(ov)ovFocus(ov);else if(document.activeElement)document.activeElement.blur()}
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){for(const id of ["ovConfirm","ovCsv","ovIncD","ovPg","ovForm","ovSet","ovInv"])if($(id).classList.contains("open")){if(id==="ovConfirm")confirmRes(false);else closeOv(id);break}}
   if(e.key==="Tab"){const ov=[...document.querySelectorAll(".ov.open")].pop();if(!ov)return;const f=[...ov.querySelectorAll("button,input,select,textarea")].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){z.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===z){a.focus();e.preventDefault()}}
@@ -3692,7 +3693,7 @@ function miscRowsHtml(x){const it=Array.isArray(x.miscItems)&&x.miscItems.length
 function wireMisc(){const box=$("miscRows");if(!box)return;const kick=()=>$("f_misc").dispatchEvent(new Event("input"));
   const wire=row=>{row.querySelectorAll("input").forEach(i=>{if(!i.id)i.addEventListener("input",kick)});const del=row.querySelector(".mdel");if(del)del.onclick=()=>{row.remove();kick()}};
   box.querySelectorAll(".mrow").forEach(wire);
-  $("miscAdd").onclick=()=>{box.insertAdjacentHTML("beforeend",miscRowHtml("","",false));const row=box.lastElementChild;wire(row);row.querySelector("input").focus()}}
+  $("miscAdd").onclick=()=>{box.insertAdjacentHTML("beforeend",miscRowHtml("","",false));const row=box.lastElementChild;wire(row)}}
 function inp(id,val,type="text",extra=""){return `<input id="${id}" type="${type}" value="${esc(val??"")}" ${extra}>`}
 
 /* ---------- invoice details ---------- */
@@ -3873,7 +3874,7 @@ function hmmDur(h){const m=Math.round((h||0)*60);return `${Math.floor(m/60)}:${p
 function daySumText(date,start,end,loc,self){const [y,m,dd]=String(date||ymd(new Date())).split("-");const t=x=>{const mm=String(x||"").match(/^(\d{1,2}):(\d{2})$/);if(!mm)return String(x||"");let v=Math.ceil((+mm[1]*60+ +mm[2])/5)*5%1440;return `${Math.floor(v/60)}:${pad(v%60)}`};
   return `${+dd}/${+m}\n‎${t(start)}-${t(end)}‎\n${[self?"עצמאי":"",loc].filter(Boolean).join(" ")}`.trim()}
 async function copyText(txt){try{await Promise.race([navigator.clipboard.writeText(txt),new Promise((_,r)=>setTimeout(()=>r(new Error("t")),1500))]);return true}
-  catch(e){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();return ok}}
+  catch(e){const ta=document.createElement("textarea");ta.value=txt;ta.readOnly=true;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();return ok}}
 /* mode: "clock" (אחרי עצירת שעון) או "form" (מתוך עריכת יום) */
 function waPhone(p){let d=String(p||"").replace(/[^\d+]/g,"");if(d.startsWith("+"))d=d.slice(1);else if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="972"+d.slice(1);return d.length>=9?d:""}
 // מייל אחד להפקה: קודם המייל מפרטי החשבונית (היום האחרון שיש בו), אחר כך של חברת ההפקה, ורק אז של איש הקשר
@@ -4020,7 +4021,7 @@ function tpickOpen(el){let P=document.getElementById("tpick");
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&P.classList.contains("open")){e.stopPropagation();close()}},true)}
   P._el=el;const lab=el.closest("label");P.querySelector("#tpLbl").textContent=lab?(lab.childNodes[0].textContent||"").trim()||"שעה":"שעה";
   const n=t24norm(el.value);let h,m;if(n){[h,m]=n.split(":").map(Number)}else{const d=new Date();h=d.getHours();m=Math.round(d.getMinutes()/5)*5%60}
-  P.classList.add("open");setTimeout(navSync,0);P._go("h",h);P._go("m",m);setTimeout(()=>P.querySelector("#tpOk").focus(),30)}
+  P.classList.add("open");setTimeout(navSync,0);P._go("h",h);P._go("m",m);setTimeout(()=>P.querySelector("#tpOk").focus({preventScroll:true}),30)}
 const TP_TOUCH=(()=>{try{return matchMedia("(pointer:coarse)").matches}catch(e){return false}})();
 function t24(root){(root||document).querySelectorAll('input[type="time"]').forEach(el=>{
   el.type="text";el.inputMode="numeric";el.maxLength=5;el.placeholder="00:00";el.autocomplete="off";el.classList.add("t24");el.dir="ltr";
@@ -4170,7 +4171,7 @@ function openForm(r,preset){
     wireWorkForm();
   }
   wireInv(S.draft);
-  if($("locAdd"))$("locAdd").onclick=()=>{$("locAdd").hidden=true;$("loc2L").hidden=false;$("f_location2").focus()};
+  if($("locAdd"))$("locAdd").onclick=()=>{$("locAdd").hidden=true;$("loc2L").hidden=false};
   {const fh=$("formBody").querySelector(".fhead");if(fh)$("fStick").appendChild(fh)}
   t24($("ovForm"));openOv("ovForm");setTimeout(()=>{try{S.formSnap=JSON.stringify(readForm())}catch(e){S.formSnap=null}},0);
 }
@@ -4226,10 +4227,10 @@ function wireWorkForm(){
   wireMisc();
   if($("fCsLoad")){$("fCsLoad").onclick=csLoadForForm;$("fCsView").onclick=()=>{if(S.draft&&S.draft.csFile)csView(S.draft.csFile)};
     $("fCsReset").onclick=()=>{const d=S.draft;delete d.csFile;delete d.csx;delete d.csCall;delete d.csSrc;$("fCsView").hidden=true;$("fCsReset").hidden=true;$("fCsLoad").hidden=false;$("fCsMsg").textContent="";csHints();$("fCsLoad").focus({preventScroll:true})};csHints()}
-  if($("fCalc"))$("fCalc").onclick=()=>{const d=readForm();const k=baseName(d.production);if(d.kind!=="work"||!k){toast("צריך שם הפקה");$("f_production")&&$("f_production").focus();return}
+  if($("fCalc"))$("fCalc").onclick=()=>{const d=readForm();const k=baseName(d.production);if(d.kind!=="work"||!k){toast("צריך שם הפקה");return}
     S.afterSave=()=>cfOpenSend(k,billYm(d));$("form").requestSubmit()};
   // חשבונית מהטופס: שומר, ואז — יום בלי חשבונית: חשבונית לימי ההפקה בחודש; יום בחשבונית: חלון ההשוואה (שם "חשבונית מתוקנת" אם משהו השתנה)
-  if($("fInv"))$("fInv").onclick=()=>{const d=readForm();const k=baseName(d.production);if(d.kind!=="work"||!k){toast("צריך שם הפקה");$("f_production")&&$("f_production").focus();return}
+  if($("fInv"))$("fInv").onclick=()=>{const d=readForm();const k=baseName(d.production);if(d.kind!=="work"||!k){toast("צריך שם הפקה");return}
     const id=S.editing&&S.editing.id;
     S.afterSave=()=>{const r=id&&S.rows.get(id);if(r&&r.invDoc){invCompare(docKey(r.invDoc));return}
       // חשבונית מטופס יום = היום הזה בלבד (חשבונית לכל ימי ההפקה — מתפריט ההפקה / מתחתית קבוצת ההפקה)
@@ -4391,7 +4392,7 @@ $("form").addEventListener("submit",async e=>{
   e.preventDefault();
   let d=readForm();
   if(d.invDoc&&!d.invoice){const ok=await relAsk(d);if(ok===null)return;if(ok)d=relDoc(d);else d.invoice=true}
-  if(!d.date){toast("צריך לבחור תאריך");$("f_date").focus();return}
+  if(!d.date){toast("צריך לבחור תאריך");return}
   if(d.kind==="work"&&d.dayType==="prep")d.daily=0;
   const prev=S.editing;const isNew=!prev;delete d.otManualEdit;delete d._af;delete d._lastCompany;
   if(d.endEst&&(!d.end||d.end!==S.draftEstEnd))delete d.endEst;
@@ -4509,7 +4510,7 @@ async function openSettings(section){
    $("sCsAuto").onchange=()=>{S.settings.csAuto=$("sCsAuto").checked;$("sCsSum").textContent=S.settings.csAuto?"אוטומטי":"כבוי";putSettings().catch(saveFail)};
    $("sWrapRem").checked=S.settings.wrapRem!==false;$("sWrapRem").onchange=()=>{S.settings.wrapRem=$("sWrapRem").checked;putSettings().catch(saveFail)};
    $("sCsClock").checked=S.settings.csClock!==false;$("sCsClock").onchange=()=>{S.settings.csClock=$("sCsClock").checked;putSettings().catch(saveFail);if(S.settings.csClock)clockAuto();else clearTimeout(S.clkAutoT)};
-   $("csScript").onclick=async()=>{const ok=await copyText(CS_GS);const ta=$("csScriptTa");ta.value=CS_GS;ta.hidden=false;ta.focus();ta.select();toast(ok?"הסקריפט הועתק":"לא הצלחתי להעתיק — סמן את הסקריפט שמתחת והעתק")};
+   $("csScript").onclick=async()=>{const ok=await copyText(CS_GS);const ta=$("csScriptTa");ta.value=CS_GS;ta.hidden=false;if(!ok){ta.focus({preventScroll:true});ta.select()}toast(ok?"הסקריפט הועתק":"לא הצלחתי להעתיק — סמן את הסקריפט שמתחת והעתק")};
    if(SA)$("csDrvHow").hidden=true;
    $("setCs").addEventListener("toggle",async()=>{const st=$("csDrvSt");if(SA||!$("setCs").open||!st||!S.mcp||st.dataset.done)return;st.dataset.done=1;st.textContent="בודק ב-Drive…";
      try{const r=gmPay(await drvCall("search_files",{query:`title = '${CS_FOLDER}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,pageSize:1,excludeContentSnippets:true}));const ok=((r&&r.files)||[]).length;st.textContent=ok?"✓ העתקה ל-Drive פעילה":"ההעתקה ל-Drive עוד לא מוגדרת";$("csDrvHow").hidden=!!ok}
@@ -4534,7 +4535,7 @@ async function openSettings(section){
     const hr=1000/b;$("sCEx").textContent=`שעת עבודה = יומית ÷ ${b}. דוגמה: יומית ₪1,000 ← שעת עבודה ${money(hr)}. שעה נוספת ראשונה = ${money(hr*rs[0]/100)}. השעה האחרונה ברשימה חלה גם על כל השעות שאחריה.`};
   const drawR=()=>{$("sCRates").innerHTML=cr.map((p,i)=>`<label class="f" style="font-size:12px">${i===cr.length-1&&cr.length>1?`שעה ${i+1} ואילך`:`שעה נוספת ${i+1}`}<span style="display:flex;align-items:center;gap:4px"><input type="number" min="0" step="5" inputmode="decimal" data-cr="${i}" value="${p}"><span class="sub">%</span></span></label>`).join("");
     $("sCRates").querySelectorAll("[data-cr]").forEach(i=>i.oninput=()=>{cr=readR();cs()});$("sCDel").disabled=cr.length<2;cs()};
-  $("sCAdd").onclick=()=>{cr=readR();cr.push(cr[cr.length-1]||150);drawR();const l=$("sCRates").querySelector(`[data-cr="${cr.length-1}"]`);if(l)l.focus()};
+  $("sCAdd").onclick=()=>{cr=readR();cr.push(cr[cr.length-1]||150);drawR()};
   $("sCDel").onclick=()=>{cr=readR();if(cr.length>1)cr.pop();drawR()};
   drawR();$("sCBase").oninput=cs;
   ["setDrama","setDoco","setPromo","setCustom"].forEach(id=>$(id).open=false);
@@ -4572,7 +4573,7 @@ $("fComp").onchange=()=>{S.filterCompany=$("fComp").value;render()};
  $("fSearch").addEventListener("keydown",e=>{if(e.key==="Escape"){$("fSearch").value="";S.q="";S.qProd="";render()}})}
 $("tabWork").onclick=()=>{S.tab="work";render()};
 $("tabGear").onclick=()=>{S.tab="gear";render()};
-$("tabInc").onclick=()=>{if(diffNewCount())S.diffOpen=true;S.tab="inc";render();if(S.diffOpen===false){const f=$("extFold");f&&f.scrollIntoView({block:"start",behavior:"smooth"})}};
+$("tabInc").onclick=()=>{if(diffNewCount())S.diffOpen=true;S.tab="inc";render()};
 
 // הסתרת הסכום העליון בלחיצה (נשמר בין כניסות)
 (()=>{const h=$("rzHero");let hid=false;try{hid=localStorage.getItem("worklog-hidesum")==="1"}catch(_){}
@@ -4622,7 +4623,7 @@ $("tabYear").onclick=()=>{S.tab="year";render();syncFromCalendar({year:true})};
 })();
 
 $("addBtn").onclick=()=>{if(S.tab!=="work"){S.tab="work";render()}openForm(null)};
-$("srchBtn").onclick=()=>{const open=$("srchPanel").hidden;S.srchOpen=open;if(!open){S.q="";S.qProd="";$("fSearch").value="";S.filterCompany=""}render();if(open&&S.tab==="work")setTimeout(()=>$("fSearch").focus(),30)};
+$("srchBtn").onclick=()=>{const open=$("srchPanel").hidden;S.srchOpen=open;if(!open){S.q="";S.qProd="";$("fSearch").value="";S.filterCompany=""}render()};
 $("ySort").onchange=()=>{S.ySort=$("ySort").value;try{localStorage.setItem("worklog-ysort",S.ySort)}catch(e){}render()};
 try{S.ySort=localStorage.getItem("worklog-ysort")||"m-desc"}catch(e){}
 $("calAlertBtn").onclick=()=>openSettings();
@@ -4689,7 +4690,7 @@ function onListClick(e){
   const wks=e.target.closest("[data-wkset]");if(wks){e.stopPropagation();const r=S.rows.get(wks.dataset.wkset);if(!r)return;const n={...r};if(wks.dataset.v)n.wkType=wks.dataset.v;else delete n.wkType;putRow(n).then(()=>{render()}).catch(()=>toast("לא נשמר"));render();return}
   const tg=e.target.closest("[data-tg]");
   if(tg){e.stopPropagation();const r=S.rows.get(tg.dataset.id);if(!r)return;if(tg.dataset.tg==="paid")S.paidFx={k:r.id,t:Date.now()};if(tg.dataset.tg==="invoice"&&r.invDoc&&r.invoice){relAsk(r).then(ok=>{if(ok)putRow(relDoc(r)).then(render).catch(()=>toast("לא נשמר"))});return}const n={...r,[tg.dataset.tg]:!r[tg.dataset.tg]};putRow(n).then(render).catch(()=>toast("לא נשמר"));render();return}
-  const otc=e.target.closest("[data-ot]");if(otc){const r=S.rows.get(otc.dataset.ot);if(r&&r.dayType!=="prep"){openForm(r);setTimeout(()=>{const f=$("f_ot");if(f){f.focus();f.select()}},40)}return}
+  const otc=e.target.closest("[data-ot]");if(otc){const r=S.rows.get(otc.dataset.ot);if(r&&r.dayType!=="prep"){openForm(r);const f=$("f_ot"),o=$("ovForm");/* החלון נפתח כבר במקום של השעות הנוספות */if(f)o.scrollTop+=f.getBoundingClientRect().top-o.getBoundingClientRect().top-o.clientHeight/2}return}
   const row=e.target.closest("[data-id]");if(row){const r=S.rows.get(row.dataset.id);if(r)openForm(r)}
 }
 $("tbl").addEventListener("click",onListClick);
@@ -4784,7 +4785,7 @@ function pgEditForm(key,all){const f=all[0];
     const before=all.map(r=>({...r}));for(const r of all){const n={...r};if(np!==r.production){n.production=np;n.manualName=true;n.manualAt=Date.now()}if(nc!==(r.company||"")&&!r.invDoc)n.company=nc;S.rows.set(r.id,n);putRow(n).catch(()=>toast("לא נשמר"))}
     if(nc){S.settings.companies={...(S.settings.companies||{}),[baseName(np)]:nc};putSettings().catch(saveFail)}
     closeOv("ovPg");render();toastUndo(`עודכן: ${np} · ${all.length} ימים`,()=>{for(const o of before){S.rows.set(o.id,o);putRow(o).catch(saveFail)}render()})};
-  setTimeout(()=>$("pgm_p").focus(),30)}
+}
 $("pgmX").onclick=()=>closeOv("ovPg");$("ovPg").addEventListener("click",e=>{if(e.target===$("ovPg"))closeOv("ovPg")});
 const pgHit=t=>{const h=t.closest("[data-pgrow]");if(h)return {h,key:h.dataset.pgrow};const d=t.closest("[data-id]"),r=d&&S.rows.get(d.dataset.id),k=r&&r.kind==="work"&&S.tab==="work"&&baseName(r.production);return k&&!(S.PG&&S.PG.has(k))&&pgGet(k)?{h:t.closest(".rcard,tr")||d,key:k}:null};
 for(const L of [$("cards"),$("tbl")])(()=>{let t=null,sx=0,sy=0,key=null,down=false;
@@ -4849,7 +4850,7 @@ function shareButtons(doc){
   </div>`;
 }
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;
-  try{await navigator.clipboard.writeText(b.dataset.copy);toast("הקישור הועתק")}catch(_){const ta=document.createElement("textarea");ta.value=b.dataset.copy;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(__){}ta.remove();toast(ok?"הקישור הועתק":"ההעתקה נחסמה — לחץ על הקישור ושמור משם")}});
+  try{await navigator.clipboard.writeText(b.dataset.copy);toast("הקישור הועתק")}catch(_){const ta=document.createElement("textarea");ta.value=b.dataset.copy;ta.readOnly=true;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(__){}ta.remove();toast(ok?"הקישור הועתק":"ההעתקה נחסמה — לחץ על הקישור ושמור משם")}});
 /* lookup client in Green Invoice and let the user pick */
 async function giLookup(name,box,onPick,onNone){
   box.innerHTML='<div class="sub" style="padding:8px"><span class="spin" style="display:inline-block;vertical-align:middle"></span> מחפש בחשבונית ירוקה…</div>';
@@ -5143,7 +5144,7 @@ function renderInv(){if(!invState)return;
     b.querySelectorAll(".grid input,.grid select").forEach(el=>el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",()=>syncD(el.id)));
     $("iv_back").onclick=()=>ivBack();
     $("iv_go").onclick=()=>createInvoice();
-    $("iv_add").onclick=()=>{D.lines.push(lnExtra({id:"x"+Date.now().toString(36)}));drawLines();syncD("line");const t=$("iv_lines").querySelector(`[data-ld="${D.lines.length-1}"]`);if(t)t.focus()};
+    $("iv_add").onclick=()=>{D.lines.push(lnExtra({id:"x"+Date.now().toString(36)}));drawLines();syncD("line")};
     $("iv_save").onclick=()=>{syncD("save");invSaveDraft(D)};
     $("iv_lookup").onclick=()=>{const q=$("iv_client").value.trim()||D.company;giLookup(q,$("iv_results"),c=>{D.phone=c.phone||"";$("iv_client").value=c.name||"";$("iv_tax").value=c.taxId||"";if(c.emails&&c.emails[0])$("iv_email").value=c.emails[0];syncD("lookup");invState.pvStale=true;toast("הפרטים הושלמו מחשבונית ירוקה")},()=>{D.swapAsked=false;giSwapCheck(D)})};
     $("iv_preview").onclick=()=>previewInvoice();
@@ -5267,7 +5268,6 @@ async function previewInvoice(){
     if(!p||!p.file)throw {code:"tool_error",message:"לא התקבל קובץ תצוגה"};
     box.innerHTML='<div class="note" style="margin-top:10px">טיוטה בלבד — החשבונית עוד לא הונפקה. אם הכל נכון, לחץ "הנפק חשבונית עסקה".</div><div class="pv" id="iv_pvdoc"><div class="sub" style="padding:8px">טוען…</div></div>';
     await renderPdf(p.file,$("iv_pvdoc"));
-    box.scrollIntoView({behavior:"smooth",block:"start"});
   }catch(e){box.innerHTML=`<div class="errbox" style="margin-top:10px">${esc(giErr(e,false))}</div>`}
   finally{btn.disabled=false}
 }
@@ -5337,7 +5337,7 @@ $("copyBtn").onclick=async()=>{
   }
   const txt=lines.join("\n");
   try{await navigator.clipboard.writeText(txt);toast("הטבלה הועתקה — הדבק באקסל")}
-  catch(e){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();toast(ok?"הטבלה הועתקה — הדבק באקסל":"ההעתקה נחסמה בתצוגה הזו")}
+  catch(e){const ta=document.createElement("textarea");ta.value=txt;ta.readOnly=true;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();toast(ok?"הטבלה הועתקה — הדבק באקסל":"ההעתקה נחסמה בתצוגה הזו")}
 };
 
 /* ---------- שליחת מחשבון להפקה ---------- */
@@ -5633,7 +5633,7 @@ function cfMail(R,to){const ct=prodContact(R.f0.production)||{};const first=Stri
   const body=(first?"היי "+first+",\n\n":"היי,\n\n")+"מצורף המחשבון לחודש "+cfMonthName(S.cf.ym)+" ("+(R.sel.length===1?"יום אחד":R.sel.length+" ימים")+"):\n"+lines.join("\n")+"\n\nתודה,\n"+R.nm.split(" ")[0];
   return {subject,body}}
 async function cfSend(){const st=S.cf;const to=$("cfTo").value.trim();
-  if(!emList(to).length||emBad(to)){cfMsg("חסרה כתובת אימייל תקינה","err");$("cfTo").focus();return}
+  if(!emList(to).length||emBad(to)){cfMsg("חסרה כתובת אימייל תקינה","err");return}
   const all=cfProdRows(st.key);const f0=all.find(r=>billYm(r)===st.ym)||all[0];const ct=prodContact(f0.production)||{};
   if(to!==prodEmail(f0.production,f0.company))setProdContact(f0.production,ct.name,ct.phone,to);
   const b=$("cfSend");b.disabled=true;cfMsg("מכין את המחשבון…");let R;
