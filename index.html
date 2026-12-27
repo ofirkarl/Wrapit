@@ -294,6 +294,12 @@ input.tc{text-align:center}
 .lines td,.lines th{padding:6px 8px;border-bottom:1px solid var(--line);white-space:normal}
 .lines td.num{white-space:nowrap}
 table.lines{width:100%;table-layout:auto}
+.lines .lpi{box-sizing:border-box;width:86px;min-height:36px;font:inherit;text-align:left;direction:ltr;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--bg);color:inherit}
+.lines .lbad{border-color:var(--err)!important}
+.lines .lpo{display:block;margin:2px 0 0 auto;padding:4px 0;border:0;background:none;color:inherit;opacity:.7;font:inherit;font-size:12px;text-decoration:line-through;cursor:pointer}
+.lines .lpo[hidden]{display:none}
+.lines .lrm{display:grid;place-items:center;width:32px;height:44px;margin:-6px -6px;padding:0;border:0;background:none;color:inherit;cursor:pointer}
+#iv_add{min-height:44px;margin:0 0 8px}
 .lines td.ldc{width:100%}
 .lines td.ldc textarea{display:block;width:100%;min-width:0;box-sizing:border-box;resize:none;overflow:hidden;font:inherit;line-height:1.35;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--bg);color:inherit}
 .lines tr.day1 td{border-top:2px solid var(--line)}.lines tr.dayx td{border-bottom-style:dotted}.lines tr.dayx td:nth-child(2){padding-inline-start:20px}
@@ -2311,7 +2317,7 @@ function computeAll(rows){const base=actSettings();const pcs=(S.settings&&S.sett
     const m=PayEngine.computeMonth(rows,{...base,...pc.params},ZMANIM);mine.forEach(r=>{const c=m.get(r.id);if(c){c.prodCalc=pc.file||k;out.set(r.id,c)}})}
   return out}
 // אגורות מתעגלות למעלה רק בתצוגה ובסכום הסופי. החישוב עצמו נשאר מדויק, כמו באקסל של האיגוד — עיגול של כל רכיב בכל יום צובר שקלים
-const ceilSh=v=>{v=Math.round(num(v)*100)/100;return v<0?-Math.ceil(-v-0.005):Math.ceil(v-0.005)};
+const ceilSh=v=>{v=Math.round(num(v)*100)/100;return (v<0?-Math.ceil(-v-0.005):Math.ceil(v-0.005))||0};
 function pcReportHtml(pc){const L=pcParamLines(pc);const un=(pc.diffs||[]).filter(d=>!d.applied);
   return `<div class="pcrep">${L.length?`<div class="pcsec"><div class="pch">✓ הבדלים שהוחלו על החישוב</div>${L.map(l=>`<div class="pcl"><span>${esc(l.label)}</span><span class="pcv"><s>${esc(String(l.from))}</s> ← <b>${esc(String(l.to))}</b></span></div>`).join("")}</div>`:(!un.length?`<div class="pcsec"><div class="pch">✓ זהה למחשבון הבסיס — לא נמצאו הבדלים</div></div>`:"")}
   ${un.length?`<div class="pcsec warn"><div class="pch">${ico("alert",15)} שינויים בנוסחאות שלא מיושמים אוטומטית (${un.length})</div>${un.map(d=>`<details class="pcd"><summary><b>${esc(d.hdr||"עמודה "+d.col)}</b><span class="sub">עמודה ${esc(d.col)}${d.rows.length>1?` · ${d.rows.length} שורות`:""}</span>${d.numCh&&d.numCh.length?`<span class="pcv" dir="ltr">${d.numCh.map(esc).join(" · ")}</span>`:""}</summary><div class="pcf"><div class="sub">במחשבון הורוד:</div><code dir="ltr">${esc(d.base||"— עמודה חדשה —")}</code><div class="sub">בקובץ שלך:</div><code dir="ltr">${esc(d.f)}</code></div></details>`).join("")}<div class="hint" style="margin-top:6px">שינויים כאלה עדיין לא נכנסים לחישוב. שלח לי את הקובץ בצ׳אט ואוסיף אותם למחשבון.</div></div>`:""}
@@ -4312,9 +4318,19 @@ function wireWorkForm(){
   upd("init");
 }
 
+// "הוצאה חשבונית" ירד מיום שמקושר לחשבונית: שואלים אם לשחרר אותו. שחרור = היום חוזר להיות בלי חשבונית; המסמך בחשבונית ירוקה לא משתנה
+// invOff זוכר באיזו חשבונית היום כבר חויב, כדי ששורת היום לא תיכנס שוב בלי שמסמנים אותה
+async function relAsk(r){const d=r.invDoc,nm=d.number?"#"+d.number:"החשבונית",no=$("cNo"),nt=no.textContent;no.textContent="השאר בחשבונית";
+  const ok=await confirmDlg(`לשחרר את היום מ${d.number?"חשבונית ":""}${esc(nm)}?`,`היום יחזור להיות בלי חשבונית.<br>${esc(nm)} בחשבונית ירוקה לא משתנה.`,"שחרר");no.textContent=nt;return ok}
+function relDoc(r){const d=r.invDoc,rest=[...S.rows.values()].filter(x=>x.id!==r.id&&x.invDoc&&docKey(x.invDoc)===docKey(d));
+  // אם רק היום הזה מסביר את ההפרש, החשבונית של שאר הימים ממשיכה להיראות תקינה ולא "מתוקנת"
+  const old=S.rows.get(r.id)||r,left=num(d.total)-rest.reduce((t,x)=>t+total(x),0),c=calcFor(old)||{},same=[total(old),total(old)-num(c.car),total(old)-num(c.equip),total(old)-num(c.car)-num(c.equip)].some(v=>Math.abs(v-left)<1.5);
+  if(rest.length&&d.total&&same){const sig=invSig(rest);for(const x of rest){const n={...x,invDoc:{...x.invDoc,sig}};S.rows.set(n.id,n);putRow(n).catch(saveFail)}}
+  return {...r,invoice:false,invDoc:null,invOff:{id:d.id||null,number:d.number||null}}}
 $("form").addEventListener("submit",async e=>{
   e.preventDefault();
-  const d=readForm();
+  let d=readForm();
+  if(d.invDoc&&!d.invoice){const ok=await relAsk(d);if(ok===null)return;if(ok)d=relDoc(d);else d.invoice=true}
   if(!d.date){toast("צריך לבחור תאריך");$("f_date").focus();return}
   if(d.kind==="work"&&d.dayType==="prep")d.daily=0;
   const prev=S.editing;const isNew=!prev;delete d.otManualEdit;delete d._af;delete d._lastCompany;
@@ -4594,7 +4610,7 @@ function onListClick(e){
   const mo=e.target.closest("[data-month]");if(mo){S.month=mo.dataset.month;S.tab="work";render();syncFromCalendar();return}
   const wks=e.target.closest("[data-wkset]");if(wks){e.stopPropagation();const r=S.rows.get(wks.dataset.wkset);if(!r)return;const n={...r};if(wks.dataset.v)n.wkType=wks.dataset.v;else delete n.wkType;putRow(n).then(()=>{render()}).catch(()=>toast("לא נשמר"));render();return}
   const tg=e.target.closest("[data-tg]");
-  if(tg){e.stopPropagation();const r=S.rows.get(tg.dataset.id);if(!r)return;if(tg.dataset.tg==="paid")S.paidFx={k:r.id,t:Date.now()};const n={...r,[tg.dataset.tg]:!r[tg.dataset.tg]};putRow(n).then(render).catch(()=>toast("לא נשמר"));render();return}
+  if(tg){e.stopPropagation();const r=S.rows.get(tg.dataset.id);if(!r)return;if(tg.dataset.tg==="paid")S.paidFx={k:r.id,t:Date.now()};if(tg.dataset.tg==="invoice"&&r.invDoc&&r.invoice){relAsk(r).then(ok=>{if(ok)putRow(relDoc(r)).then(render).catch(()=>toast("לא נשמר"))});return}const n={...r,[tg.dataset.tg]:!r[tg.dataset.tg]};putRow(n).then(render).catch(()=>toast("לא נשמר"));render();return}
   const otc=e.target.closest("[data-ot]");if(otc){const r=S.rows.get(otc.dataset.ot);if(r&&r.dayType!=="prep"){openForm(r);setTimeout(()=>{const f=$("f_ot");if(f){f.focus();f.select()}},40)}return}
   const row=e.target.closest("[data-id]");if(row){const r=S.rows.get(row.dataset.id);if(r)openForm(r)}
 }
@@ -4845,7 +4861,8 @@ async function invCompare(key){
   catch(e){renderCmp(rows,d,null,e&&e.code==="capability_disabled"?"אין חיבור לחשבונית ירוקה בדף הזה.":giErr(e,false))}}
 function renderCmp(rows,d,doc,err){
   const R2=v=>Math.round((v||0)*100)/100,nm=t=>String(t||"").replace(/\s+/g," ").trim();
-  const app=buildLines(rows).map(l=>({t:nm(l.description),a:R2(l.quantity*l.price)})),inv=((doc&&doc.lines)||[]).map(l=>({t:nm(l.description),a:R2(l.amount!=null?l.amount:(l.price||0)*(l.quantity||1))}));
+  const dP=new Map((d.lineP||[]).map(x=>[x.key,x]));
+  const app=[...buildLines(rows).map(l=>{const e=dP.get(l.key);return e&&e.auto===l.price?{...l,price:e.price}:l}),...(d.extra||[]).map(lnExtra)].map(l=>({t:nm(l.description),a:R2(l.quantity*l.price)})),inv=((doc&&doc.lines)||[]).map(l=>({t:nm(l.description),a:R2(l.amount!=null?l.amount:(l.price||0)*(l.quantity||1))}));
   const used=new Set(),out=[];
   for(const l of inv){const i=app.findIndex((x,j)=>!used.has(j)&&x.t===l.t);if(i>=0)used.add(i);out.push({t:l.t,inv:l.a,app:i>=0?app[i].a:null})}
   app.forEach((x,j)=>{if(!used.has(j))out.push({t:x.t,inv:null,app:x.a})});
@@ -4871,7 +4888,7 @@ $("cmpX").onclick=()=>closeOv("ovCmp");
 $("idX").onclick=()=>closeOv("ovIncD");$("ovIncD").addEventListener("click",e=>{if(e.target===$("ovIncD"))closeOv("ovIncD")});
 function buildLines(rows){
   // מחירי השורות בשקלים שלמים, כמו בסיכום של האפליקציה; אגורות מתעגלות למעלה (1,599.99 → 1,600)
-  const R2=v=>Math.ceil(Math.round((v||0)*100)/100-0.005);const dd=d=>d.split("-").reverse().slice(0,2).join("/");
+  const R2=v=>ceilSh(v);const dd=d=>d.split("-").reverse().slice(0,2).join("/");
   const prods=rs=>[...new Set(rs.map(r=>r.production||"").filter(Boolean))].join(", ");
   const out=[];const work=rows.filter(r=>r.kind==="work"),gear=rows.filter(r=>r.kind==="gear");
   const grp=(list,label,key)=>{const m=new Map();for(const r of list){const c=calcFor(r)||{};const p=R2(c.base);if(!p)continue;if(!m.has(p))m.set(p,[]);m.get(p).push(r)}
@@ -4911,16 +4928,25 @@ function buildLines(rows){
 }
 function defaultDesc(D){const rs=D.rows.filter(r=>D.sel.has(r.id));const pr=[...new Set(rs.map(r=>r.production||(r.kind==="gear"?r.equipment:"")).filter(Boolean))].join(", ");return `${pr||"ימי עבודה"} — ${D.monthLabel}`}
 function rebuildLines(D){
-  const old=new Map((D.lines||[]).map(l=>[l.key,l]));
+  const old=new Map((D.lines||[]).map(l=>[l.key,l])),sv=new Map((D.lineP||[]).map(x=>[x.key,x]));
   const rows=D.rows.filter(r=>D.sel.has(r.id));
-  D.lines=buildLines(rows).map(l=>{const o=old.get(l.key);return {...l,on:o?o.on:true,description:o&&o.edited?o.description:l.description,edited:!!(o&&o.edited)}});
+  // auto = הסכום שחושב מהימים. סכום שנערך ביד נשמר כל עוד החישוב לא השתנה
+  const L=buildLines(rows).map(l=>{const o=old.get(l.key),e=o||sv.get(l.key),auto=l.price,keep=e&&e.auto===auto;return {...l,auto,price:keep?e.price:auto,off:l.key.startsWith("day:")&&(S.rows.get(l.ids[0])||{}).invOff||null,on:o?o.on:!(l.key.startsWith("day:")&&(S.rows.get(l.ids[0])||{}).invOff),description:o&&o.edited?o.description:l.description,edited:!!(o&&o.edited)}});
+  D.lines=[...L,...(D.lines||[]).filter(l=>l.extra)];
 }
+// שורות שנוספו ביד וסכומים שנערכו: נשמרים בימים (שמור / הנפקה) ובמסמך, כדי שישרדו גם חשבונית מתוקנת
+const lnOn=l=>l.on&&!(l.extra&&!l.price&&!String(l.description||"").trim());
+const lnBad=l=>lnOn(l)&&(!l.price||!String(l.description||"").trim());
+const lnSave=D=>({extra:D.lines.filter(l=>l.extra&&lnOn(l)).map(l=>({id:l.key,description:l.description.trim(),price:l.price})),lineP:D.lines.filter(l=>!l.extra&&l.price!==l.auto).map(l=>({key:l.key,auto:l.auto,price:l.price}))});
+const lnExtra=x=>({key:x.id,description:x.description||"",quantity:1,price:num(x.price),ids:[],on:true,extra:true});
+const lnPrice=v=>{const t=String(v||"").replace(/[^\d.\-]/g,"");return ceilSh(parseFloat(t)||0)};
+const ivBlocked=D=>!D.clientName||!D.sel.size||!D.lines.some(lnOn)||D.lines.some(lnBad)||(D.sendEmail&&!!emBad(D.email))||!invState.ok;
 async function openInvoices(){
   invState={view:"list"};renderInv();openOv("ovInv");giCheck()}
 // דף החשבונית נפתח לפני שבדיקת החיבור הסתיימה: "אין חיבור" רק כשהבדיקה באמת נכשלה, וכשהיא מצליחה כפתור ההנפקה נפתח
 function giDraftOk(){if(!invState||invState.view!=="draft"||!$("iv_msg"))return;const D=invState.draft,old=$("iv_msg").querySelector("[data-giconn]");
   if(invState.ok===false){if(!$("iv_msg").innerHTML)$("iv_msg").innerHTML='<div class="errbox" data-giconn>אין חיבור לחשבונית ירוקה — ראה הודעה למעלה.</div>'}else if(old)old.remove();
-  if($("iv_go"))$("iv_go").disabled=!D.clientName||!D.lines.some(l=>l.on)||!invState.ok}
+  if($("iv_go"))$("iv_go").disabled=ivBlocked(D);if($("iv_preview"))$("iv_preview").disabled=ivBlocked(D)}
 async function giCheck(){
   const st=$("giStatus");st.className="gist";
   if(!S.mcp){st.textContent="החיבור לחשבונית ירוקה זמין רק כשהדף פתוח מתוך claude.ai.";return}
@@ -4967,6 +4993,7 @@ function renderInv(){if(!invState)return;
       <div style="display:grid;gap:4px;padding:8px 0">${D.rows.map(r=>`<label class="check"><input type="checkbox" data-row="${esc(r.id)}" ${D.sel.has(r.id)?"checked":""}> ${r.date.split("-").reverse().slice(0,2).join("/")} · ${r.kind==="gear"?"ציוד"+(r.equipment?": "+esc(r.equipment):""):(r.dayType==="prep"?"הכנה · ":"")+esc(r.production||"יום עבודה")} · ${money(total(r))}</label>`).join("")}</div></details>
     <table class="lines"><thead><tr><th></th><th>שורה</th><th class="num">סה״כ</th></tr></thead><tbody id="iv_lines"></tbody>
     <tfoot><tr><td></td><td><b>סה״כ לפני מע״מ</b></td><td class="num"><b id="iv_tot"></b></td></tr></tfoot></table>
+    <button type="button" class="btn" id="iv_add">${ico("plus",16)} הוסף שורה</button>
     <div class="hint">המע״מ יתווסף בחשבונית ירוקה לפי הגדרות העסק שלך.</div>
     ${fld("תוכן מתחת לשורות הפירוט",`<textarea id="iv_rem" rows="4" placeholder="למשל פרטי חשבון בנק — נשמר לחשבוניות הבאות">${esc(D.remarks||"")}</textarea>`,"full")}
     <div id="iv_msg" style="margin-top:10px"></div>
@@ -4978,17 +5005,23 @@ function renderInv(){if(!invState)return;
       if(D.terms!=="manual"){D.dueDate=dueFor(D.docDate,D.terms);$("iv_due").value=D.dueDate}else D.dueDate=$("iv_due").value;
       if(src&&src.startsWith("row:")){rebuildLines(D);drawLines();if(!D.descEdited){D.description=defaultDesc(D);$("iv_desc").value=D.description}}
       else{b.querySelectorAll("[data-li]").forEach(c=>D.lines[+c.dataset.li].on=c.checked);
-        b.querySelectorAll("[data-ld]").forEach(c=>{const l=D.lines[+c.dataset.ld];if(l.description!==c.value){l.description=c.value;l.edited=true}})}
+        b.querySelectorAll("[data-lp]").forEach(c=>{const l=D.lines[+c.dataset.lp];l.price=lnPrice(c.value);const o=c.parentNode.querySelector(".lpo");if(o)o.hidden=l.price===l.auto});
+        b.querySelectorAll("[data-ld]").forEach(c=>{const l=D.lines[+c.dataset.ld];if(l.description!==c.value){l.description=c.value;l.edited=true}});
+        D.lines.forEach((l,i)=>{const p=b.querySelector(`[data-lp="${i}"]`),d=b.querySelector(`[data-ld="${i}"]`);if(p)p.classList.toggle("lbad",lnOn(l)&&!l.price);if(d)d.classList.toggle("lbad",lnOn(l)&&!l.description.trim())})}
       $("iv_dn").textContent=D.sel.size+" מתוך "+D.rows.length;
-      const t=D.lines.filter(l=>l.on).reduce((s,l)=>s+l.quantity*l.price,0);$("iv_tot").textContent=money(t);
+      const t=D.lines.filter(lnOn).reduce((s,l)=>s+l.quantity*l.price,0);$("iv_tot").textContent=money(t);
       const v=validTaxId(D.taxId);$("iv_taxHint").textContent=v===false?"המספר לא נראה תקין — בדוק שוב":"";$("iv_taxHint").style.color="var(--err)";
-      $("iv_go").disabled=!D.clientName||!D.lines.some(l=>l.on)||!invState.ok;
+      $("iv_go").disabled=ivBlocked(D);
       $("iv_preview").disabled=$("iv_go").disabled;
       if(src!=="init"&&$("iv_pv").innerHTML){$("iv_pv").innerHTML='<div class="note">הפרטים השתנו — לחץ שוב על "תצוגה מקדימה" כדי לראות את הגרסה המעודכנת.</div>'}
       {const eb=emBad(D.email);$("iv_emailHint").textContent=eb?"כתובת לא תקינה":"";$("iv_emailHint").style.color="var(--err)";if(eb&&D.sendEmail)$("iv_go").disabled=true}
       $("iv_send").disabled=!D.email;if(!D.email){$("iv_send").checked=false;D.sendEmail=false}
     };
-    const drawLines=()=>{$("iv_lines").innerHTML=D.lines.length?D.lines.map((l,i)=>`<tr><td><input type="checkbox" data-li="${i}" ${l.on?"checked":""} aria-label="כלול שורה"></td><td class="ldc"><textarea data-ld="${i}" rows="1" aria-label="תיאור השורה">${esc(l.description)}</textarea></td><td class="num">${money(l.quantity*l.price)}${l.quantity>1?`<div class="sub">${l.quantity} × ${money(l.price)}</div>`:""}</td></tr>`).join(""):'<tr><td></td><td colspan="2" class="sub">לא נבחרו ימים</td></tr>';
+    const drawLines=()=>{const pv=n=>n?n.toLocaleString("he-IL"):"";
+      $("iv_lines").innerHTML=D.lines.length?D.lines.map((l,i)=>`<tr><td>${l.extra?`<button type="button" class="lrm" data-lx="${i}" aria-label="מחק שורה">${ico("x",16)}</button>`:`<input type="checkbox" data-li="${i}" ${l.on?"checked":""} aria-label="כלול שורה">`}</td><td class="ldc"><textarea data-ld="${i}" rows="1" aria-label="תיאור השורה"${l.extra?' placeholder="תיאור"':""}>${esc(l.description)}</textarea>${l.off?`<div class="sub">כבר חויב${l.off.number?" ב-#"+esc(l.off.number):""}</div>`:""}</td><td class="num"><input type="text" class="lpi" data-lp="${i}" inputmode="decimal" autocomplete="off" aria-label="סכום השורה" value="${pv(l.price)}"${l.extra?' placeholder="סכום"':""}>${l.extra?"":`<button type="button" class="lpo" data-lo="${i}" aria-label="חזרה לסכום המחושב" ${l.price===l.auto?"hidden":""}>${money(l.auto)}</button>`}</td></tr>`).join(""):'<tr><td></td><td colspan="2" class="sub">לא נבחרו ימים</td></tr>';
+      $("iv_lines").querySelectorAll("[data-lp]").forEach(p=>{p.addEventListener("focus",()=>p.select());p.addEventListener("blur",()=>{p.value=pv(D.lines[+p.dataset.lp]?.price)})});
+      $("iv_lines").querySelectorAll("[data-lo]").forEach(x=>x.onclick=()=>{const l=D.lines[+x.dataset.lo];l.price=l.auto;drawLines();syncD("line")});
+      $("iv_lines").querySelectorAll("[data-lx]").forEach(x=>x.onclick=()=>{D.lines.splice(+x.dataset.lx,1);drawLines();syncD("line")});
       const fit=t=>{t.style.height="auto";t.style.height=t.scrollHeight+"px"};
       $("iv_lines").querySelectorAll("textarea").forEach(t=>{fit(t);t.addEventListener("input",()=>fit(t))});
       $("iv_lines").querySelectorAll("input,textarea").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>syncD(el.id||"line")))};
@@ -4999,6 +5032,7 @@ function renderInv(){if(!invState)return;
     b.querySelectorAll(".grid input,.grid select").forEach(el=>el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",()=>syncD(el.id)));
     $("iv_back").onclick=()=>{invState.view="list";renderInv()};
     $("iv_go").onclick=()=>createInvoice();
+    $("iv_add").onclick=()=>{D.lines.push(lnExtra({id:"x"+Date.now().toString(36)}));drawLines();syncD("line");const t=$("iv_lines").querySelector(`[data-ld="${D.lines.length-1}"]`);if(t)t.focus()};
     $("iv_save").onclick=()=>{syncD("save");invSaveDraft(D)};
     $("iv_lookup").onclick=()=>{const q=$("iv_client").value.trim()||D.company;giLookup(q,$("iv_results"),c=>{D.phone=c.phone||"";$("iv_client").value=c.name||"";$("iv_tax").value=c.taxId||"";if(c.emails&&c.emails[0])$("iv_email").value=c.emails[0];syncD("lookup");invState.pvStale=true;toast("הפרטים הושלמו מחשבונית ירוקה")},()=>{D.swapAsked=false;giSwapCheck(D)})};
     $("iv_preview").onclick=()=>previewInvoice();
@@ -5086,7 +5120,7 @@ async function giSwapCheck(D){
   rebuildLines(D);if(!D.descEdited)D.description=defaultDesc(D);
   renderInv();$("iv_results").innerHTML='<div class="sub" style="color:var(--ok)">✓ השמות תוקנו ופרטי הלקוח הושלמו מחשבונית ירוקה</div>'}
 // שמירת פרטי החשבונית בלי להנפיק: נכנסים לימים שעוד לא בחשבונית ולפרטי הלקוח של החברה, ונטענים בפעם הבאה
-function invSaveDraft(D){const em=(D.email||"").trim(),inv={clientName:D.clientName,taxId:D.taxId,email:em,terms:D.terms};
+function invSaveDraft(D){const em=(D.email||"").trim(),inv={clientName:D.clientName,taxId:D.taxId,email:em,terms:D.terms,...lnSave(D)};
   if(D.descEdited&&D.description)inv.title=D.description;
   if(D.company){const cl=S.settings.clients||{},cur=cl[D.company]||{};S.settings.clients={...cl,[D.company]:{...cur,clientName:D.clientName||cur.clientName||"",taxId:D.taxId||"",email:em,terms:D.terms!=="manual"?D.terms:(cur.terms||"net30")}};putSettings().catch(saveFail)}
   D.rows=D.rows.map(r0=>{const r=S.rows.get(r0.id)||r0;if(r.invDoc)return r;const n={...r,inv:{...(r.inv||{}),...inv}};S.rows.set(n.id,n);putRow(n).catch(saveFail);return n});
@@ -5099,12 +5133,13 @@ function prepInvoice(g){
   const docDate=ymd(new Date()),terms=inv.terms&&inv.terms!=="manual"?inv.terms:(cl.terms||"net30");
   invState.draft={company:g.company,production:g.production||"",clientName:inv.clientName||cl.clientName||g.company,taxId:inv.taxId||cl.taxId||"",email:inv.email||cl.email||prodEmail(g.production||"",g.company)||"",sendEmail:false,remarks:S.settings.invRemarks||"",
     docDate,terms,dueDate:dueFor(docDate,terms),description:"",descEdited:false,monthLabel:`${HE_MONTHS[m-1]} ${y}`,
-    rows:g.rows,sel:new Set(g.rows.filter(r=>!r.invDoc).map(r=>r.id)),lines:[]};
+    rows:g.rows,sel:new Set(g.rows.filter(r=>!r.invDoc).map(r=>r.id)),
+    ...(()=>{const X=new Map(),P=new Map();for(const r of g.rows)if(!r.invDoc&&r.inv){for(const x of r.inv.extra||[])X.set(x.id,x);for(const p of r.inv.lineP||[])P.set(p.key,p)}return {lines:[...X.values()].map(lnExtra),lineP:[...P.values()]}})()};
   rebuildLines(invState.draft);{const t=g.rows.find(r=>!r.invDoc&&r.inv&&r.inv.title);if(t){invState.draft.description=t.inv.title;invState.draft.descEdited=true}else invState.draft.description=defaultDesc(invState.draft)}
   invState.view="draft";invState.autoLooked=false;renderInv();
 }
 function invInput(){
-  const D=invState.draft;const lines=D.lines.filter(l=>l.on);const today=ymd(new Date());
+  const D=invState.draft;const lines=D.lines.filter(lnOn);const today=ymd(new Date());
   const input={clientName:D.clientName,lines:lines.map(l=>({description:l.description,quantity:l.quantity,price:l.price})),date:D.docDate&&D.docDate!==today?D.docDate:undefined,dueDate:D.dueDate||undefined,description:D.description||undefined,sendEmail:!!D.sendEmail};
   if(D.taxId)input.taxId=D.taxId;if(D.email&&D.sendEmail)input.emails=emList(D.email);if((D.remarks||"").trim())input.remarks=D.remarks.trim();
   return JSON.parse(JSON.stringify(input));
@@ -5122,7 +5157,7 @@ async function previewInvoice(){
   finally{btn.disabled=false}
 }
 async function createInvoice(){
-  const D=invState.draft,btn=$("iv_go");const lines=D.lines.filter(l=>l.on);const sumL=lines.reduce((s,l)=>s+l.quantity*l.price,0);const rowIds=[...D.sel];
+  const D=invState.draft,btn=$("iv_go");const lines=D.lines.filter(lnOn);const sumL=lines.reduce((s,l)=>s+l.quantity*l.price,0);const rowIds=[...D.sel];
   const ok=await confirmDlg("להנפיק חשבונית עסקה?",`תיווצר חשבונית עסקה אמיתית בחשבונית ירוקה ל<b>${esc(D.clientName)}</b> עם ${lines.length} שורות (${rowIds.length} ימים/רשומות), סה״כ ${money(sumL)} לפני מע״מ${D.sendEmail?", והיא תישלח במייל ל-"+esc(emList(D.email).join(", ")):""}.`,"הנפק חשבונית");
   if(!ok)return;
   btn.disabled=true;btn.innerHTML='<span class="spin"></span> מנפיק…';$("iv_msg").innerHTML="";
@@ -5132,11 +5167,14 @@ async function createInvoice(){
   // מכאן החשבונית כבר קיימת בחשבונית ירוקה — לא מאפשרים הנפקה חוזרת גם אם השמירה באפליקציה נכשלת
   invState.result=res||{};
   const doc={id:res&&res.id||null,number:res&&res.number||null,url:res&&res.links&&(res.links.he||res.links.origin||res.links.en)||null,date:D.docDate,dueDate:D.dueDate,client:D.clientName,total:Math.round((res&&res.total||sumL)*100)/100,phone:D.phone||"",sig:invSig(rowIds.map(id=>S.rows.get(id)).filter(Boolean))};
+  const xs=lnSave(D);if(xs.extra.length)doc.extra=xs.extra;if(xs.lineP.length)doc.lineP=xs.lineP;
   invState.doc=doc;
   try{localStorage.setItem("worklog-lastdoc",JSON.stringify({doc,rowIds,at:Date.now()}))}catch(_){}
   const failed=[];
-  for(const id of rowIds){const r=S.rows.get(id);if(!r)continue;const n={...r,invoice:true,invDoc:doc,inv:{...(r.inv||{}),clientName:D.clientName,taxId:D.taxId,email:D.email,docDate:D.docDate,terms:D.terms,dueDate:D.dueDate}};
+  for(const id of rowIds){const r=S.rows.get(id);if(!r)continue;const n={...r,invoice:true,invDoc:doc,inv:{...(r.inv||{}),clientName:D.clientName,taxId:D.taxId,email:D.email,docDate:D.docDate,terms:D.terms,dueDate:D.dueDate,...xs}};
     try{await putRow(n)}catch(e){try{await putRow(n)}catch(e2){failed.push(id)}}}
+  // ימים שנשארו מחוץ לחשבונית לא מושכים איתם את השורות שכבר חויבו
+  for(const r0 of D.rows){if(rowIds.includes(r0.id))continue;const r=S.rows.get(r0.id);if(!r||r.invDoc||!r.inv||!((r.inv.extra||[]).length||(r.inv.lineP||[]).length))continue;try{await putRow({...r,inv:{...r.inv,extra:[],lineP:[]}})}catch(e){failed.push(r.id)}}
   // אחרי שגיאת חיבור למסד (S.store==="none") putRow לא שומר כלום — זה כשל, ושומרים את הגיבוי לשחזור
   if(S.store==="none")for(const id of rowIds)if(S.rows.has(id)&&!failed.includes(id))failed.push(id);
   const cl=S.settings.clients||{};S.settings.clients={...cl,[D.company]:{clientName:D.clientName,taxId:D.taxId,email:D.email}};putSettings().catch(saveFail);
