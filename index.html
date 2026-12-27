@@ -4652,6 +4652,9 @@ let userMove=0;
 ["pointerdown","mousedown","touchstart"].forEach(k=>document.addEventListener(k,()=>{userMove=Date.now()},{capture:true,passive:true}));
 document.addEventListener("keydown",e=>{if(e.key==="Tab")userMove=Date.now()},true);
 const kbField=t=>t&&(t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&!t.readOnly&&!/^(checkbox|radio|button|submit|reset|range|color|file|date|time)$/.test(t.type)));
+const kbVis=x=>!x.disabled&&!!x.offsetParent&&(!x.checkVisibility||x.checkVisibility({visibilityProperty:true}))&&getComputedStyle(x).visibility!=="hidden";
+// שורת המילוי הבאה באותו חלון: בלי שדות מוסתרים, נעולים, סימון, תאריך ובורר שעה
+const kbNext=t=>{const ov=t.closest(".ov.open");if(!ov)return null;const l=[...ov.querySelectorAll("input,textarea")].filter(x=>x===t||(kbField(x)&&kbVis(x)));return l[l.indexOf(t)+1]||null};
 const ovScroller=(t,ov)=>{let sc=t.parentElement;while(sc&&sc!==ov&&!(sc.scrollHeight>sc.clientHeight+1&&/auto|scroll/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;sc=sc||ov;return sc};
 function kbShow(t){const ov=t.closest&&t.closest(".ov.open");if(!ov||document.activeElement!==t)return;
   const sc=ovScroller(t,ov),vv=window.visualViewport,r=t.getBoundingClientRect(),o=sc.getBoundingClientRect(),sticky=q=>{const e=ov.querySelector(q);return e&&!e.contains(t)&&getComputedStyle(e).position==="sticky"?e.getBoundingClientRect():null};
@@ -4666,12 +4669,17 @@ function kbShow(t){const ov=t.closest&&t.closest(".ov.open");if(!ov||document.ac
   vv.addEventListener("resize",()=>{upd();const a=document.activeElement;if(vv.height<last-20&&kbField(a))setTimeout(()=>kbShow(a),60);last=vv.height});
   vv.addEventListener("scroll",upd);upd()})();
 document.addEventListener("focusin",e=>{const t=e.target;if(t.closest&&t.closest(".ov.open")&&kbField(t)){
-  // בלי זה אנדרואיד מציג "הבא" ומקפיץ לשדה הבא
-  if(t.tagName==="INPUT"&&!t.hasAttribute("enterkeyhint"))t.setAttribute("enterkeyhint","done");
+  // עם enterkeyhint אנדרואיד שולח Enter אמיתי, והמעבר לשורה הבאה נעשה כאן ולא במקלדת
+  if(t.tagName==="INPUT"&&!t.classList.contains("emtyp"))t.setAttribute("enterkeyhint",kbNext(t)?"next":"done");
   setTimeout(()=>kbShow(t),300)}});
-// Enter בשדה של חלון: לא שומר, לא סוגר ולא עובר שדה. בטלפון רק סוגר את המקלדת
+// Enter בשדה של חלון: עובר לשורת המילוי הבאה והמקלדת נשארת. לא שומר ולא סוגר חלון. בשורה האחרונה רק סוגר את המקלדת
 document.addEventListener("keydown",e=>{const t=e.target;if(e.key!=="Enter"||e.defaultPrevented||e.isComposing||t.tagName!=="INPUT"||/^(button|submit|reset|file|image)$/.test(t.type)||!t.closest(".ov.open"))return;
-  e.preventDefault();if(kbField(t)&&matchMedia("(pointer:coarse)").matches)t.blur()});
+  e.preventDefault();if(!kbField(t))return;const n=kbNext(t);
+  if(n){n.focus({preventScroll:true});kbShow(n)}else if(matchMedia("(pointer:coarse)").matches)t.blur()});
+// לחיצה בשטח השורה, לא רק על השדה: נכנסים לשדה של אותה שורה. בשורת המייל התווית הייתה מוחקת את הכתובת הראשונה
+document.addEventListener("click",e=>{const t=e.target;if(e.defaultPrevented||!t.closest||!t.closest(".ov.open")||t.closest("button,input,select,textarea,a,summary"))return;
+  const lb=t.closest("label"),em=t.closest(".emchips")||(lb&&lb.querySelector(".emchips")),w=em||t.closest(".carprice,.mbx,.ldc,td.num"),f=w&&[...w.querySelectorAll("input,textarea")].find(x=>kbField(x)&&kbVis(x));
+  if(f){e.preventDefault();f.focus({preventScroll:true})}});
 function onListClick(e){
   if(S.pgLP&&Date.now()-S.pgLP<800){S.pgLP=0;e.stopPropagation();return}
   if(S.swiped&&Date.now()-S.swiped<350){e.stopPropagation();return}
