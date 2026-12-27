@@ -4938,7 +4938,11 @@ function buildLines(rows){
   if(diff){const l=["add_other","ot"].map(k=>out.find(x=>x.key===k)).find(Boolean)||out.find(x=>x.quantity===1);if(l)l.price=R2(l.price+diff);else out.push({key:"adj",description:"תוספות",quantity:1,price:diff,ids:[]})}
   return out;
 }
-function defaultDesc(D){const rs=D.rows.filter(r=>D.sel.has(r.id));const pr=[...new Set(rs.map(r=>r.production||(r.kind==="gear"?r.equipment:"")).filter(Boolean))].join(", ");return `${pr||"ימי עבודה"} — ${D.monthLabel}`}
+function defaultDesc(D){const rs=D.rows.filter(r=>D.sel.has(r.id));
+  // כל הפקה פעם אחת, בלי "הכנה" / "זיכוי" שבשם של היום
+  const clean=n=>String(n).replace(/(^|\s)(הכנ(ה|ות)|זיכוי)(?=[\s.,:\-–—]|$)/g," ").replace(/\s+/g," ").replace(/^[\s.,:\-–—]+|[\s,:\-–—]+$/g,"").trim();
+  const m=new Map();for(const r of rs){const n=r.kind==="gear"&&!r.production?r.equipment:clean(r.production||"");if(n&&!m.has(baseName(n)))m.set(baseName(n),n)}
+  const pr=[...m.values()].join(", ");return `${pr||"ימי עבודה"} — ${D.monthLabel}`}
 function rebuildLines(D){
   const old=new Map((D.lines||[]).map(l=>[l.key,l])),sv=new Map((D.lineP||[]).map(x=>[x.key,x]));
   const rows=D.rows.filter(r=>D.sel.has(r.id));
