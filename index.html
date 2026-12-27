@@ -893,7 +893,7 @@ input::placeholder,textarea::placeholder{text-align:right}
 [data-skin="riso"] #ovForm .sec{border-top-color:var(--fl,var(--ink))}
 [data-skin="riso"] #ovForm .dmyv::after{background:var(--fl,currentColor)}
 .csview{max-width:760px}
-#ovCsv{padding:0;overflow:hidden}
+#ovCsv{padding:0;overflow:hidden;z-index:21}
 #ovCsv .dlg.csview{display:flex;flex-direction:column;max-width:none;height:var(--vvh,100vh);border-radius:0;border:0;box-shadow:none;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 0}
 #ovCsv .csvpages{margin:6px -12px 0;border-radius:0}
 #ovCsv .cstop{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -903,6 +903,12 @@ input::placeholder,textarea::placeholder{text-align:right}
 .csvpages>.hint,.csvpages>.errbox,.csvpages>.csbtns{margin:10px}
 .csvstage{position:absolute;inset:0;overflow:hidden;touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 .csvstage.drag{cursor:grabbing}
+.csvstage>.csvcont.xlc{display:block;padding:0;background:#fff;overflow:hidden}
+.xls{width:max-content;transform-origin:0 0;padding:8px;background:#fff}
+.xlt{border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;font:13px/1.15 Arial,sans-serif}
+.xlt td{padding:0 2px;border:0;vertical-align:bottom;white-space:nowrap;overflow:visible;box-sizing:border-box;height:auto;font-family:Arial,sans-serif}
+.xlt tr,.xlt tbody{background:none}
+.xlr{writing-mode:vertical-rl;transform:rotate(180deg)}
 .csvcont{position:absolute;left:0;top:0;width:100%;transform-origin:0 0;will-change:transform;display:flex;flex-direction:column;gap:10px;padding:8px;box-sizing:border-box}
 .csvpage{display:block;max-width:none;background:#fff;border-radius:6px;pointer-events:none}
 .csvfoot{display:flex;gap:8px;margin-top:10px}
@@ -2299,7 +2305,7 @@ async function cfFill(buf,job){
   const bv=W.wbDoc.getElementsByTagNameNS(XL_NS,"workbookView")[0];if(bv)bv.setAttribute("activeTab",String(sh.i));
   let cp=W.wbDoc.getElementsByTagNameNS(XL_NS,"calcPr")[0];if(!cp){cp=W.wbDoc.createElementNS(XL_NS,"calcPr");W.wbDoc.documentElement.appendChild(cp)}cp.setAttribute("fullCalcOnLoad","1");
   const blob=await W.save();
-  return {blob,sheet:sh.name,start,end,warn,placed}}
+  return {blob,sheet:sh.name,start,end,warn,placed,W,sh}}
 
 // סוג המחשבון של הפקה = של ימי הצילום שלה (ימי הכנה/זיכוי נכנסים לאותו קובץ)
 function prodFam(r){const k=baseName(r.production);const sh=[...S.rows.values()].filter(x=>x.kind==="work"&&x.dayType!=="prep"&&baseName(x.production)===k);return sh.length?cfFamOf(sh):(r.calc||"drama")}
@@ -2685,7 +2691,7 @@ function render(){if(!S.pgForce&&S.pgLock&&Date.now()<S.pgLock){clearTimeout(S.p
 function hmm(h){const m=Math.round(h*60),H=Math.floor(m/60),M=m%60;return M?`${H}:${String(M).padStart(2,"0")}`:String(H)}
 function fmtH(h){return (Math.round(h*100)/100).toString()}
 const CHEVS='<svg class="chevs" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6l5 5 5-5M7 13l5 5 5-5"/></svg>';
-const ICP={chevl:'<path d="M15 6l-6 6 6 6"/>',dollar:'<path d="M12 3.5v17"/><path d="M16.2 7.6c-.6-1.5-2.2-2.4-4.2-2.4-2.5 0-4.2 1.3-4.2 3.1 0 4.2 8.6 2.5 8.6 6.9 0 1.9-1.9 3.3-4.4 3.3-2.3 0-4-1-4.6-2.7"/>',fileok:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14.5l2 2 4-4.5"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',plus:'<path d="M12 5v14M5 12h14"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',fold:'<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',send:'<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',up:'<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',clock:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.3 2.3M9.5 2.5h5M12 2.5V6"/>',calc:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5v3.5M8.5 18h.01M12 18h.01"/>',off:'<path d="M3 3l18 18"/><path d="M5 12.5a10 10 0 0 1 4-2.3M14.6 10.2A10 10 0 0 1 19 12.5M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/>',reset:'<path d="M3 4v5h5"/><path d="M4 13a8 8 0 1 0 2.3-6.3L3 9"/>',pin:'<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',car:'<path d="M3.5 17.5V13l2-5.2A2 2 0 0 1 7.4 6.5h9.2a2 2 0 0 1 1.9 1.3l2 5.2v4.5"/><path d="M3.5 13h17M3.5 17.5h1.6M18.9 17.5h1.6M9.6 17.5h4.8"/><circle cx="7.4" cy="17.5" r="2"/><circle cx="16.6" cy="17.5" r="2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',download:'<path d="M12 3.5v11.5M7 10l5 5 5-5M5 20.5h14"/>',alert:'<path d="M10.3 4L2 18.2a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17.3h.01"/>',undo:'<path d="M9 14.5l-5-5 5-5"/><path d="M4 9.5h10.5a5.5 5.5 0 0 1 0 11H11"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>'};
+const ICP={eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',chevl:'<path d="M15 6l-6 6 6 6"/>',dollar:'<path d="M12 3.5v17"/><path d="M16.2 7.6c-.6-1.5-2.2-2.4-4.2-2.4-2.5 0-4.2 1.3-4.2 3.1 0 4.2 8.6 2.5 8.6 6.9 0 1.9-1.9 3.3-4.4 3.3-2.3 0-4-1-4.6-2.7"/>',fileok:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14.5l2 2 4-4.5"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',plus:'<path d="M12 5v14M5 12h14"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',fold:'<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',send:'<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',up:'<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',clock:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.3 2.3M9.5 2.5h5M12 2.5V6"/>',calc:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5v3.5M8.5 18h.01M12 18h.01"/>',off:'<path d="M3 3l18 18"/><path d="M5 12.5a10 10 0 0 1 4-2.3M14.6 10.2A10 10 0 0 1 19 12.5M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/>',reset:'<path d="M3 4v5h5"/><path d="M4 13a8 8 0 1 0 2.3-6.3L3 9"/>',pin:'<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',car:'<path d="M3.5 17.5V13l2-5.2A2 2 0 0 1 7.4 6.5h9.2a2 2 0 0 1 1.9 1.3l2 5.2v4.5"/><path d="M3.5 13h17M3.5 17.5h1.6M18.9 17.5h1.6M9.6 17.5h4.8"/><circle cx="7.4" cy="17.5" r="2"/><circle cx="16.6" cy="17.5" r="2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',download:'<path d="M12 3.5v11.5M7 10l5 5 5-5M5 20.5h14"/>',alert:'<path d="M10.3 4L2 18.2a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17.3h.01"/>',undo:'<path d="M9 14.5l-5-5 5-5"/><path d="M4 9.5h10.5a5.5 5.5 0 0 1 0 11H11"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>'};
 function ico(n,s){s=s||18;return `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[n]}</svg>`}
 const ICO_STOP='<svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>';
 const ICO_PLAY='<svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
@@ -2718,7 +2724,9 @@ const PG_COLORS=["#4FD6C4","#B57BEE","#FFC857","#F06BB2","#C6E36A","#6FB6FF","#e
 const PG_OPEN=new Set();try{localStorage.removeItem("worklog-pgc")}catch(e){}
 // כפתור "שלח חשבונית" בתחתית קבוצת הפקה — פותח את פרטי החשבונית לימים שעוד לא הופקו (ושכבר היו)
 // חתימת החשבונית: השורות שהאפליקציה מחשבת לימים. נשמרת בהנפקה; שינוי בימים (שעות, יומית, תוספות…) משנה אותה
-const invSig=rows=>buildLines(rows).map(l=>l.description+"|"+l.quantity+"|"+l.price).join("\n");
+// נסיעות + תוספות אחרות = שורה אחת בחתימה ובהשוואה לחשבוניות שיצאו לפני ההפרדה, כדי שלא ייראו "מתוקנות"
+const linesOld=L=>{const t=L.find(l=>l.key==="travel");if(!t)return L;const o=L.find(l=>l.key==="add_other");return L.filter(l=>l!==o).map(l=>l===t?{...t,key:"add_other",description:"תוספות אחרות",price:t.price+(o?o.price:0)}:l)};
+const invSig=rows=>linesOld(buildLines(rows)).map(l=>l.description+"|"+l.quantity+"|"+l.price).join("\n");
 // draft: יום שנערך עכשיו בטופס (עוד לא נשמר) — מחושב במקום הגרסה השמורה שלו
 function invChanged(d,draft){let rows=[...S.rows.values()].filter(r=>r.invDoc&&docKey(r.invDoc)===docKey(d));if(!rows.length)return false;
   if(draft){rows=rows.map(r=>r.id===draft.id?{...r,...draft}:r);const all=[...S.rows.values()].filter(r=>r.id!==draft.id).map(migrate);all.push(rows.find(r=>r.id===draft.id));
@@ -2767,10 +2775,10 @@ async function nextSessAsk(list){const nm=cfNextYm(list[0].date.slice(0,7)),M=HE
   const yes=await confirmDlg(`להעביר ל${M}?`,list.map(r=>`<b>${fmtDate(r.date)}</b>${r.dayType==="prep"?" "+esc(prepLabel(r)):""}`).join("<br>")+`<br>שייך לסשן של ${M}.`,"העבר ל"+M);no.textContent=old;
   if(yes){for(const r of list){const n={...(S.rows.get(r.id)||r),cfMonth:nm};S.rows.set(n.id,n);putRow(n).catch(saveFail)}render();toast(`הועבר ל${M}`)}
   return yes}
-async function pgInvOpen(key){const list=(S.pgRows||{})[key]||[];let rows=pgInvRows({list}).sort((a,b)=>a.date.localeCompare(b.date));if(!rows.length)return;
+async function pgInvOpen(key,from){const list=(S.pgRows||{})[key]||[];let rows=pgInvRows({list}).sort((a,b)=>a.date.localeCompare(b.date));if(!rows.length)return;
   const ns=nextSess(rows),mv1=ns.length?await nextSessAsk(ns):false;if(mv1===null)return;if(mv1){rows=rows.filter(r=>!ns.some(x=>x.id===r.id));if(!rows.length)return}
   const company=compBest([...new Set(rows.map(r=>(r.company||"").trim()))]),production=(rows[0].production||"").trim();
-  openInvoices();prepInvoice({company,production,rows})}
+  openInvoices();prepInvoice({company,production,rows},from)}
 // פתיחה/סגירה מונפשת של קבוצת הפקה: הכותרת נשארת במקום, הימים נפרשים/מתקפלים והתוכן מתחת גולש בחלקות
 function pgHead(key){return [...document.querySelectorAll(".rcard.rzg[data-pgrow]")].find(x=>x.dataset.pgrow===key)}
 function pgAnchor(key,top0){const H2=pgHead(key);if(!H2)return;const dy=H2.getBoundingClientRect().top-top0;if(Math.abs(dy)>0.5)window.scrollBy({top:dy,behavior:"instant"})}
@@ -3354,9 +3362,9 @@ function csPZ(stage,cont,onSettle){
   stage.addEventListener("wheel",e=>{e.preventDefault();stop();const p=loc(e);
     if(e.ctrlKey){const z=zoomAt(st.s*Math.exp(-e.deltaY*.01),p,0);set(cl(z.s,z.x,z.y))}else set(cl(st.s,st.x-e.deltaX,st.y-e.deltaY));settle()},{passive:false});
   ["gesturestart","gesturechange"].forEach(n=>stage.addEventListener(n,e=>e.preventDefault()));
-  set(cl(1,0,0));return {get s(){return st.s},fit:()=>set(cl(st.s,st.x,st.y))}}
+  set(cl(1,0,0));return {get s(){return st.s},fit:()=>set(cl(st.s,st.x,st.y)),to:(z,x,y)=>set(cl(z,x,y))}}
 async function csView(ref){
-  openOv("ovCsv");$("csvClose").onclick=()=>{closeOv("ovCsv");if(S.csDoc){try{S.csDoc.destroy()}catch(e){}S.csDoc=null}};
+  $("csvTitle").textContent="קולשיט";openOv("ovCsv");$("csvClose").onclick=()=>{closeOv("ovCsv");if(S.csDoc){try{S.csDoc.destroy()}catch(e){}S.csDoc=null}};
   $("csvSub").textContent=String(ref.file||ref.subject||"").replace(/\uFFFD/g,"").replace(/\.pdf$/i,"").trim();
   const box=$("csvPages");box.innerHTML='<div class="hint">טוען את הקולשיט…</div>';
   try{if(S.csDoc){try{S.csDoc.destroy()}catch(e){}S.csDoc=null}
@@ -3627,14 +3635,14 @@ let navArmed=false,navIgnore=false;
 function navDepth(){const tp=document.getElementById("tpick");return !!((tp&&tp.classList.contains("open"))||document.querySelector(".ov.open")||(S.q||"").trim()||S.srchOpen||S.filterCompany||S.tab!=="work")}
 function navSync(){try{const d=navDepth();if(d&&!navArmed){history.pushState({wl:1},"");navArmed=true}else if(!d&&navArmed){navArmed=false;navIgnore=true;history.back()}}catch(e){}}
 function navBack(){const tp=document.getElementById("tpick");if(tp&&tp.classList.contains("open")){tp._close();return}
-  const ovs=[...document.querySelectorAll(".ov.open")];if(ovs.length){const id=ovs[ovs.length-1].id;if(id==="ovConfirm"&&typeof confirmRes==="function")confirmRes(false);else closeOv(id);return}
+  const ovs=[...document.querySelectorAll(".ov.open")];if(ovs.length){const id=ovs.some(o=>o.id==="ovCsv")?"ovCsv":ovs[ovs.length-1].id;if(id==="ovInv"&&invState&&invState.view==="draft"){ivBack();return}if(id==="ovConfirm"&&typeof confirmRes==="function")confirmRes(false);else closeOv(id);return}
   if((S.q||"").trim()||S.srchOpen||S.filterCompany){S.q="";S.qProd="";S.srchOpen=false;S.filterCompany="";const f=$("fSearch");if(f)f.value="";render();return}
   if(S.tab!=="work"){S.tab="work";render()}}
 window.addEventListener("popstate",()=>{if(navIgnore){navIgnore=false;return}navArmed=false;navBack();navSync()});
 function openOv(id){setTimeout(navSync,0);if(S.noFocus&&$(id).classList.contains("open"))return;lastFocus=document.activeElement;$(id).classList.add("open");setTimeout(()=>{const f=$(id).querySelector("input:not([type=hidden]),select,textarea,button:not(.fX)");f&&f.focus()},20)}
 function closeOv(id){setTimeout(navSync,0);$(id).classList.remove("open");lastFocus&&lastFocus.focus&&lastFocus.focus()}
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){for(const id of ["ovConfirm","ovIncD","ovPg","ovForm","ovSet","ovInv"])if($(id).classList.contains("open")){if(id==="ovConfirm")confirmRes(false);else closeOv(id);break}}
+  if(e.key==="Escape"){for(const id of ["ovConfirm","ovCsv","ovIncD","ovPg","ovForm","ovSet","ovInv"])if($(id).classList.contains("open")){if(id==="ovConfirm")confirmRes(false);else closeOv(id);break}}
   if(e.key==="Tab"){const ov=[...document.querySelectorAll(".ov.open")].pop();if(!ov)return;const f=[...ov.querySelectorAll("button,input,select,textarea")].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){z.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===z){a.focus();e.preventDefault()}}
 });
 
@@ -4186,7 +4194,7 @@ function wireWorkForm(){
     S.afterSave=()=>{const r=id&&S.rows.get(id);if(r&&r.invDoc){invCompare(docKey(r.invDoc));return}
       // חשבונית מטופס יום = היום הזה בלבד (חשבונית לכל ימי ההפקה — מתפריט ההפקה / מתחתית קבוצת ההפקה)
       const list=r?[r]:[];
-      S.pgRows=S.pgRows||{};S.pgRows[k]=list;if(!pgInvRows({list}).length){toast("היום עוד לא הסתיים או שכבר יש לו חשבונית");return}pgInvOpen(k)};
+      S.pgRows=S.pgRows||{};S.pgRows[k]=list;if(!pgInvRows({list}).length){toast("היום עוד לא הסתיים או שכבר יש לו חשבונית");return}pgInvOpen(k,()=>{const x=S.rows.get(list[0].id);if(x)openForm(x)})};
     $("form").requestSubmit()};
   if($("fDaySum"))$("fDaySum").onclick=()=>{const d=readForm();if(!d.start||!d.end){toast("צריך שעת התחלה ושעת סיום");return}clockSummary({...d,id:S.editing&&S.editing.id},d.start,d.end,null,"form")};
   const d=S.draft;
@@ -4874,7 +4882,8 @@ async function invCompare(key){
 function renderCmp(rows,d,doc,err){
   const R2=v=>Math.round((v||0)*100)/100,nm=t=>String(t||"").replace(/\s+/g," ").trim();
   const dP=new Map((d.lineP||[]).map(x=>[x.key,x]));
-  const app=[...buildLines(rows).map(l=>{const e=dP.get(l.key);return e&&e.auto===l.price?{...l,price:e.price}:l}),...(d.extra||[]).map(lnExtra)].map(l=>({t:nm(l.description),a:R2(l.quantity*l.price)})),inv=((doc&&doc.lines)||[]).map(l=>({t:nm(l.description),a:R2(l.amount!=null?l.amount:(l.price||0)*(l.quantity||1))}));
+  const old=((doc&&doc.lines)||[]).some(l=>nm(l.description)==="תוספות אחרות")&&!((doc&&doc.lines)||[]).some(l=>nm(l.description)==="נסיעות");
+  const app=[...(old?linesOld(buildLines(rows)):buildLines(rows)).map(l=>{const e=dP.get(l.key);return e&&e.auto===l.price?{...l,price:e.price}:l}),...(d.extra||[]).map(lnExtra)].map(l=>({t:nm(l.description),a:R2(l.quantity*l.price)})),inv=((doc&&doc.lines)||[]).map(l=>({t:nm(l.description),a:R2(l.amount!=null?l.amount:(l.price||0)*(l.quantity||1))}));
   const used=new Set(),out=[];
   for(const l of inv){const i=app.findIndex((x,j)=>!used.has(j)&&x.t===l.t);if(i>=0)used.add(i);out.push({t:l.t,inv:l.a,app:i>=0?app[i].a:null})}
   app.forEach((x,j)=>{if(!used.has(j))out.push({t:x.t,inv:null,app:x.a})});
@@ -4916,11 +4925,11 @@ function buildLines(rows){
     out.push({key:"ot",description:h>0?`שעות נוספות ${hmm(h)} ש'`:"שעות נוספות",quantity:1,price:R2(sum),ids:otR.map(r=>r.id)})}
   // החזר דלק — תמיד שורה נפרדת
   const fuR=work.filter(r=>(calcFor(r)||{}).fuel>0);
-  // תוספות — כל סוג בשורה משלו, עם השם המדויק
-  const AN=[["meals","ארוחות והפסקות"],["rings","טבעות נסיעה"],["travel","שעות נסיעה"],["night","תוספת לילה"],["turn","שעות מעבר"],["shabbat","שעות שבת"],["weekly","מנוחה שבועית"]];
-  // כל התוספות (לילה, נסיעות, ארוחות, מעבר, שבת, מנוחה שבועית…) בשורה אחת — הפירוט נמצא במחשבון
-  {const rr=work.filter(r=>{const c=calcFor(r)||{};return AN.some(([k])=>num(c[k])!==0)});
-    if(rr.length)out.push({key:"add_other",description:"תוספות אחרות",quantity:1,price:R2(rr.reduce((t,r)=>{const c=calcFor(r);return t+AN.reduce((u,[k])=>u+num(c[k]),0)},0)),ids:rr.map(r=>r.id)})}
+  const TR=["rings","travel"],AN=["meals","night","turn","shabbat","weekly"];
+  // נסיעות (טבעות, שעות נסיעה, סכום מוסכם) בשורה משלהן. שאר התוספות (לילה, ארוחות, מעבר, שבת, מנוחה שבועית) ביחד — הפירוט נמצא במחשבון
+  const addL=(key,description,ks)=>{const rr=work.filter(r=>{const c=calcFor(r)||{};return ks.some(k=>num(c[k])!==0)});
+    if(rr.length)out.push({key,description,quantity:1,price:R2(rr.reduce((t,r)=>{const c=calcFor(r);return t+ks.reduce((u,k)=>u+num(c[k]),0)},0)),ids:rr.map(r=>r.id)})};
+  addL("travel","נסיעות",TR);addL("add_other","תוספות אחרות",AN);
   {const mr=work.filter(r=>num((calcFor(r)||{}).misc)!==0);const by=new Map();
     // כל הוצאה בשורה משלה (לפי הפירוט); כמה הוצאות באותו יום מתפצלות
     for(const r of mr){const its=Array.isArray(r.miscItems)&&r.miscItems.length>1?r.miscItems:[{d:r.miscDesc,a:calcFor(r).misc}];
@@ -4935,7 +4944,7 @@ function buildLines(rows){
   if(eqR.length){const ds=[...new Set(eqR.map(r=>r.eqDesc).filter(Boolean))].join(", ");out.push({key:"equip",description:`השכרת ציוד${ds?" ("+ds+")":""}`,quantity:1,price:R2(eqR.reduce((s,r)=>s+calcFor(r).equip,0)),ids:eqR.map(r=>r.id)})}
   if(gear.length){const eq=[...new Set(gear.map(r=>r.equipment).filter(Boolean))].join(", ");out.push({key:"gear",description:`השכרת ציוד${eq?": "+eq:""}`,quantity:1,price:R2(gear.reduce((s,r)=>s+total(r),0)),ids:gear.map(r=>r.id)})}
   const want=R2(rows.reduce((s,r)=>s+total(r),0)),have=R2(out.reduce((s,l)=>s+l.quantity*l.price,0)),diff=R2(want-have);
-  if(diff){const l=["add_other","ot"].map(k=>out.find(x=>x.key===k)).find(Boolean)||out.find(x=>x.quantity===1);if(l)l.price=R2(l.price+diff);else out.push({key:"adj",description:"תוספות",quantity:1,price:diff,ids:[]})}
+  if(diff){const l=["add_other","travel","ot"].map(k=>out.find(x=>x.key===k)).find(Boolean)||out.find(x=>x.quantity===1);if(l)l.price=R2(l.price+diff);else out.push({key:"adj",description:"תוספות",quantity:1,price:diff,ids:[]})}
   return out;
 }
 function defaultDesc(D){const rs=D.rows.filter(r=>D.sel.has(r.id));
@@ -4946,14 +4955,29 @@ function defaultDesc(D){const rs=D.rows.filter(r=>D.sel.has(r.id));
 function rebuildLines(D){
   const old=new Map((D.lines||[]).map(l=>[l.key,l])),sv=new Map((D.lineP||[]).map(x=>[x.key,x]));
   const rows=D.rows.filter(r=>D.sel.has(r.id));
-  // auto = הסכום שחושב מהימים. סכום שנערך ביד נשמר כל עוד החישוב לא השתנה
-  const L=buildLines(rows).map(l=>{const o=old.get(l.key),e=o||sv.get(l.key),auto=l.price,keep=e&&e.auto===auto;return {...l,auto,price:keep?e.price:auto,off:l.key.startsWith("day:")&&(S.rows.get(l.ids[0])||{}).invOff||null,on:o?o.on:!(l.key.startsWith("day:")&&(S.rows.get(l.ids[0])||{}).invOff),description:o&&o.edited?o.description:l.description,edited:!!(o&&o.edited)}});
+  // auto / ad = הסכום והתיאור שחושבו מהימים. מה ששמרת ביד נשאר; בחשבונית מתוקנת (iss) רק אם הימים של השורה לא השתנו
+  const sn=new Map(((D.snap||{}).lines||[]).map(x=>[x.k,x])),iss=!!(D.snap&&D.snap.iss);
+  const L=buildLines(rows).map(l=>{const o=old.get(l.key),x=sn.get(l.key),v=sv.get(l.key),auto=l.price,ad=l.description,off=l.key.startsWith("day:")&&(S.rows.get(l.ids[0])||{}).invOff||null;
+    let price=auto,description=ad,edited=false,on=!off;
+    if(o){on=o.on;if(o.price!==o.auto&&(o.auto===auto||!iss))price=o.price;if(o.edited){description=o.description;edited=true}}
+    else if(x){on=x.on;if(x.p!=null&&(x.a===auto||!iss))price=x.p;if(x.d!=null&&(x.ad===ad||!iss)){description=x.d;edited=true}}
+    else if(v&&v.auto===auto)price=v.price;
+    return {...l,auto,ad,price,off,on,description,edited}});
   D.lines=[...L,...(D.lines||[]).filter(l=>l.extra)];
 }
 // שורות שנוספו ביד וסכומים שנערכו: נשמרים בימים (שמור / הנפקה) ובמסמך, כדי שישרדו גם חשבונית מתוקנת
 const lnOn=l=>l.on&&!(l.extra&&!l.price&&!String(l.description||"").trim());
 const lnBad=l=>lnOn(l)&&(!l.price||!String(l.description||"").trim());
 const lnSave=D=>({extra:D.lines.filter(l=>l.extra&&lnOn(l)).map(l=>({id:l.key,description:l.description.trim(),price:l.price})),lineP:D.lines.filter(l=>!l.extra&&l.price!==l.auto).map(l=>({key:l.key,auto:l.auto,price:l.price}))});
+// תמונת מצב מלאה של דף החשבונית: "שמור" שומר הכול (ימים, סימונים, תיאורים, סכומים, תאריכים), והדף נפתח בדיוק כמו שנשמר
+function lnSnap(D,iss){const td=ymd(new Date());return {at:Date.now(),iss:!!iss,rows:D.rows.map(r=>r.id),sel:[...D.sel],
+  lines:D.lines.filter(l=>!l.extra).map(l=>({k:l.key,on:!!l.on,...(l.price!==l.auto?{a:l.auto,p:l.price}:{}),...(l.edited?{ad:l.ad,d:l.description}:{})})),
+  extra:D.lines.filter(l=>l.extra&&(l.price||String(l.description||"").trim())).map(l=>({id:l.key,description:l.description,price:l.price})),
+  title:D.descEdited?D.description:null,docDate:D.docDate&&D.docDate!==td?D.docDate:null,terms:D.terms,dueDate:D.terms==="manual"?D.dueDate:null,sendEmail:!!D.sendEmail,email:(D.email||"").trim(),taxId:D.taxId||"",clientName:D.clientName||"",phone:D.phone||""}}
+// הגרסה השמורה שמתאימה לימים שנפתחו: קודם אותם ימים בדיוק, אחר כך הכי הרבה ימים משותפים, ואז המאוחרת
+function invSnap(rows){const ids=new Set(rows.map(r=>r.id)),C=rows.filter(r=>!r.invDoc&&r.inv&&r.inv.snap).map(r=>r.inv.snap);
+  const sc=x=>{const n=(x.rows||[]).filter(i=>ids.has(i)).length;return [n===ids.size&&n===x.rows.length?1:0,n,x.at||0]};
+  return C.sort((a,b)=>{const p=sc(a),q=sc(b);return q[0]-p[0]||q[1]-p[1]||q[2]-p[2]})[0]||null}
 const lnExtra=x=>({key:x.id,description:x.description||"",quantity:1,price:num(x.price),ids:[],on:true,extra:true});
 const lnPrice=v=>{const t=String(v||"").replace(/[^\d.\-]/g,"");return ceilSh(parseFloat(t)||0)};
 const ivBlocked=D=>!D.clientName||!D.sel.size||!D.lines.some(lnOn)||D.lines.some(lnBad)||(D.sendEmail&&!!emBad(D.email))||!invState.ok;
@@ -4971,6 +4995,8 @@ async function giCheck(){
   catch(e){st.innerHTML=`${esc(giErr(e,false))} <button type="button" class="linkbtn" id="giRetry">נסה שוב</button>`;st.className="note errbox";if(invState){invState.ok=false;giDraftOk()}
     $("giRetry").onclick=async()=>{await giCheck();if(invState&&invState.ok&&invState.view!=="list")renderInv()}}
 }
+// חזרה מדף החשבונית: למקום שממנו נפתח (רשימת ההפקות, טופס היום, או רשימת החשבוניות)
+function ivBack(){const f=invState&&invState.from;if(f==="list"){invState.view="list";renderInv();return}closeOv("ovInv");if(typeof f==="function")f()}
 function renderInv(){if(!invState)return;
   const b=$("invBody");const [y,m]=S.month.split("-").map(Number);
   $("invTitle").innerHTML="חשבוניות"+`<span class="ttlm">${HE_MONTHS[m-1]} ${y}</span>`;
@@ -4989,7 +5015,7 @@ function renderInv(){if(!invState)return;
         <div style="text-align:left"><div class="amt">${money(tot)}</div>
         ${g.company?`<button class="btn primary" data-grp="${i}" ${open?"":"disabled"} style="margin-top:6px">${open?"הכן חשבונית":"הכל הופק"}</button>`:`<div class="sub">הוסף חברת הפקה לימים</div>`}</div></div>`}).join("")+'</div>';
     if(issued)b.insertAdjacentHTML("beforeend",issued);invVoidWire(b);
-    b.querySelectorAll("[data-grp]").forEach(btn=>btn.onclick=async()=>{let g=gs[+btn.dataset.grp];const ns=nextSess(g.rows),mv1=ns.length?await nextSessAsk(ns):false;if(mv1===null)return;if(mv1){g={...g,rows:g.rows.filter(r=>!ns.some(x=>x.id===r.id))};if(!g.rows.length){renderInv();return}}prepInvoice(g)});invVoidWire(b);
+    b.querySelectorAll("[data-grp]").forEach(btn=>btn.onclick=async()=>{let g=gs[+btn.dataset.grp];const ns=nextSess(g.rows),mv1=ns.length?await nextSessAsk(ns):false;if(mv1===null)return;if(mv1){g={...g,rows:g.rows.filter(r=>!ns.some(x=>x.id===r.id))};if(!g.rows.length){renderInv();return}}prepInvoice(g,"list")});invVoidWire(b);
     return;
   }
   if(invState.view==="draft"){
@@ -5046,7 +5072,7 @@ function renderInv(){if(!invState)return;
       clearTimeout(tm);tm=setTimeout(()=>{S.settings.invRemarks=D.remarks;putSettings().catch(saveFail)},800)})}
     b.querySelectorAll("#iv_days [data-row]").forEach(c=>c.addEventListener("change",()=>{c.checked?D.sel.add(c.dataset.row):D.sel.delete(c.dataset.row);syncD("row:"+c.dataset.row)}));
     b.querySelectorAll(".grid input,.grid select").forEach(el=>el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",()=>syncD(el.id)));
-    $("iv_back").onclick=()=>{invState.view="list";renderInv()};
+    $("iv_back").onclick=()=>ivBack();
     $("iv_go").onclick=()=>createInvoice();
     $("iv_add").onclick=()=>{D.lines.push(lnExtra({id:"x"+Date.now().toString(36)}));drawLines();syncD("line");const t=$("iv_lines").querySelector(`[data-ld="${D.lines.length-1}"]`);if(t)t.focus()};
     $("iv_save").onclick=()=>{syncD("save");invSaveDraft(D)};
@@ -5136,12 +5162,12 @@ async function giSwapCheck(D){
   rebuildLines(D);if(!D.descEdited)D.description=defaultDesc(D);
   renderInv();$("iv_results").innerHTML='<div class="sub" style="color:var(--ok)">✓ השמות תוקנו ופרטי הלקוח הושלמו מחשבונית ירוקה</div>'}
 // שמירת פרטי החשבונית בלי להנפיק: נכנסים לימים שעוד לא בחשבונית ולפרטי הלקוח של החברה, ונטענים בפעם הבאה
-function invSaveDraft(D){const em=(D.email||"").trim(),inv={clientName:D.clientName,taxId:D.taxId,email:em,terms:D.terms,...lnSave(D)};
-  if(D.descEdited&&D.description)inv.title=D.description;
-  if(D.company){const cl=S.settings.clients||{},cur=cl[D.company]||{};S.settings.clients={...cl,[D.company]:{...cur,clientName:D.clientName||cur.clientName||"",taxId:D.taxId||"",email:em,terms:D.terms!=="manual"?D.terms:(cur.terms||"net30")}};putSettings().catch(saveFail)}
-  D.rows=D.rows.map(r0=>{const r=S.rows.get(r0.id)||r0;if(r.invDoc)return r;const n={...r,inv:{...(r.inv||{}),...inv}};S.rows.set(n.id,n);putRow(n).catch(saveFail);return n});
-  toast("הפרטים נשמרו")}
-function prepInvoice(g){
+function invSaveDraft(D){const em=(D.email||"").trim(),inv={clientName:D.clientName,taxId:D.taxId,email:em,terms:D.terms,...lnSave(D),snap:lnSnap(D)};D.snap=inv.snap;
+  if(D.descEdited)inv.title=String(D.description||"").trim();S.settings.invRemarks=D.remarks||"";
+  if(D.company){const cl=S.settings.clients||{},cur=cl[D.company]||{};S.settings.clients={...cl,[D.company]:{...cur,clientName:D.clientName||cur.clientName||"",taxId:D.taxId||"",email:em,terms:D.terms!=="manual"?D.terms:(cur.terms||"net30")}};}
+  const P=[putSettings()];D.rows=D.rows.map(r0=>{const r=S.rows.get(r0.id)||r0;if(r.invDoc)return r;const n={...r,inv:{...(r.inv||{}),...inv}};S.rows.set(n.id,n);P.push(putRow(n));return n});
+  let t=setTimeout(()=>{t=0;toast("הפרטים נשמרו")},1500);Promise.all(P).then(()=>{if(t){clearTimeout(t);toast("הפרטים נשמרו")}}).catch(e=>{clearTimeout(t);saveFail(e)})}
+function prepInvoice(g,from){
   const withInv=g.rows.find(r=>r.inv&&(r.inv.clientName||r.inv.taxId));
   const cl=(S.settings.clients||{})[g.company]||{};
   const inv=withInv?withInv.inv:{};
@@ -5151,8 +5177,12 @@ function prepInvoice(g){
     docDate,terms,dueDate:dueFor(docDate,terms),description:"",descEdited:false,monthLabel:`${HE_MONTHS[m-1]} ${y}`,
     rows:g.rows,sel:new Set(g.rows.filter(r=>!r.invDoc).map(r=>r.id)),
     ...(()=>{const X=new Map(),P=new Map();for(const r of g.rows)if(!r.invDoc&&r.inv){for(const x of r.inv.extra||[])X.set(x.id,x);for(const p of r.inv.lineP||[])P.set(p.key,p)}return {lines:[...X.values()].map(lnExtra),lineP:[...P.values()]}})()};
-  rebuildLines(invState.draft);{const t=g.rows.find(r=>!r.invDoc&&r.inv&&r.inv.title);if(t){invState.draft.description=t.inv.title;invState.draft.descEdited=true}else invState.draft.description=defaultDesc(invState.draft)}
-  invState.view="draft";invState.autoLooked=false;renderInv();
+  const D=invState.draft,sn=invSnap(g.rows);
+  if(sn){D.snap=sn;D.lines=(sn.extra||[]).map(lnExtra);D.lineP=[];if(sn.phone)D.phone=sn.phone;if(!inv.email)D.email=sn.email||"";
+    if(!sn.iss){D.sel=new Set(D.rows.filter(r=>!r.invDoc&&(!sn.rows.includes(r.id)||sn.sel.includes(r.id))).map(r=>r.id));D.sendEmail=!!sn.sendEmail;
+      if(sn.docDate)D.docDate=sn.docDate;if(sn.terms==="manual"&&inv.terms==="manual"){D.terms="manual";D.dueDate=sn.dueDate||""}else D.dueDate=dueFor(D.docDate,D.terms)}}
+  rebuildLines(D);{const t=g.rows.find(r=>!r.invDoc&&r.inv&&r.inv.title);if(t){invState.draft.description=t.inv.title;invState.draft.descEdited=true}else invState.draft.description=defaultDesc(invState.draft)}
+  invState.view="draft";invState.from=from||null;invState.autoLooked=false;renderInv();
 }
 function invInput(){
   const D=invState.draft;const lines=D.lines.filter(lnOn);const today=ymd(new Date());
@@ -5183,14 +5213,14 @@ async function createInvoice(){
   // מכאן החשבונית כבר קיימת בחשבונית ירוקה — לא מאפשרים הנפקה חוזרת גם אם השמירה באפליקציה נכשלת
   invState.result=res||{};
   const doc={id:res&&res.id||null,number:res&&res.number||null,url:res&&res.links&&(res.links.he||res.links.origin||res.links.en)||null,date:D.docDate,dueDate:D.dueDate,client:D.clientName,total:Math.round((res&&res.total||sumL)*100)/100,phone:D.phone||"",sig:invSig(rowIds.map(id=>S.rows.get(id)).filter(Boolean))};
-  const xs=lnSave(D);if(xs.extra.length)doc.extra=xs.extra;if(xs.lineP.length)doc.lineP=xs.lineP;
+  const xs={...lnSave(D),snap:lnSnap(D,true)};if(xs.extra.length)doc.extra=xs.extra;if(xs.lineP.length)doc.lineP=xs.lineP;
   invState.doc=doc;
   try{localStorage.setItem("worklog-lastdoc",JSON.stringify({doc,rowIds,at:Date.now()}))}catch(_){}
   const failed=[];
   for(const id of rowIds){const r=S.rows.get(id);if(!r)continue;const n={...r,invoice:true,invDoc:doc,inv:{...(r.inv||{}),clientName:D.clientName,taxId:D.taxId,email:D.email,docDate:D.docDate,terms:D.terms,dueDate:D.dueDate,...xs}};
     try{await putRow(n)}catch(e){try{await putRow(n)}catch(e2){failed.push(id)}}}
   // ימים שנשארו מחוץ לחשבונית לא מושכים איתם את השורות שכבר חויבו
-  for(const r0 of D.rows){if(rowIds.includes(r0.id))continue;const r=S.rows.get(r0.id);if(!r||r.invDoc||!r.inv||!((r.inv.extra||[]).length||(r.inv.lineP||[]).length))continue;try{await putRow({...r,inv:{...r.inv,extra:[],lineP:[]}})}catch(e){failed.push(r.id)}}
+  for(const r0 of D.rows){if(rowIds.includes(r0.id))continue;const r=S.rows.get(r0.id);if(!r||r.invDoc||!r.inv||!((r.inv.extra||[]).length||(r.inv.lineP||[]).length||r.inv.snap))continue;try{await putRow({...r,inv:{...r.inv,extra:[],lineP:[],snap:null}})}catch(e){failed.push(r.id)}}
   // אחרי שגיאת חיבור למסד (S.store==="none") putRow לא שומר כלום — זה כשל, ושומרים את הגיבוי לשחזור
   if(S.store==="none")for(const id of rowIds)if(S.rows.has(id)&&!failed.includes(id))failed.push(id);
   const cl=S.settings.clients||{};S.settings.clients={...cl,[D.company]:{clientName:D.clientName,taxId:D.taxId,email:D.email}};putSettings().catch(saveFail);
@@ -5316,6 +5346,7 @@ function cfRender(){const st=S.cf;if(!st)return;const all=cfProdRows(st.key);con
     <div id="cfMsg"></div>
     ${st.fb?`<div class="cfbtns"><a class="btn primary" id="cfGm" href="${esc(st.fb.url)}" target="_blank" rel="noopener">${ico("mail",16)} פתח את המייל</a><button type="button" class="btn icon" id="cfDl" aria-label="הורד את הקובץ" title="הורד את הקובץ">${ico("download",18)}</button></div>`
       :`<div class="cfbtns"><button type="button" class="btn primary" id="cfSend" ${canX&&n?"":"disabled"}>${ico("send",16)} שלח מחשבון</button>${canX?`<button type="button" class="btn" id="cfWa" ${n?"":"disabled"}>וואטסאפ</button><button type="button" class="btn icon" id="cfDl" aria-label="הורד את הקובץ" title="הורד את הקובץ" ${n?"":"disabled"}>${ico("download",18)}</button>`:""}</div>`}`;
+  if($("cfDl"))$("cfDl").insertAdjacentHTML("beforebegin",`<button type="button" class="btn icon" id="cfView" aria-label="צפה במחשבון" title="צפה במחשבון" ${n?"":"disabled"}>${ico("eye",18)}</button>`);
   if(!canX)cfMsg("לימים „ללא חוזה” אין מחשבון אקסל של האיגוד.","warn");
   else if(pc&&(fam==="drama"||fam==="drama2")&&!pc.asset)cfMsg(`<div class="cfup">צריך להעלות פעם אחת את קובץ המחשבון של ההפקה.<button type="button" class="btn" id="cfUp">${ico("file",16)} העלה קובץ</button></div>`,"",true);
   if(st.fb)cfMsg("השליחה הישירה חסומה. הקובץ ירד, צרף אותו למייל.","warn");
@@ -5328,6 +5359,7 @@ function cfRender(){const st=S.cf;if(!st)return;const all=cfProdRows(st.key);con
   if($("cfSend"))$("cfSend").onclick=()=>cfSend();
   if($("cfDl"))$("cfDl").onclick=()=>cfDownload();
   if($("cfWa"))$("cfWa").onclick=()=>cfWa();
+  if($("cfView"))$("cfView").onclick=()=>cfView();
   if($("cfUp"))$("cfUp").onclick=()=>pcUpload(f0.production,()=>cfRender());
   if($("cfGm"))$("cfGm").onclick=()=>{setTimeout(()=>{st.fb=null;cfRender()},800)}}
 function cfFilesPaint(){const box=$("sCfFiles");if(!box)return;const own=S.settings.calcFiles||{};
@@ -5377,6 +5409,137 @@ function wireData(){
 async function cfSave(blob,fname){
   try{const dl=await claude.use("downloads");if(dl){await dl.save({filename:fname,data:blob});return true}}catch(e){if(e&&/declin|cancel|reject/i.test(String(e.message||e.code||"")))return false}
   try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true}catch(e){return false}}
+/* ---------- צפייה במחשבון: הגיליון שיישלח, מחושב ומוצג באפליקציה בלי אקסל ---------- */
+class XErr{constructor(e){this.e=e}}
+function xlParse(src){
+  const re=/\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|"((?:[^"]|"")*)"|(#[A-Z\/0-9]+[!?]?)|((?:'(?:[^']|'')+'|[\p{L}_][\p{L}\d_.]*)!)?(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\p{L}\d_.(])|((?:'(?:[^']|'')+'|[\p{L}_][\p{L}\d_.]*)!)?([\p{L}_][\p{L}\d_.]*|#REF!)|(<=|>=|<>|[-+*\/^&=<>%(),:]))/uy;
+  const T=[];let p=0;while(p<src.length){if(!src.slice(p).trim())break;re.lastIndex=p;const m=re.exec(src);if(!m)throw new Error("formula: "+src.slice(p,p+20));p=re.lastIndex;
+    const sn=x=>x?x.slice(0,-1).replace(/^'|'$/g,"").replace(/''/g,"'"):null;
+    if(m[1]!=null)T.push({t:"n",v:+m[1]});else if(m[2]!=null)T.push({t:"s",v:m[2].replace(/""/g,'"')});else if(m[3])T.push({t:"e",v:new XErr(m[3])});
+    else if(m[6])T.push({t:"r",s:sn(m[4]),ac:!!m[5],c:xlColN(m[6]),ar:!!m[7],r:+m[8]});
+    else if(m[10])T.push(m[10]==="#REF!"?{t:"e",v:new XErr("#REF!")}:{t:"id",s:sn(m[9]),v:m[10]});else T.push({t:m[11]})}
+  let i=0;const pk=()=>T[i]&&T[i].t,eat=t=>{if(pk()!==t)throw new Error("formula: "+t);return T[i++]};
+  const BP={"=":1,"<>":1,"<":1,">":1,"<=":1,">=":1,"&":2,"+":3,"-":3,"*":4,"/":4,"^":5};
+  const prim=()=>{const k=T[i++];if(!k)throw new Error("formula end");
+    if(k.t==="-")return {t:"neg",a:un()};if(k.t==="+")return un();if(k.t==="("){const e=ex(0);eat(")");return e}
+    if(k.t==="r"){if(pk()===":"){i++;return {t:"rg",a:k,b:eat("r")}}return k}
+    if(k.t==="id"){if(pk()==="("){i++;const a=[];if(pk()!==")")for(;;){a.push(pk()===","||pk()===")"?{t:"nil"}:ex(0));if(pk()===","){i++;continue}break}eat(")");return {t:"fn",f:k.v.toUpperCase().replace(/^_XLFN\./,""),a}}
+      if(/^(TRUE|FALSE)$/i.test(k.v))return {t:"b",v:/^t/i.test(k.v)};return {t:"nm",s:k.s,v:k.v.toLowerCase()}}
+    if(k.t==="n"||k.t==="s"||k.t==="e")return k;throw new Error("formula: "+k.t)};
+  const un=()=>{let a=prim();while(pk()==="%"){i++;a={t:"pc",a}}return a};
+  const ex=b=>{let a=un();while(BP[pk()]>b){const o=T[i++].t;a={t:"op",o,a,b:ex(BP[o])}}return a};
+  const e=ex(0);if(i<T.length)throw new Error("formula tail");return e}
+function xlEngine(W,api){
+  const names=[...W.wbDoc.getElementsByTagNameNS(XL_NS,"definedName")].map(d=>({n:d.getAttribute("name").toLowerCase(),l:d.getAttribute("localSheetId"),x:d.textContent}));
+  const memo=new Map(),busy=new Set(),asts=new Map(),shared=new Map(),six=new Map(W.sheets.map(s=>[s.name,s.i]));
+  const parse=x=>{let a=asts.get(x);if(!a){try{a=xlParse(x)}catch(e){a={t:"e",v:new XErr("#NAME?")}}asts.set(x,a)}return a};
+  const cell=(s,c,r)=>{const k=s+"|"+c+"|"+r;if(memo.has(k))return memo.get(k);if(busy.has(k))return 0;
+    const A=api[s],el=A&&A.cell(xlColS(c)+r,false);let v=null;
+    if(el){const f=xlKids(el,"f")[0];
+      if(f){busy.add(k);let x=f.textContent,dr=0,dc=0;if(!x&&f.getAttribute("t")==="shared"){if(!shared.has(s))shared.set(s,cfSharedMap(A));const M=shared.get(s)[f.getAttribute("si")];if(M){const [c0,r0]=xlA(M.a);x=M.f;dr=r-r0;dc=c-c0}}
+        v=x?sc(ev(parse(x),{s,r,c,dr,dc}),{s,r,c}):A.val(xlColS(c)+r);if(v===null)v=0;busy.delete(k)}
+      else{v=A.val(xlColS(c)+r);if(el.getAttribute("t")==="b")v=v==="1"}}
+    memo.set(k,v);return v};
+  // ערך יחיד מתוך טווח: תא אחד, או החיתוך עם השורה / העמודה של הנוסחה
+  const sc=(v,x)=>{if(!v||!v.rg)return v;if(v.c1===v.c2&&v.r1===v.r2)return cell(v.s,v.c1,v.r1);
+    if(v.c1===v.c2&&x.r>=v.r1&&x.r<=v.r2)return cell(v.s,v.c1,x.r);if(v.r1===v.r2&&x.c>=v.c1&&x.c<=v.c2)return cell(v.s,x.c,v.r1);return new XErr("#VALUE!")};
+  const E=e=>{throw new XErr(e)};
+  const pn=t=>{t=t.trim();let m;if(/^[-+]?(\d+\.?\d*|\.\d+)$/.test(t.replace(/,/g,"")))return +t.replace(/,/g,"");if((m=t.match(/^(\d+):(\d\d)(?::(\d\d))?$/)))return m[1]/24+m[2]/1440+(m[3]||0)/86400;if((m=t.match(/^([\d.]+)%$/)))return m[1]/100;return NaN};
+  const N=v=>{if(v instanceof XErr)throw v;if(v==null)return 0;if(typeof v==="boolean")return +v;if(typeof v==="number")return v;const x=pn(v);return isNaN(x)?E("#VALUE!"):x};
+  const X=v=>{if(v instanceof XErr)throw v;return v==null?"":v===true?"TRUE":v===false?"FALSE":typeof v==="number"?String(+v.toPrecision(15)):v};
+  const B=v=>{if(v instanceof XErr)throw v;return typeof v==="string"?(/^true$/i.test(v)?true:/^false$/i.test(v)?false:E("#VALUE!")):!!v};
+  const cmp=(a,b)=>{if(a instanceof XErr)throw a;if(b instanceof XErr)throw b;const d=x=>typeof x==="string"?"":typeof x==="boolean"?false:0;if(a==null)a=b==null?0:d(b);if(b==null)b=d(a);
+    const k=x=>typeof x==="number"?0:typeof x==="string"?1:2;if(k(a)!==k(b))return k(a)-k(b);if(typeof a==="string"){a=a.toLowerCase();b=b.toLowerCase()}
+    else if(typeof a==="number"){a=+a.toPrecision(15);b=+b.toPrecision(15)}return a<b?-1:a>b?1:0};
+  const each=(v,f)=>{if(v&&v.rg){for(let r=v.r1;r<=v.r2;r++)for(let c=v.c1;c<=v.c2;c++)f(cell(v.s,c,r),1)}else f(v,0)};
+  const nums=a=>{const o=[];for(const v of a)each(v,(x,rg)=>{if(x instanceof XErr)throw x;if(rg){if(typeof x==="number")o.push(x)}else if(x!=null)o.push(N(x))});return o};
+  const bools=a=>{const o=[];for(const v of a)each(v,(x,rg)=>{if(x instanceof XErr)throw x;if(rg&&(x==null||typeof x==="string"))return;o.push(B(x))});return o.length?o:E("#VALUE!")};
+  const D=n=>new Date(Date.UTC(1899,11,30)+Math.floor(n+1e-9)*864e5),rnd=(x,d,f)=>{const p=Math.pow(10,d);return Math.sign(x)*f(+(Math.abs(x)*p).toPrecision(15))/p};
+  const mult=(a,f)=>{const n=N(a[0]),g=a.length>1&&a[1]!=null?Math.abs(N(a[1])):1;return g?+(f(+(n/g).toPrecision(14))*g).toPrecision(15):0};
+  const crit=c=>{if(c instanceof XErr)throw c;let o="=",v=c;if(typeof c==="string"){const m=c.match(/^(<=|>=|<>|=|<|>)?(.*)$/s);o=m[1]||"=";const n=pn(m[2]);v=isNaN(n)?m[2]:n}
+    return x=>{if(x instanceof XErr)return false;if(typeof x==="string"&&typeof v==="number"){const n=pn(x);if(!isNaN(n))x=n}if(o==="<>")return x==null||typeof x!==typeof v||cmp(x,v)!==0;if(x==null||typeof x!==typeof v)return false;const k=cmp(x,v);return o==="="?k===0:o==="<"?k<0:o===">"?k>0:o==="<="?k<=0:k>=0}};
+  const FN={AND:a=>bools(a).every(Boolean),OR:a=>bools(a).some(Boolean),NOT:a=>!B(a[0]),SUM:a=>nums(a).reduce((x,y)=>x+y,0),MIN:a=>{const n=nums(a);return n.length?Math.min(...n):0},MAX:a=>{const n=nums(a);return n.length?Math.max(...n):0},
+    COUNT:a=>nums(a).length,ABS:a=>Math.abs(N(a[0])),INT:a=>Math.floor(N(a[0])),MOD:a=>{const y=N(a[1]);return y?N(a[0])-y*Math.floor(N(a[0])/y):E("#DIV/0!")},
+    ROUND:a=>rnd(N(a[0]),N(a[1]),Math.round),ROUNDUP:a=>rnd(N(a[0]),N(a[1]),Math.ceil),ROUNDDOWN:a=>rnd(N(a[0]),N(a[1]),Math.floor),
+    "FLOOR.MATH":a=>mult(a,Math.floor),"CEILING.MATH":a=>mult(a,Math.ceil),FLOOR:a=>mult(a,Math.floor),CEILING:a=>mult(a,Math.ceil),
+    VALUE:a=>N(a[0]),T:a=>typeof a[0]==="string"?a[0]:"",CONCATENATE:a=>a.map(X).join(""),TIME:a=>((N(a[0])*60+N(a[1])+N(a[2])/60)/1440)%1,
+    WEEKDAY:a=>{const w=D(N(a[0])).getUTCDay(),t=a.length>1?N(a[1]):1;return t===2?(w+6)%7+1:t===3?(w+6)%7:w+1},MONTH:a=>D(N(a[0])).getUTCMonth()+1,YEAR:a=>D(N(a[0])).getUTCFullYear(),DAY:a=>D(N(a[0])).getUTCDate(),
+    EOMONTH:a=>{const d=D(N(a[0]));return Math.round((Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+N(a[1])+1,0)-Date.UTC(1899,11,30))/864e5)}};
+  const ref=(k,x)=>{const s=k.s==null?x.s:six.get(k.s);return s==null?E("#REF!"):{s,c:k.ac?k.c:k.c+x.dc,r:k.ar?k.r:k.r+x.dr}};
+  const ev=(n,x)=>{try{return go(n,x)}catch(e){if(e instanceof XErr)return e;throw e}};
+  const go=(n,x)=>{const v=m=>sc(ev(m,x),x);
+    switch(n.t){case "n":case "s":case "b":return n.v;case "e":throw n.v;case "nil":return null;
+      case "r":{const a=ref(n,x);return {rg:1,s:a.s,c1:a.c,c2:a.c,r1:a.r,r2:a.r}}
+      case "rg":{const a=ref(n.a,x),b=ref({...n.b,s:n.b.s==null?n.a.s:n.b.s},x);return {rg:1,s:a.s,c1:Math.min(a.c,b.c),c2:Math.max(a.c,b.c),r1:Math.min(a.r,b.r),r2:Math.max(a.r,b.r)}}
+      case "nm":{const l=n.s!=null?six.get(n.s):x.s,d=names.find(d=>d.n===n.v&&d.l===String(l))||names.find(d=>d.n===n.v&&d.l==null);return d?ev(parse(d.x),{...x,dr:x.r-1,dc:x.c-1}):E("#NAME?")}
+      case "neg":return -N(v(n.a));case "pc":return N(v(n.a))/100;
+      case "op":{const a=v(n.a),b=v(n.b);switch(n.o){case "+":{const p=N(a),q=N(b),z=p+q;return Math.abs(z)<1e-15*Math.max(Math.abs(p),Math.abs(q))*8?0:z}case "-":{const p=N(a),q=N(b),z=p-q;return Math.abs(z)<1e-15*Math.max(Math.abs(p),Math.abs(q))*8?0:z}
+        case "*":return N(a)*N(b);case "/":return N(b)?N(a)/N(b):E("#DIV/0!");case "^":return Math.pow(N(a),N(b));case "&":return X(a)+X(b);
+        case "=":return cmp(a,b)===0;case "<>":return cmp(a,b)!==0;case "<":return cmp(a,b)<0;case ">":return cmp(a,b)>0;case "<=":return cmp(a,b)<=0;default:return cmp(a,b)>=0}}
+      case "fn":{const A=n.a;if(n.f==="IF")return B(v(A[0]))?(A.length>1?v(A[1]):true):A.length>2?v(A[2]):false;
+        if(n.f==="ISNA"){const q=v(A[0]);return q instanceof XErr&&q.e==="#N/A"}if(n.f==="ISERROR")return v(A[0]) instanceof XErr;if(n.f==="ISBLANK")return v(A[0])==null;if(n.f==="IFERROR"){const q=v(A[0]);return q instanceof XErr?v(A[1]):q}
+        if(n.f==="INDIRECT")return ev(parse(X(v(A[0])).replace(/(^|!)\$?([a-z]{1,3})\$?(\d+)$/i,(m,a,b,c)=>a+"$"+b.toUpperCase()+"$"+c)),{...x,dr:0,dc:0});
+        if(n.f==="SUMIF"){const g=ev(A[0],x),t=crit(v(A[1])),q=A[2]?ev(A[2],x):g;if(!g.rg||!q.rg)E("#VALUE!");let z=0;for(let r=g.r1;r<=g.r2;r++)for(let c=g.c1;c<=g.c2;c++)if(t(cell(g.s,c,r))){const y=cell(q.s,q.c1+c-g.c1,q.r1+r-g.r1);if(y instanceof XErr)throw y;if(typeof y==="number")z+=y}return z}
+        if(n.f==="VLOOKUP"){const k=v(A[0]),g=ev(A[1],x),ci=N(v(A[2])),ap=A[3]?B(v(A[3])):true;if(k instanceof XErr)throw k;if(!g.rg)E(g instanceof XErr?g.e:"#VALUE!");let hit=0;
+          for(let r=g.r1;r<=g.r2;r++){const y=cell(g.s,g.c1,r);if(y==null||y instanceof XErr||typeof y!==typeof(k==null?0:k))continue;const q=cmp(y,k);if(!ap){if(q===0){hit=r;break}}else if(q<=0)hit=r;else break}return hit?cell(g.s,g.c1+ci-1,hit):E("#N/A")}
+        const f=FN[n.f];if(!f)E("#NAME?");const many=/^(AND|OR|SUM|MIN|MAX|COUNT)$/.test(n.f);return f(A.map(a=>many?ev(a,x):v(a)))}}
+    throw new Error("node "+n.t)};
+  return {cell,names}}
+// תבנית מספר של אקסל → טקסט
+const XL_FMT={1:"0",2:"0.00",3:"#,##0",4:"#,##0.00",9:"0%",10:"0.00%",14:"dd/mm/yyyy",15:"d-mmm-yy",16:"d-mmm",17:"mmm-yy",18:"h:mm",19:"h:mm:ss",20:"h:mm",21:"h:mm:ss",22:"dd/mm/yyyy h:mm",37:"#,##0",38:"#,##0",39:"#,##0.00",40:"#,##0.00",45:"mm:ss",46:"[h]:mm:ss",49:"@"};
+function xlFmt(v,code){if(v==null)return "";if(v instanceof XErr)return v.e;if(typeof v==="boolean")return v?"TRUE":"FALSE";
+  if(!code||/^general$/i.test(code)||code==="@")return typeof v==="number"?String(+v.toPrecision(10)):v;const S4=code.match(/(?:"[^"]*"|\\.|[^;])+|(?<=;)(?=;|$)/g)||[code];
+  if(typeof v==="string")return v;let sec=v<0&&S4.length>1?S4[1]:v===0&&S4.length>2?S4[2]:S4[0],neg=v<0&&S4.length<2;v=Math.abs(v);
+  const tk=sec.match(/"[^"]*"|\\.|_.|\*.|\[[^\]]*\]|AM\/PM|y+|m+|d+|h+|s+|[#0?][#0?,.]*|\.0+|./gi)||[];const lit=t=>t[0]==='"'?t.slice(1,-1):t[0]==="\\"?t.slice(1):null;
+  if(tk.some(t=>/^(y+|m+|d+|h+|s+|\[h+\])$/i.test(t))){const day=Math.floor(v+1e-9);let mi=Math.round((v-day)*1440);const d=new Date(Date.UTC(1899,11,30)+day*864e5);let tm=false;
+    return tk.map((t,i)=>{const l=lit(t);if(l!=null)return l;const k=t.toLowerCase();if(/^\[h+\]$/.test(k)){tm=true;return pad(Math.floor(Math.round(v*1440)/60))}if(t[0]==="["||t[0]==="_"||t[0]==="*"||t==="@")return "";
+      if(/^h+$/.test(k)){tm=true;const h=Math.floor(mi/60)%24;return k.length>1?pad(h):String(h)}if(/^m+$/.test(k)){if(tm&&k.length<3)return pad(mi%60);const m=d.getUTCMonth();return k.length>2?HE_MONTHS[m]:k.length>1?pad(m+1):String(m+1)}
+      if(/^s+$/.test(k))return "00";if(/^d+$/.test(k)){const w=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"][d.getUTCDay()];return k.length>3?"יום "+w:k.length>2?"אבגדהוש"[d.getUTCDay()]+"׳":k.length>1?pad(d.getUTCDate()):String(d.getUTCDate())}
+      if(/^y+$/.test(k))return k.length>2?String(d.getUTCFullYear()):pad(d.getUTCFullYear()%100);return t}).join("").trim()}
+  if(tk.includes("%"))v*=100;const ph=tk.filter(t=>/^([#0?]|\.0)/.test(t)).join(""),dec=(ph.split(".")[1]||"").replace(/[^0#?]/g,"").length,mn=((ph.split(".")[0]||"").match(/0/g)||[]).length;
+  let n=v.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec,useGrouping:ph.includes(","),minimumIntegerDigits:Math.max(1,Math.min(21,mn))}),used=false;
+  return (neg&&+v.toFixed(dec)?"-":"")+tk.map(t=>{const l=lit(t);if(l!=null)return l;if(/^([#0?]|\.0)/.test(t)){if(used)return "";used=true;return n}if(t[0]==="["){const m=t.match(/^\[\$([^\-\]]*)/);return m?m[1]:""}return t[0]==="_"||t[0]==="*"?"":t}).join("").trim()}
+const XL_IDX=["000000","FFFFFF","FF0000","00FF00","0000FF","FFFF00","FF00FF","00FFFF","000000","FFFFFF","FF0000","00FF00","0000FF","FFFF00","FF00FF","00FFFF","800000","008000","000080","808000","800080","008080","C0C0C0","808080","9999FF","993366","FFFFCC","CCFFFF","660066","FF8080","0066CC","CCCCFF","000080","FF00FF","FFFF00","00FFFF","800080","800000","008080","0000FF","00CCFF","CCFFFF","CCFFCC","FFFF99","99CCFF","FF99CC","CC99FF","FFCC99","3366FF","33CCCC","99CC00","FFCC00","FF9900","FF6600","666699","969696","003366","339966","003300","333300","993300","993366","333399","333333"];
+async function xlStyles(W){const D=W.P(await W.z.text("xl/styles.xml")),K=xlKids,k1=(e,n)=>e?K(e,n)[0]||null:null,root=D.documentElement;const thx=await W.z.text("xl/theme/theme1.xml");let th=[];
+  if(thx){const cs=W.P(thx).getElementsByTagName("a:clrScheme")[0];if(cs)th=[...cs.children].map(e=>{const c=e.firstElementChild;return c.getAttribute("lastClr")||c.getAttribute("val")});if(th.length>3)th=[th[1],th[0],th[3],th[2],...th.slice(4)]}
+  const cu=D.getElementsByTagNameNS(XL_NS,"rgbColor"),idx=cu.length?[...cu].map(e=>e.getAttribute("rgb").slice(-6)):XL_IDX;
+  const col=e=>{if(!e)return "";let h=e.getAttribute("rgb");if(h)h=h.slice(-6);else if(e.getAttribute("theme")!=null)h=th[+e.getAttribute("theme")];else if(e.getAttribute("indexed")!=null)h=idx[+e.getAttribute("indexed")];if(!h)return "";
+    const t=+(e.getAttribute("tint")||0);if(t)h=[0,2,4].map(i=>{let v=parseInt(h.substr(i,2),16);v=t<0?v*(1+t):v+(255-v)*t;return Math.round(v).toString(16).padStart(2,"0")}).join("");return "#"+h};
+  const on=(e,n)=>{const x=k1(e,n);return x?!/^(0|false)$/.test(x.getAttribute("val")||"1"):null};
+  const font=e=>{const c=k1(e,"color");return {b:on(e,"b"),i:on(e,"i"),c:col(c),sz:k1(e,"sz")?+k1(e,"sz").getAttribute("val"):0}};
+  const fill=(e,dx)=>{const p=k1(e,"patternFill");if(!p)return "";const t=p.getAttribute("patternType");if(!dx&&(!t||t==="none"))return "";if(t==="none")return "";return col(k1(p,dx&&k1(p,"bgColor")?"bgColor":"fgColor"))};
+  const bord=e=>{const o={};for(const [n,c] of [["left","inline-start"],["start","inline-start"],["right","inline-end"],["end","inline-end"],["top","top"],["bottom","bottom"]]){const x=k1(e,n),s=x&&x.getAttribute("style");if(s)o[c]=(/thick|double/.test(s)?3:/medium/.test(s)?2:1)+"px "+(/dash/i.test(s)?"dashed":/dot|hair/.test(s)?"dotted":"solid")+" "+(col(k1(x,"color"))||"#000")}return o};
+  const L=(n,f)=>{const e=k1(root,n);return e?[...e.children].map(f):[]};const nf={...XL_FMT};for(const e of D.getElementsByTagNameNS(XL_NS,"numFmt"))nf[e.getAttribute("numFmtId")]=e.getAttribute("formatCode");
+  const F=L("fonts",font),I=L("fills",e=>fill(e)),R=L("borders",bord);
+  const xf=L("cellXfs",e=>{const a=k1(e,"alignment");return {f:F[+e.getAttribute("fontId")]||{},g:I[+e.getAttribute("fillId")]||"",b:R[+e.getAttribute("borderId")]||{},n:nf[+e.getAttribute("numFmtId")]||"",h:a&&a.getAttribute("horizontal")||"",v:a&&a.getAttribute("vertical")||"bottom",w:!!(a&&/^(1|true)$/.test(a.getAttribute("wrapText")||"")),rot:a?+(a.getAttribute("textRotation")||0):0}});
+  return {xf,dxf:L("dxfs",e=>({f:font(k1(e,"font")),g:k1(e,"fill")?fill(k1(e,"fill"),true):""}))}}
+async function xlTable(W,sh){
+  const api=[];for(const s of W.sheets)api[s.i]=await W.sheet(s);const A=api[sh.i],G=xlEngine(W,api),st=await xlStyles(W),doc=A.doc,T=n=>[...doc.getElementsByTagNameNS(XL_NS,n)],yes=x=>x==="1"||x==="true";
+  const pa=G.names.find(d=>d.n==="_xlnm.print_area"&&d.l===String(sh.i)),rgOf=x=>{const m=x.replace(/\$/g,"").match(/([A-Z]+\d+)(?::([A-Z]+\d+))?/);const [a,b]=xlA(m[1]),[c,d]=xlA(m[2]||m[1]);return [a,b,c,d]};
+  const [c1,r1,c2,r2]=rgOf(pa&&!/#REF/.test(pa.x)?pa.x.slice(pa.x.lastIndexOf("!")+1):T("dimension")[0].getAttribute("ref"));
+  const cw=[],cs=[],fp=T("sheetFormatPr")[0];const dw=fp&&fp.getAttribute("defaultColWidth")!=null?+fp.getAttribute("defaultColWidth"):8.43;for(let c=c1;c<=c2;c++)cw[c]=dw?Math.trunc(dw*7+5):0;
+  for(const e of T("col"))for(let c=Math.max(c1,+e.getAttribute("min"));c<=Math.min(c2,+e.getAttribute("max"));c++){cs[c]=e.getAttribute("style");cw[c]=yes(e.getAttribute("hidden"))?0:Math.trunc(+e.getAttribute("width")*7+5)}
+  const dh=fp&&!yes(fp.getAttribute("zeroHeight"))?+(fp.getAttribute("defaultRowHeight")||15):0;const rh=[];for(let r=r1;r<=r2;r++){const e=A.rowMap.get(r);rh[r]=e?(yes(e.getAttribute("hidden"))?0:+(e.getAttribute("ht")||dh||15)*4/3):dh*4/3}
+  const C=[],R=[];for(let c=c1;c<=c2;c++)if(cw[c]>0)C.push(c);for(let r=r1;r<=r2;r++)if(rh[r]>0)R.push(r);
+  const own=new Map(),cov=new Set();for(const m of A.merges()){const [a,b,c,d]=rgOf(m),vc=C.filter(x=>x>=a&&x<=c),vr=R.filter(x=>x>=b&&x<=d);if(!vc.length||!vr.length)continue;own.set(vc[0]+"|"+vr[0],{a,b,cs:vc.length,rs:vr.length,ec:vc[vc.length-1],er:vr[vr.length-1]});for(const x of vc)for(const y of vr)if(x!==vc[0]||y!==vr[0])cov.add(x+"|"+y)}
+  const CF=T("conditionalFormatting").flatMap(e=>{const rg=e.getAttribute("sqref").split(/\s+/).map(rgOf);return xlKids(e,"cfRule").filter(q=>q.getAttribute("type")==="cellIs").map(q=>{const f=xlKids(q,"formula").map(x=>x.textContent.trim());return {rg,o:q.getAttribute("operator"),p:+q.getAttribute("priority"),d:st.dxf[+q.getAttribute("dxfId")]||{f:{}},f:f.map(x=>/^-?[\d.]+$/.test(x)?+x:/^"[^"]*"$/.test(x)?x.slice(1,-1):null)}})}).filter(q=>!q.f.includes(null)).sort((a,b)=>a.p-b.p);
+  const cfOf=(c,r,v)=>{if(v instanceof XErr)return null;for(const q of CF){if(!q.rg.some(g=>c>=g[0]&&c<=g[2]&&r>=g[1]&&r<=g[3]))continue;const f=q.f[0];let x=v==null?(typeof f==="string"?"":0):v,hit;if(typeof x!==typeof f)hit=q.o==="notEqual"||(typeof x==="string"&&q.o==="greaterThan");
+      else hit=q.o==="equal"?x===f:q.o==="notEqual"?x!==f:q.o==="greaterThan"?x>f:q.o==="lessThan"?x<f:q.o==="greaterThanOrEqual"?x>=f:q.o==="lessThanOrEqual"?x<=f:q.o==="between"?x>=f&&x<=q.f[1]:false;if(hit)return q.d}return null};
+  const sv=T("sheetView")[0],z0=sv&&/^(0|false)$/.test(sv.getAttribute("showZeros")||"");
+  const xfAt=(c,r)=>{const el=A.cell(xlColS(c)+r,false),ro=A.rowMap.get(r);const s=el&&el.getAttribute("s")!=null?el.getAttribute("s"):ro&&ro.getAttribute("s")!=null&&yes(ro.getAttribute("customFormat"))?ro.getAttribute("s"):cs[c];return st.xf[+(s||0)]||{f:{},b:{}}};
+  const rtl=!!(sv&&yes(sv.getAttribute("rightToLeft")));let h="";for(const r of R){h+=`<tr style="height:${rh[r].toFixed(1)}px">`;for(const c of C){const k=c+"|"+r;if(cov.has(k))continue;const M=own.get(k),rc=M?M.a:c,rr=M?M.b:r,x=xfAt(rc,rr),v=G.cell(sh.i,rc,rr),d=cfOf(rc,rr,v),f=x.f||{};
+      const t=v===0&&z0?"":xlFmt(v,x.n),cl=d&&d.f&&d.f.c||f.c,bg=d&&d.g||x.g,b=d&&d.f&&d.f.b!=null?d.f.b:f.b;const bo={...x.b};if(M){const e=xfAt(M.ec,rr).b,q=xfAt(rc,M.er).b;if(e["inline-end"])bo["inline-end"]=e["inline-end"];if(q.bottom)bo.bottom=q.bottom}
+      const al=x.h==="center"||x.h==="centerContinuous"?"center":x.h==="left"?"left":x.h==="right"?"right":typeof v==="string"||typeof v!=="number"?"right":"left";
+      const S0=[bg&&"background:"+bg,cl&&"color:"+cl,b&&"font-weight:700",f.i&&"font-style:italic",f.sz&&`font-size:${(f.sz*4/3).toFixed(1)}px`,"text-align:"+al,x.v!=="bottom"&&`vertical-align:${x.v==="top"?"top":"middle"}`,x.w&&"white-space:pre-wrap",...Object.entries(bo).map(([p,q])=>`border-${p==="inline-start"?(rtl?"right":"left"):p==="inline-end"?(rtl?"left":"right"):p}:${q}`),al==="left"&&typeof v==="string"&&"direction:ltr"].filter(Boolean).join(";");
+      const tx=esc(String(t)),nm=typeof v==="number"&&!/[א-ת]/.test(t);h+=`<td${M&&M.cs>1?` colspan="${M.cs}"`:""}${M&&M.rs>1?` rowspan="${M.rs}"`:""} style="${esc(S0)}" data-a="${xlColS(rc)+rr}">${tx?(x.rot?`<span class="xlr">${tx}</span>`:nm?`<bdi dir="ltr">${tx}</bdi>`:al==="left"?`<bdi dir="auto">${tx}</bdi>`:tx):""}</td>`}h+="</tr>"}
+  const w=C.reduce((s,c)=>s+cw[c],0);return {w,html:`<table class="xlt" dir="${sv&&yes(sv.getAttribute("rightToLeft"))?"rtl":"ltr"}" style="width:${w}px"><colgroup>${C.map(c=>`<col style="width:${cw[c]}px">`).join("")}</colgroup><tbody>${h}</tbody></table>`,cell:a=>G.cell(sh.i,...xlA(a))}}
+async function cfView(){const b=$("cfView");if(b)b.disabled=true;cfMsg("מכין את המחשבון…");
+  try{const R=await cfBuild(),t=await xlTable(R.W,R.sh);const w=cfWarnText(R.warn);cfMsg(w.join(" · "),w.length?"warn":"");
+    $("csvTitle").textContent="מחשבון";$("csvSub").textContent=(R.f0.production||"")+" · "+cfMonthName(S.cf.ym);$("csvClose").onclick=()=>{closeOv("ovCsv");$("csvPages").innerHTML=""};openOv("ovCsv");
+    const box=$("csvPages");box.innerHTML='<div class="csvstage" dir="ltr"><div class="csvcont xlc"><div class="xls"></div></div></div>';const stage=box.firstChild,cont=stage.firstChild,inn=cont.firstChild;inn.innerHTML=t.html;inn.style.width=inn.firstChild.offsetWidth+16+"px";inn.style.boxSizing="border-box";
+    // נפתח בגובה המסך מתחילת הטבלה (ימין), כדי שאפשר יהיה לקרוא מיד; צביטה פנימה מראה את כולו ברוחב המסך
+    const k=Math.min(1.4,stage.clientWidth/inn.offsetWidth),H=inn.offsetHeight;inn.style.transform=`scale(${k}) translateZ(0)`;cont.style.width=inn.offsetWidth*k+"px";cont.style.height=H*k+"px";const z=Math.max(1,Math.min(5,1/k,stage.clientHeight/(H*k)));csPZ(stage,cont,()=>{}).to(z,-1e6,0)}
+  catch(e){cfMsg(cfErrText(e),"err")}finally{if(b)b.disabled=false}}
 async function cfDownload(){const b=$("cfDl");if(b)b.disabled=true;cfMsg("מכין את הקובץ…");
   try{const R=await cfBuild();const w=cfWarnText(R.warn);await cfSave(R.blob,R.fname);cfMsg(w.join(" · "),w.length?"warn":"")}
   catch(e){cfMsg(cfErrText(e),"err")}finally{if(b)b.disabled=false}}
@@ -5461,7 +5624,7 @@ function fmSiblings(){const e=S.editing;if(!e||e.kind!=="work")return null;const
     if(lock!==1)return;dx=X;side(dx>=0?1:-1);move()});
   const end=e=>{if(e.pointerId!==pid)return;if(!on||lock!==1||!G){on=false;return}on=false;quiet=Date.now()+500;finish(Math.abs(dx)>Math.min(90,innerWidth*.22))};
   ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",e=>{if(e.pointerId!==pid)return;if(G){dx=0;finish(false)}on=false})})();
-if(location.hostname==="localhost")window.__T={nextSess,pgInvOpen,isDue,invReissue,pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
+if(location.hostname==="localhost")window.__T={cfOpen,cfFill,xlTable,xlEngine,xlFmt,cfBuild,cfView,invSig,nextSess,pgInvOpen,isDue,invReissue,pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
 /* ---------- boot ---------- */
 if(SA&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
