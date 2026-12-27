@@ -1928,7 +1928,7 @@ function addDays(s,n){const d=parseD(s);d.setDate(d.getDate()+n);return ymd(d)}
 function addMonths(m,n){const [y,mm]=m.split("-").map(Number);const d=new Date(y,mm-1+n,1);return d.getFullYear()+"-"+pad(d.getMonth()+1)}
 function monthEnd(m){const [y,mm]=m.split("-").map(Number);return ymd(new Date(y,mm,0))}
 function num(v){const n=parseFloat(v);return isFinite(n)?n:0}
-function money(n){return "₪"+Math.round(n).toLocaleString("he-IL")}
+function money(n){return "₪"+ceilSh(n).toLocaleString("he-IL")}
 function fmtDateY(s){const d=parseD(s);return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+String(d.getFullYear()).slice(2)+" "+HE_DAYS[d.getDay()]}
 function fmtDate(s){const d=parseD(s);return pad(d.getDate())+"/"+pad(d.getMonth()+1)+" "+HE_DAYS[d.getDay()]}
 function uid(){return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
@@ -2309,14 +2309,9 @@ function computeAll(rows){const base=actSettings();const pcs=(S.settings&&S.sett
   const out=PayEngine.computeMonth(rows,base,ZMANIM);
   for(const [k,pc] of Object.entries(pcs)){if(!pc||!pc.params||!Object.keys(pc.params).length)continue;const mine=rows.filter(r=>isD(r)&&baseName(r.production)===k);if(!mine.length)continue;
     const m=PayEngine.computeMonth(rows,{...base,...pc.params},ZMANIM);mine.forEach(r=>{const c=m.get(r.id);if(c){c.prodCalc=pc.file||k;out.set(r.id,c)}})}
-  for(const c of out.values())shekelUp(c);
   return out}
-// כל רכיב כסף ביום — בשקלים שלמים, אגורות למעלה (742.86 → 743), בכל סוגי ההפקות. הסה״כ והתוספות מתעדכנים בהתאם
-const CEILK=["base","ot","meals","rings","travel","night","turn","shabbat","weekly","car","equip","fuel","misc"],XTRA_NOT=new Set(["base","ot"]);
+// אגורות מתעגלות למעלה רק בתצוגה ובסכום הסופי. החישוב עצמו נשאר מדויק, כמו באקסל של האיגוד — עיגול של כל רכיב בכל יום צובר שקלים
 const ceilSh=v=>{v=Math.round(num(v)*100)/100;return v<0?-Math.ceil(-v-0.005):Math.ceil(v-0.005)};
-function shekelUp(c){if(!c||c.shekel)return c;let dT=0,dX=0;
-  for(const k of CEILK){if(typeof c[k]!=="number"||!c[k])continue;const n=ceilSh(c[k]),d=n-c[k];c[k]=n;dT+=d;if(!XTRA_NOT.has(k))dX+=d}
-  if(typeof c.fee==="number")c.fee=ceilSh(c.fee);if(typeof c.extras==="number")c.extras=Math.round((c.extras+dX)*100)/100;if(typeof c.total==="number")c.total=Math.round((c.total+dT)*100)/100;c.shekel=1;return c}
 function pcReportHtml(pc){const L=pcParamLines(pc);const un=(pc.diffs||[]).filter(d=>!d.applied);
   return `<div class="pcrep">${L.length?`<div class="pcsec"><div class="pch">✓ הבדלים שהוחלו על החישוב</div>${L.map(l=>`<div class="pcl"><span>${esc(l.label)}</span><span class="pcv"><s>${esc(String(l.from))}</s> ← <b>${esc(String(l.to))}</b></span></div>`).join("")}</div>`:(!un.length?`<div class="pcsec"><div class="pch">✓ זהה למחשבון הבסיס — לא נמצאו הבדלים</div></div>`:"")}
   ${un.length?`<div class="pcsec warn"><div class="pch">${ico("alert",15)} שינויים בנוסחאות שלא מיושמים אוטומטית (${un.length})</div>${un.map(d=>`<details class="pcd"><summary><b>${esc(d.hdr||"עמודה "+d.col)}</b><span class="sub">עמודה ${esc(d.col)}${d.rows.length>1?` · ${d.rows.length} שורות`:""}</span>${d.numCh&&d.numCh.length?`<span class="pcv" dir="ltr">${d.numCh.map(esc).join(" · ")}</span>`:""}</summary><div class="pcf"><div class="sub">במחשבון הורוד:</div><code dir="ltr">${esc(d.base||"— עמודה חדשה —")}</code><div class="sub">בקובץ שלך:</div><code dir="ltr">${esc(d.f)}</code></div></details>`).join("")}<div class="hint" style="margin-top:6px">שינויים כאלה עדיין לא נכנסים לחישוב. שלח לי את הקובץ בצ׳אט ואוסיף אותם למחשבון.</div></div>`:""}
@@ -4894,7 +4889,7 @@ function buildLines(rows){
   if(eqR.length){const ds=[...new Set(eqR.map(r=>r.eqDesc).filter(Boolean))].join(", ");out.push({key:"equip",description:`השכרת ציוד${ds?" ("+ds+")":""}`,quantity:1,price:R2(eqR.reduce((s,r)=>s+calcFor(r).equip,0)),ids:eqR.map(r=>r.id)})}
   if(gear.length){const eq=[...new Set(gear.map(r=>r.equipment).filter(Boolean))].join(", ");out.push({key:"gear",description:`השכרת ציוד${eq?": "+eq:""}`,quantity:1,price:R2(gear.reduce((s,r)=>s+total(r),0)),ids:gear.map(r=>r.id)})}
   const want=R2(rows.reduce((s,r)=>s+total(r),0)),have=R2(out.reduce((s,l)=>s+l.quantity*l.price,0)),diff=R2(want-have);
-  if(diff){const l=out.find(x=>x.quantity===1);if(l)l.price=R2(l.price+diff);else out.push({key:"adj",description:"תוספות",quantity:1,price:diff,ids:[]})}
+  if(diff){const l=["add_other","ot"].map(k=>out.find(x=>x.key===k)).find(Boolean)||out.find(x=>x.quantity===1);if(l)l.price=R2(l.price+diff);else out.push({key:"adj",description:"תוספות",quantity:1,price:diff,ids:[]})}
   return out;
 }
 function defaultDesc(D){const rs=D.rows.filter(r=>D.sel.has(r.id));const pr=[...new Set(rs.map(r=>r.production||(r.kind==="gear"?r.equipment:"")).filter(Boolean))].join(", ");return `${pr||"ימי עבודה"} — ${D.monthLabel}`}
@@ -4905,12 +4900,16 @@ function rebuildLines(D){
 }
 async function openInvoices(){
   invState={view:"list"};renderInv();openOv("ovInv");giCheck()}
+// דף החשבונית נפתח לפני שבדיקת החיבור הסתיימה: "אין חיבור" רק כשהבדיקה באמת נכשלה, וכשהיא מצליחה כפתור ההנפקה נפתח
+function giDraftOk(){if(!invState||invState.view!=="draft"||!$("iv_msg"))return;const D=invState.draft,old=$("iv_msg").querySelector("[data-giconn]");
+  if(invState.ok===false){if(!$("iv_msg").innerHTML)$("iv_msg").innerHTML='<div class="errbox" data-giconn>אין חיבור לחשבונית ירוקה — ראה הודעה למעלה.</div>'}else if(old)old.remove();
+  if($("iv_go"))$("iv_go").disabled=!D.clientName||!D.lines.some(l=>l.on)||!invState.ok}
 async function giCheck(){
   const st=$("giStatus");st.className="gist";
   if(!S.mcp){st.textContent="החיבור לחשבונית ירוקה זמין רק כשהדף פתוח מתוך claude.ai.";return}
   st.innerHTML='<span style="display:inline-flex;gap:8px;align-items:center"><span class="spin"></span>בודק חיבור לחשבונית ירוקה…</span>';
-  try{const p=await giCall("check_connection",{});st.innerHTML=`מחובר לחשבונית ירוקה${p&&p.business?` — <b>${esc(p.business)}</b>`:""}${p&&p.sandbox?" (סביבת ניסוי)":""}`;st.className="gist ok";invState.ok=true}
-  catch(e){st.innerHTML=`${esc(giErr(e,false))} <button type="button" class="linkbtn" id="giRetry">נסה שוב</button>`;st.className="note errbox";
+  try{const p=await giCall("check_connection",{});st.innerHTML=`מחובר לחשבונית ירוקה${p&&p.business?` — <b>${esc(p.business)}</b>`:""}${p&&p.sandbox?" (סביבת ניסוי)":""}`;st.className="gist ok";invState.ok=true;giDraftOk()}
+  catch(e){st.innerHTML=`${esc(giErr(e,false))} <button type="button" class="linkbtn" id="giRetry">נסה שוב</button>`;st.className="note errbox";if(invState){invState.ok=false;giDraftOk()}
     $("giRetry").onclick=async()=>{await giCheck();if(invState&&invState.ok&&invState.view!=="list")renderInv()}}
 }
 function renderInv(){if(!invState)return;
@@ -4998,7 +4997,7 @@ function renderInv(){if(!invState)return;
         else if(!list.length)giSwapCheck(D)}).catch(()=>{})}
     emChips("iv_email");
     syncD("init");
-    if(!invState.ok)$("iv_msg").innerHTML='<div class="errbox">אין חיבור לחשבונית ירוקה — ראה הודעה למעלה.</div>';
+    giDraftOk();
     return;
   }
   if(invState.view==="done"){
