@@ -3022,6 +3022,8 @@ function incClassify(line,docDesc){
   if(eq)return "equip";
   if(/ימי\s*נסיע/.test(t))return null;
   if(fz(w,K_FUEL))return "fuel";
+  /* חשבונית שכולה השכרת רכב: גם שורה שכתוב בה רק "יומית" / "ימי עבודה" היא הרכב */
+  if(/^\s*(השאלת|השכרת)\s+רכב/.test(docDesc||"")&&!/\+|פולר|puller|צלם|פוקוס|focus/i.test(docDesc)&&/^\s*(\d+(\.\d+)?\s*)?(יומית|יומיות|(ימי|יום)\s*עבודה)\s*$/.test(t))return "car";
   if(labor||/הכנה|יומית|שכר|חילוף|(ימי|יום)\s*עבודה|תוספות\s*אחרות/.test(t))return null;
   if(fz(dw,K_CAR))return "car";
   if(fz(dw,K_MON)||fz(dw,K_VID))return "equip";
