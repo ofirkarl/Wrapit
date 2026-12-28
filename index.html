@@ -3006,7 +3006,7 @@ function incClassify(line,docDesc){
   if(eq)return "equip";
   if(/ימי\s*נסיע/.test(t))return null;
   if(fz(w,K_FUEL))return "fuel";
-  if(labor||/הכנה|יומית|שכר|חילוף/.test(t))return null;
+  if(labor||/הכנה|יומית|שכר|חילוף|(ימי|יום)\s*עבודה|תוספות\s*אחרות/.test(t))return null;
   if(fz(dw,K_CAR))return "car";
   if(fz(dw,K_MON)||fz(dw,K_VID))return "equip";
   if(fz(dw,K_GEAR))return "review";
@@ -3632,7 +3632,7 @@ async function loadInc(from,to){
   if(!from||!to||from>to){msg.innerHTML='<div class="errbox">בחר טווח תאריכים תקין.</div>';return}
   btn.disabled=true;msg.innerHTML='<div class="note"><span class="spin" style="display:inline-block;vertical-align:middle"></span> קורא חשבוניות מחשבונית ירוקה…</div>';
   try{
-    const p=await giCall("search_documents",{fromDate:from,toDate:to,types:[320]});
+    const p=await giCall("search_documents",{fromDate:from,toDate:to,types:[305,320]}); // חשבונית מס + חשבונית מס/קבלה. בלי 400 (קבלה על 305 = ספירה כפולה) ובלי 330 (זיכוי, חוזר בסכום חיובי)
     const lines=[];
     for(const d of (p&&p.documents)||[]){if(d.currency&&d.currency!=="ILS")continue;
       for(const l of d.lines||[]){if(!incClassify(l.description,d.description))continue;
