@@ -121,6 +121,14 @@ tr.pgsum,.rcard.pgsum{background:color-mix(in srgb,var(--pc) 9%,transparent)}
 #cmpBody td.num,#cmpBody th.num{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}#cmpBody tr.diff td{background:var(--warn-soft,#fdf1df)}#cmpBody tr.diff td.num b{color:var(--warn)}#cmpBody td.miss{color:var(--muted)}
 #cmpBody tfoot td{font-weight:700;border-bottom:0}#cmpBody tfoot tr.vat td{font-weight:400;color:var(--muted);font-size:13px}#cmpBody .cmpbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 button.futnote{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;font-size:12px;font-weight:400;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;min-height:0}
+.cnseg{margin-bottom:12px}.cnk{grid-template-columns:1fr 1fr}.cnk .sub{font-size:13px}.cnbad{color:var(--err);font-weight:600}.cnok{color:var(--ok);font-weight:600}
+.cnf{margin-top:8px}.cnb{padding:0 12px 10px}.cnh{margin-top:18px}
+.cnrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.cnrow .cnn{display:grid;min-width:0;overflow-wrap:anywhere}.cnrow .sub{font-size:12px;color:var(--muted)}.cnadd{min-height:44px}.cnbar{position:relative;display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--up,var(--bg));margin:4px 0 6px}.cnbar i{display:block;height:100%}.cnbar u{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+.cnsrc>i{flex:none;width:12px;height:12px;border-radius:3px}.cnsrc .cnn{flex:1}.cnsrc b{display:inline-flex;align-items:center;gap:4px}div.cnsrc{cursor:default}
+.cnres~.note{margin-bottom:6px}.cnres{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;font-size:17px}.cnres>span{display:grid}.cnres .sub{font-weight:400}.cnres b{font-size:20px}
+#ovCn .grid{grid-template-columns:1fr 1fr}.cnstart{display:flex;gap:10px;justify-content:center;margin-top:10px}
+.cnbal{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .inchead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.inchead h3{margin:0}
 .difffold{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))!important}
 .difffold>summary{font-weight:700}
@@ -1586,6 +1594,14 @@ body{overflow-x:clip}
     <button type="button" class="btn ghost icon fX" id="idX" aria-label="סגור"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="idT"></h2><div class="sub" id="idS"></div>
     <div id="idBody"></div>
+  </div>
+</div>
+<div class="ov" id="ovCn" role="dialog" aria-modal="true" aria-labelledby="cnT">
+  <div class="dlg xdlg" style="max-width:460px">
+    <button type="button" class="btn ghost icon fX" id="cnX" aria-label="סגור"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="cnT"></h2>
+    <div id="cnBody"></div>
+    <div class="foot" id="cnFoot"></div>
   </div>
 </div>
 <div class="ov" id="ovConfirm" role="alertdialog" aria-modal="true" aria-labelledby="cTitle">
@@ -3553,8 +3569,185 @@ function extParse(txt){const out=[];for(const raw of String(txt).split(/\n/)){co
   let m=line.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/),date="";if(m)date=`${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;else{m=line.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\b/);if(m){let y=+m[3];if(y<100)y+=2000;date=`${y}-${pad(+m[2])}-${pad(+m[1])}`}}
   if(!date)continue;const rest=line.replace(m[0]," ");const nums=[...rest.matchAll(/₪?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/g)].map(x=>parseFloat(x[1].replace(/,/g,""))).filter(n=>n>0);
   if(!nums.length)continue;const amount=nums[nums.length-1];const desc=rest.replace(/₪?\s*\d[\d,]*(?:\.\d+)?/g," ").replace(/\s+/g," ").trim();out.push({date,desc:desc||"השכרת ציוד",amount})}return out}
+/* ---------- נטו רכב: כמה הרכב צריך להכניס בחודש כדי לכסות את כל מה שהוא עולה ---------- */
+// הנתונים ב-settings.carNet בלבד (פרטיים). כאן רק ברירות מחדל כלליות
+const CN_DEF={buy:"",dep:15,tax:"",nil:12.83,health:5.17,vat:18,assets:[],fixed:[],once:[],loans:[],prime:[]};
+const CN_NIDED=.52; // החלק של הביטוח הלאומי שמוכר כניכוי
+function cnGet(){return {...CN_DEF,...(S.settings.carNet||{})}}
+function cnAddM(d,n){const [y,m,dd]=d.split("-").map(Number),t=y*12+m-1+n,yy=Math.floor(t/12),mm=t%12,last=new Date(yy,mm+1,0).getDate();return yy+"-"+pad(mm+1)+"-"+pad(Math.min(dd,last))}
+function cnMonths(a,b){if(!a||b<a)return 0;const [y,m]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);let n=(y2-y)*12+m2-m;if(cnAddM(a,n)>b)n--;return Math.max(0,n)}
+function cnPrime(P,d){const L=P.filter(p=>p.date).sort((a,b)=>a.date.localeCompare(b.date));let r=L.length?num(L[0].rate):0;for(const p of L)if(p.date<=d)r=num(p.rate);return r}
+function cnRate(l,P,d){return l.mode==="fix"?num(l.pct):Math.max(0,cnPrime(P,d)+(l.mode==="plus"?1:-1)*num(l.pct))}
+// שפיצר: בכל תשלום הריבית לפי הפריים באותו תאריך, וההחזר מחושב מחדש על היתרה והתשלומים שנותרו
+function cnLoan(l,P,to){let bal=num(l.amount);const n=Math.round(num(l.n)),out=[];if(!l.first||!n)return {bal,rows:out,n};
+  for(let i=0;i<n;i++){const d=cnAddM(l.first,i);if(d>to)break;const r=cnRate(l,P,d)/1200,k=n-i,pay=r?bal*r/(1-Math.pow(1+r,-k)):bal/k,int=bal*r;bal=Math.max(0,bal-(pay-int));out.push({d,pay,int,bal})}
+  return {bal,rows:out,n,end:cnAddM(l.first,n-1)}}
+// חישוב לשנה שנבחרה: תשלומים, חידושים וריבית בפועל לפי הלוח של אותה שנה
+function cnCalc(C,lines,today,Y){
+  const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),y0=Y+"-01-01",y1=Y+"-12-31",dn=(a,b)=>Math.max(0,Math.round((parseD(b)-parseD(a))/864e5)),since=C.buy||"0000";
+  const nl=num(C.nil)/100,m=num(C.tax)/100*(1-CN_NIDED*nl)+nl+num(C.health)/100,nextY=+Y+1+"-01-01",tom=ymd(new Date(parseD(today).getTime()+36*36e5));
+  const from=C.buy>y0?C.buy:y0,own=C.buy>y1?0:dn(from,nextY),mN=own?12-(+from.slice(5,7))+1:0;
+  // חד פעמי עם תאריך נכנס לשנה שלו; בלי תאריך מתחלק שווה על הימים מאז הקנייה
+  const und=sum(C.once.filter(o=>!o.date),o=>num(o.amount)),life=C.buy?Math.max(1,dn(C.buy,tom)):365;
+  const loans=C.loans.map(l=>{const all=cnLoan(l,C.prime,"9999"),past=all.rows.filter(r=>r.d<=today),yr=all.rows.filter(r=>r.d>=y0&&r.d<=y1),now=all.rows.find(r=>r.d.slice(0,7)===today.slice(0,7));
+    return {l,pay:now?now.pay:0,yPay:sum(yr,r=>r.pay),yInt:sum(yr,r=>r.int),bal:past.length?past[past.length-1].bal:num(l.amount),paidInt:sum(past,r=>r.int),left:all.n-past.length,end:all.end}});
+  // פחת בקו ישר מתאריך הרכישה, עד 100%
+  const rate=num(C.dep)/100,depTo=d=>sum(C.assets,a=>{const s=a.date||C.buy;return s&&s<d?num(a.amount)*Math.min(1,dn(s,d)/365*rate):0});
+  // הוצאה שנתית נספרת במלואה בכל תאריך חידוש מאז הקנייה
+  const times=(f,a,b)=>{const md=(f.date||C.buy||"").slice(5);if(!md||!C.buy)return 0;let n=0;for(let y=+C.buy.slice(0,4);y<=+b.slice(0,4);y++){const d=y+"-"+md;if(d>=C.buy&&d>=a&&d<=b)n++}return n};
+  const fixed=C.fixed.map(f=>({f,v:own?num(f.amount)*times(f,y0,y1):0})),onceY=own?sum(C.once.filter(o=>o.date&&o.date>=y0&&o.date<=y1),o=>num(o.amount))+und*own/life:0;
+  const loanY=sum(loans,x=>x.yPay),intY=sum(loans,x=>x.yInt),fixY=sum(fixed,x=>x.v),depY=own?depTo(nextY)-depTo(y0):0;
+  const cost=loanY+fixY+onceY,ded=fixY+onceY+depY+intY,need=cost>ded?(cost-m*ded)/(1-m):cost;
+  const car=(a,b)=>sum(lines,l=>l.date>=a&&l.date<=b?sum(l.parts.filter(p=>p.cat==="car"),p=>p.amount):0);
+  const inc=car(since,today),fixAll=sum(C.fixed,f=>num(f.amount)*times(f,since,today)),onceAll=und+sum(C.once.filter(o=>o.date&&o.date<=today),o=>num(o.amount)),intAll=sum(loans,x=>x.paidInt),depAll=depTo(today),pre=inc-fixAll-onceAll-intAll-depAll,tax=Math.max(0,pre*m);
+  const cur=Y===today.slice(0,4),incY=own?car(from,y1):0,elapsed=cur?Math.max(1,+today.slice(5,7)-(+from.slice(5,7))+1):mN;
+  const mixed=sum(lines.filter(l=>l.cat==="review"&&l.date>=from&&l.date<=y1&&/רכב/.test(l.line+" "+l.doc)),l=>l.amount);
+  return {m,own,mN,need,gross:need*(1+num(C.vat)/100),cost,ded,loanY,intY,fixed,fixY,onceY,depY,taxY:need-cost,loans,incY,avg:elapsed?incY/elapsed:0,inc,fixAll,onceAll,intAll,depAll,pre,tax,net:pre-tax,bal:sum(loans,x=>x.bal),mixed}}
+/* ימי רכב מהאפליקציה: "עבדת, עוד בלי חשבונית מס" ו"מתוכננים". מה שכבר בחשבונית מס שנטענה לא נספר שוב */
+const cnW=s=>new Set(incWords(baseName(s)).filter(w=>w.length>1&&!["בעמ","בע","עונה"].includes(w)));
+function cnLike(a,b){const A=cnW(a),B=cnW(b);if(!A.size||!B.size)return false;let n=0;for(const w of A)if(B.has(w))n++;return n/A.size>=.6}
+function cnDays(lines,today,Y){
+  const track=S.settings.incTrackFrom||today,all=[...S.rows.values()].filter(r=>r.kind==="work"&&r.date&&r.car).map(r=>{const c=calcFor(r)||{};return {r,car:num(c.car),eq:num(c.equip),due:isDue(r)}}).sort((a,b)=>a.r.date.localeCompare(b.r.date));
+  // רכב חודשי: פעם אחת להפקה בחודש, גם אם סומן בכמה ימים
+  const seen=new Set(),days=[],noAmt=[];
+  for(const x of all){const ym=billYm(x.r),k=(baseName(x.r.production)||x.r.id)+"|"+ym,mon=x.car>CAR_MONTH_MIN;
+    if(!x.car){if(ym.slice(0,4)===Y&&(!x.due||x.r.date>=track))noAmt.push(x);continue}
+    if(mon){if(seen.has(k))continue;seen.add(k)}
+    days.push({...x,ym,mon,k})}
+  const G=new Map();for(const x of days){if(!x.due||x.r.date<track)continue;const k=x.r.invDoc?"d"+docKey(x.r.invDoc):x.k+"|"+(x.r.invoice?1:0)+(x.r.paid?1:0);if(!G.has(k))G.set(k,[]);G.get(k).push(x)}
+  // קבוצה מכוסה = שורה בחשבונית מס עם אותו סכום ואותה הפקה או לקוח, מתאריך העבודה והלאה. כל שורה מכסה קבוצה אחת
+  const used=new Set(),open=[],lost=[];
+  const cand=lines.map((l,i)=>({l,i,car:l.parts.filter(p=>p.cat==="car").reduce((s,p)=>s+p.amount,0),mix:l.cat==="review"&&/רכב/.test(l.line+" "+l.doc)})).filter(x=>x.car||x.mix);
+  for(const L of [...G.values()].sort((a,b)=>a[0].r.date.localeCompare(b[0].r.date))){
+    const r=L[0].r,sum=L.reduce((s,x)=>s+x.car,0),eq=L.reduce((s,x)=>s+x.eq,0),cl=[r.inv&&r.inv.clientName,r.invDoc&&r.invDoc.client,r.company].filter(Boolean);
+    const near=cand.filter(x=>!used.has(x.i)&&x.l.date>=r.date&&(cnLike(r.production,x.l.doc)||cl.some(c=>cnLike(c,x.l.client))));
+    const hit=near.find(x=>Math.abs(x.car-sum)<=1.01||(x.mix&&Math.abs(x.l.amount-sum-eq)<=1.01));
+    if(hit){used.add(hit.i);continue}
+    const g={L,r,sum,ym:L[0].ym,maybe:near.length?near[0].l.number:""};(L.every(x=>x.r.paid)?lost:open).push(g)}
+  const inY=x=>x.ym.slice(0,4)===Y,plan=days.filter(x=>!x.due&&inY(x)),o=open.filter(inY),t=lost.filter(inY),s=(a,f)=>a.reduce((n,x)=>n+f(x),0);
+  // מחיר יום רכב רגיל: ברירת המחדל מההגדרות, ואם אין, המחיר השכיח בימים האחרונים
+  let rate=num(actSettings().carRate);if(!rate||rate>CAR_MONTH_MIN){const n=new Map();for(const x of days.filter(x=>!x.mon).slice(-20))n.set(x.car,(n.get(x.car)||0)+1);rate=[...n].sort((a,b)=>b[1]-a[1]||b[0]-a[0]).map(x=>x[0])[0]||0}
+  return {plan,planSum:s(plan,x=>x.car),open:o,openSum:s(o,x=>x.sum),openN:s(o,x=>x.L.length),lostSum:s(t,x=>x.sum),noAmt,rate,track}}
+const CN_K={assets:{t:"רכב ואיבזור",one:"פריט",f:["name","date","amount"],dl:"תאריך רכישה",al:"מחיר לפני מע״מ"},
+  fixed:{t:"הוצאות קבועות לשנה",one:"הוצאה קבועה",f:["name","date","amount"],dl:"תאריך חידוש",al:"סכום לשנה"},
+  once:{t:"הוצאות חד פעמיות",one:"הוצאה חד פעמית",f:["name","date","amount"],dl:"תאריך (לא חובה)",al:"סכום לפני מע״מ"},
+  loans:{t:"הלוואות",one:"הלוואה",f:["name","amount","first","n","rate"],al:"סכום ההלוואה"},
+  prime:{t:"ריבית פריים",one:"שינוי פריים",f:["date","rate"],dl:"בתוקף מתאריך"}};
+const cnD=d=>d?d.split("-").reverse().join("/"):"";
+const cnSeg=()=>`<div class="seg cnseg" role="group" aria-label="תצוגה">${[["","הכנסות"],["net","נטו רכב"]].map(([k,t])=>`<button type="button" data-cntab="${k}" aria-pressed="${(S.incTab||"")===k}">${t}</button>`).join("")}</div>`;
+function cnSave(p,msg){S.settings.carNet={...(S.settings.carNet||{}),...p};putSettings().catch(saveFail);renderInc();if(msg)toast(msg)}
+function cnRow(k,x,i,R){
+  let a="",sub="",v="";
+  if(k==="prime"){a="מ-"+cnD(x.date);v=num(x.rate)+"%"}
+  else if(k==="loans"){const r=R.loans[i];a=x.name||"הלוואה";v=money(r.bal);sub=r.pay?`${money(r.pay)} לחודש · נשארו ${r.left} תשלומים`:r.left>0?"":"הסתיימה"}
+  else{a=x.name||"";v=money(num(x.amount));sub=k==="fixed"&&x.date?"חידוש "+cnD(x.date).slice(0,5):cnD(x.date)}
+  return `<button type="button" class="cnrow" data-cned="${k}" data-i="${i}"><span class="cnn">${esc(a)}${sub?`<span class="sub">${esc(sub)}</span>`:""}</span><b class="num">${v}</b></button>`}
+function renderCarNet(box){
+  const has=!!S.settings.carNet,C=cnGet(),today=ymd(new Date()),seg=cnSeg();
+  if(!has){box.innerHTML=`${seg}<div class="empty"><div style="font-weight:600;color:var(--ink)">עוד אין נתוני רכב</div><div class="cnstart"><button type="button" class="btn primary" id="cnImp">ייבוא נתונים</button><button type="button" class="btn" id="cnNew">הזנה ידנית</button></div></div>`;
+    $("cnImp").onclick=cnImport;$("cnNew").onclick=()=>cnSave({tax:""});return}
+  const Y=S.month.slice(0,4),L0=incLines(),R=cnCalc(C,L0,today,Y),D=cnDays(L0,today,Y),GI=S.settings.giIncome,open=S.cnOpen||(S.cnOpen=new Set());
+  // שקלים שלמים: היעד מעוגל למעלה, והשורה האחרונה בכל פירוט משלימה כך שהסכום תמיד מתאים
+  const need=ceilSh(R.need),r=Math.round,incY=r(R.incY),opn=r(D.openSum),pln=r(D.planSum),all=incY+opn+pln,diff=all-need,dd=n=>n===1?"יום אחד":n+" ימים";
+  const warn=[];
+  if(!C.buy)warn.push("חסר תאריך קנייה");
+  if(!num(C.tax))warn.push("בלי מדרגת מס, היעד לא כולל מס הכנסה");
+  if(C.loans.some(l=>l.mode!=="fix")&&!C.prime.length)warn.push("חסרה ריבית פריים");
+  if(!GI||!GI.lines)warn.push("עוד לא נטענו חשבוניות");else if(C.buy&&GI.from>C.buy&&GI.from.slice(0,4)>=Y)warn.push("חשבוניות נטענו רק מ-"+cnD(GI.from));
+  if(D.lostSum)warn.push(money(D.lostSum)+" מימים ששולמו לא נמצאו בחשבוניות שנטענו, ולא נספרו");
+  const line=(a,v,c)=>`<tr${c?` class="${c}"`:""}><td>${a}</td><td class="num">${v}</td></tr>`,neg=v=>v?`<span dir="ltr">−${money(v)}</span>`:money(0);
+  const P=[["החזרי הלוואות",r(R.loanY)],...R.fixed.map(x=>[x.f.name||"הוצאה קבועה",r(x.v)]),["הוצאות חד פעמיות",r(R.onceY)]].filter(x=>x[1]);
+  const taxY=need-P.reduce((s,x)=>s+x[1],0);if(R.taxY>=1)P.push(["מס משוער",taxY]);else if(P.length)P[P.length-1][1]+=taxY;
+  const src=(k,c,t,sub,v)=>`<${k?`button type="button" data-cnd="${k}"`:"div"} class="cnrow cnsrc"><i style="background:${c}"></i><span class="cnn">${t}<span class="sub">${sub}</span></span><b class="num">${money(v)}${k?ico("chevl",14):""}</b></${k?"button":"div"}>`;
+  const bw=v=>`${(Math.max(0,v)/Math.max(all,need,1)*100).toFixed(2)}%`;
+  const inc=r(R.inc),exp=r(R.fixAll+R.onceAll),int=r(R.intAll),dep=r(R.depAll),pre=inc-exp-int-dep,tax=r(R.tax);
+  const fold=(k,t,s,h)=>`<details class="fold cnf" data-cnf="${k}"${open.has(k)?" open":""}><summary><span>${t}</span><span class="sum">${s}</span></summary><div class="cnb">${h}</div></details>`;
+  const list=k=>{const L=C[k].map((x,i)=>[x,i]).sort((a,b)=>k==="prime"?b[0].date.localeCompare(a[0].date):0);
+    return L.map(([x,i])=>cnRow(k,x,i,R)).join("")+`<button type="button" class="linkbtn cnadd" data-cned="${k}" data-i="-1">+ ${CN_K[k].one}</button>`};
+  const tot=k=>money(C[k].reduce((s,x)=>s+num(x.amount),0)),pr=cnPrime(C.prime,today);
+  box.innerHTML=!R.own?`${seg}<div class="note">הרכב נקנה ב-${cnD(C.buy)}. אין יעד לשנת ${Y}.</div>`:`${seg}<div class="inchead"><h3>יעד לשנת ${Y}</h3></div>
+    <div class="dkpis cnk"><div class="tile main"><div class="l">לפני מע״מ</div><div class="v">${money(need)}</div><div class="sub">${money(R.need/R.mN)} לחודש</div></div>
+      <div class="tile"><div class="l">כולל מע״מ</div><div class="v">${money(R.gross)}</div><div class="sub">${money(R.gross/R.mN)} לחודש</div></div></div>
+    <div class="inchead"><h3>מול היעד, לפני מע״מ</h3></div>
+    <div class="cnbar" aria-hidden="true"><i style="width:${bw(incY)};background:var(--c-car)"></i><i style="width:${bw(opn)};background:var(--y2)"></i><i style="width:${bw(pln)};background:var(--y1)"></i>${all>need?`<u style="inset-inline-start:${bw(need)}"></u>`:""}</div>
+    ${src("","var(--c-car)","בחשבונית מס",[incY?`ממוצע ${money(R.avg)} לחודש`:"",GI&&GI.to?"נטען עד "+cnD(GI.to):""].filter(Boolean).join(" · "),incY)}
+    ${src(D.openN?"open":"","var(--y2)","עבדת, בלי חשבונית מס",dd(D.openN),opn)}
+    ${src(D.plan.length?"plan":"","var(--y1)","ימים מתוכננים",dd(D.plan.length),pln)}
+    <div class="cnres ${diff<0?"cnbad":"cnok"}"><span>${diff<0?"חסר":diff?"עודף":"בדיוק ביעד"}${diff<0&&D.rate?`<span class="sub">כ-${Math.ceil(-diff/D.rate)} ימי רכב לפי ${money(D.rate)} ליום</span>`:""}</span><b class="num">${money(Math.abs(diff))}</b></div>
+    ${D.noAmt.length?`<div class="note">${dd(D.noAmt.length)} עם רכב בלי מחיר לא נספרו. <button type="button" class="linkbtn" data-cnd="noamt">לימים</button></div>`:""}
+    ${R.mixed?`<div class="note">${money(R.mixed)} בשורות רכב + ציוד שלא פוצלו לא נספרו. <button type="button" class="linkbtn" id="cnMix">לפיצול</button></div>`:""}
+    ${warn.map(w=>`<div class="note">${w}</div>`).join("")}
+    ${fold("why","ממה מורכב היעד",money(need),`<table class="itbl"><tbody>${P.map(x=>line(esc(x[0]),money(x[1]))).join("")}</tbody><tfoot>${line("יעד לפני מע״מ",money(need),"totrow")}</tfoot></table>`)}
+    ${fold("sum","מאז הקנייה עד היום","נקי "+(pre-tax<0?neg(tax-pre):money(pre-tax)),`<table class="itbl"><tbody>${line("הכנסות",money(inc))+line("הוצאות",neg(exp))+line("ריבית",neg(int))+line("פחת",neg(dep))+line("מס משוער",neg(tax))}</tbody><tfoot>${line("נקי",pre-tax<0?neg(tax-pre):money(pre-tax),"totrow")}</tfoot></table>${C.loans.length?`<div class="cnbal"><span>יתרת הלוואות</span><b class="num">${money(R.bal)}</b></div>`:""}`)}
+    <div class="inchead cnh"><h3>נתונים</h3></div>
+    ${fold("assets",CN_K.assets.t,tot("assets"),list("assets"))}
+    ${fold("fixed",CN_K.fixed.t,tot("fixed"),list("fixed"))}
+    ${fold("once",CN_K.once.t,tot("once"),list("once"))}
+    ${fold("loans",CN_K.loans.t,"יתרה "+money(R.bal),list("loans"))}
+    ${fold("prime",CN_K.prime.t,C.prime.length?pr+"%":"",list("prime"))}
+    ${fold("gen","קנייה, מס ופחת",num(C.tax)?"מס "+num(C.tax)+"%":"",[["תאריך קנייה",cnD(C.buy)||"—"],["מדרגת מס",num(C.tax)?num(C.tax)+"%":"—"],["ביטוח לאומי ובריאות",r((num(C.nil)+num(C.health))*100)/100+"%"],["פחת לשנה",num(C.dep)+"%"],["מע״מ",num(C.vat)+"%"]].map(([a,v])=>`<button type="button" class="cnrow" data-cned="gen"><span class="cnn">${a}</span><b class="num">${v}</b></button>`).join(""))}
+    <div class="hint">המס הוא הערכה בלבד. הוצאה קבועה נספרת לפי הסכום הנוכחי גם בשנים קודמות.</div>`;
+  box.onclick=null;
+  box.querySelectorAll("[data-cnf]").forEach(d=>d.addEventListener("toggle",()=>{d.open?open.add(d.dataset.cnf):open.delete(d.dataset.cnf)}));
+  box.querySelectorAll("[data-cnd]").forEach(b=>b.onclick=()=>cnDetail(b.dataset.cnd,D));
+  box.querySelectorAll("[data-cned]").forEach(b=>b.onclick=()=>cnEdit(b.dataset.cned,+b.dataset.i));
+  if($("cnMix"))$("cnMix").onclick=()=>{S.incTab="";renderInc();const f=$("incRev");if(f){f.open=true;f.scrollIntoView({block:"start"})}};
+}
+// פירוט הימים שמרכיבים את הסכום; לחיצה על יום פותחת אותו
+function cnDetail(k,D){
+  const row=(x,v)=>`<tr data-incrow="${esc(x.r.id)}" tabindex="0"><td>${cnD(x.r.date).slice(0,5)}</td><td><b>${esc(x.r.production||"")}</b>${x.r.company?`<div class="sub">${esc(x.r.company)}</div>`:""}${x.mon?'<div class="sub">רכב חודשי</div>':""}</td><td class="num">${v}</td></tr>`;
+  const L=k==="open"?D.open.flatMap(g=>g.L.map((x,i)=>[x,i?"":[g.r.invDoc&&g.r.invDoc.number?"חשבון עסקה #"+g.r.invDoc.number:g.r.invoice||g.r.invDoc?"סומנה חשבונית":"עוד לא הוצא חשבון",g.maybe?`אולי כבר בחשבונית #${g.maybe}`:""].filter(Boolean).join(" · ")])):(k==="plan"?D.plan:D.noAmt).map(x=>[x,""]),tot=k==="open"?D.openSum:D.planSum;
+  $("idT").textContent={open:"עבדת, בלי חשבונית מס",plan:"ימים מתוכננים עם רכב",noamt:"רכב בלי מחיר"}[k];$("idS").textContent=k==="open"?"ימי רכב מ-"+cnD(D.track):"";
+  $("idBody").innerHTML=`<table><colgroup><col style="width:64px"><col><col style="width:96px"></colgroup><tbody>${L.map(([x,h])=>(h?`<tr class="ygrp"><td colspan="3">${esc(h)}</td></tr>`:"")+row(x,x.car?money(x.car):"—")).join("")}</tbody>${k==="noamt"?"":`<tfoot><tr><td colspan="2">סה״כ</td><td class="num">${money(tot)}</td></tr></tfoot>`}</table>`;
+  $("idBody").onclick=e=>{const tr=e.target.closest("tr[data-incrow]"),r=tr&&S.rows.get(tr.dataset.incrow);if(r){closeOv("ovIncD");openForm(r)}};
+  openOv("ovIncD");$("idBody").scrollTop=0}
+function cnTabs(box){box.querySelectorAll("[data-cntab]").forEach(b=>b.onclick=()=>{if((S.incTab||"")===b.dataset.cntab)return;S.incTab=b.dataset.cntab;renderInc();navSync();if(S.incTab)syncFromCalendar({year:true})})}
+function cnDlg(title,body,foot){$("cnT").textContent=title;$("cnBody").innerHTML=body;$("cnFoot").innerHTML=foot;openOv("ovCn")}
+function cnEdit(k,i){
+  const C=cnGet(),nf=(id,l,v,x="")=>fld(l,inp(id,v,"number",`step="any" min="0" inputmode="decimal" ${x}`));
+  const foot=del=>`${del?'<button type="button" class="btn danger" id="cnDel">מחק</button>':"<span></span>"}<div class="r"><button type="button" class="btn" id="cnNo">ביטול</button><button type="button" class="btn primary" id="cnOk">שמור</button></div>`;
+  const v=id=>$(id).value.trim();
+  if(k==="gen"){
+    cnDlg("קנייה, מס ופחת",`<div class="grid">${fld("תאריך קנייה",inp("cn_buy",C.buy,"date"),"full")}${nf("cn_tax","מדרגת מס %",C.tax)}${nf("cn_dep","פחת לשנה %",C.dep)}${nf("cn_nil","ביטוח לאומי %",C.nil)}${nf("cn_health","ביטוח בריאות %",C.health)}${nf("cn_vat","מע״מ %",C.vat)}</div>`,foot(false));
+    $("cnOk").onclick=()=>{const o={buy:v("cn_buy")};for(const f of ["tax","dep","nil","health","vat"]){const s=v("cn_"+f);if(num(s)<0||num(s)>=(f==="vat"||f==="dep"?101:60)){toast("אחוז לא תקין");return}o[f]=s===""?"":num(s)}closeOv("ovCn");cnSave(o,"נשמר")};
+  }else{
+    const K=CN_K[k],x=i>=0?C[k][i]:{mode:"minus"};if(!x)return;
+    const F={name:()=>fld("שם",inp("cn_name",x.name,"text",'autocomplete="off"'),"full"),date:()=>fld(K.dl,inp("cn_date",x.date,"date")),amount:()=>nf("cn_amount",K.al,x.amount),
+      first:()=>fld("תשלום ראשון",inp("cn_first",x.first,"date")),n:()=>fld("מספר תשלומים",inp("cn_n",x.n,"number",'step="1" min="1" inputmode="numeric"')),
+      rate:()=>k==="prime"?nf("cn_rate","פריים %",x.rate):fld("ריבית",`<select id="cn_mode">${[["minus","פריים פחות"],["plus","פריים ועוד"],["fix","קבועה"]].map(([a,b])=>`<option value="${a}"${x.mode===a?" selected":""}>${b}</option>`).join("")}</select>`)+nf("cn_pct","%",x.pct)};
+    cnDlg((i>=0?"עריכת ":"הוספת ")+K.one,`<div class="grid">${K.f.map(f=>F[f]()).join("")}</div>`,foot(i>=0));
+    $("cnOk").onclick=()=>{const o={};
+      for(const f of K.f){if(f==="rate"&&k==="loans"){o.mode=$("cn_mode").value;o.pct=num(v("cn_pct"))}else o[f]=["amount","n","rate"].includes(f)?num(v("cn_"+f)):v("cn_"+f)}
+      const miss="name" in o&&!o.name?"חסר שם":"amount" in o&&!(o.amount>0)?"חסר סכום":k==="loans"&&(!o.first||!(o.n>=1&&o.n<=600))?"חסר תאריך או מספר תשלומים":(k==="prime"||k==="fixed"||k==="assets")&&!o.date?"חסר תאריך":k==="prime"&&!(o.rate>=0&&o.rate<30&&v("cn_rate")!=="")?"חסרה ריבית":"";
+      if(miss){toast(miss);return}
+      if(o.n)o.n=Math.round(o.n);const L=[...C[k]];if(i>=0)L[i]=o;else L.push(o);closeOv("ovCn");cnSave({[k]:L},"נשמר")};
+    if($("cnDel"))$("cnDel").onclick=()=>{closeOv("ovCn");cnSave({[k]:C[k].filter((_,j)=>j!==i)});
+      toastUndo("נמחק",()=>{const L=[...cnGet()[k]];L.splice(i,0,x);cnSave({[k]:L},"שוחזר")})};
+  }
+  $("cnNo").onclick=()=>closeOv("ovCn");
+}
+// ייבוא חד פעמי: קובץ או הדבקה. הנתונים נבדקים, מוצגים לאישור, ורק אז נשמרים
+function cnParse(txt){
+  let j;try{j=JSON.parse(String(txt).trim())}catch(e){return null}
+  const c=j&&j.app==="wrapit-car"&&j.carNet;if(!c||typeof c!=="object")return null;
+  const d=s=>/^\d{4}-\d\d-\d\d$/.test(s||"")?s:"",n=v=>Math.max(0,num(v)),t=s=>String(s||"").slice(0,60),A=(k,f)=>(Array.isArray(c[k])?c[k]:[]).slice(0,100).map(f);
+  const o={buy:d(c.buy),assets:A("assets",x=>({name:t(x.name),date:d(x.date),amount:n(x.amount)})),fixed:A("fixed",x=>({name:t(x.name),date:d(x.date),amount:n(x.amount)})),once:A("once",x=>({name:t(x.name),date:d(x.date),amount:n(x.amount)})),
+    loans:A("loans",x=>({name:t(x.name),amount:n(x.amount),first:d(x.first),n:Math.min(600,Math.round(n(x.n))),mode:["minus","plus","fix"].includes(x.mode)?x.mode:"fix",pct:n(x.pct)})),prime:A("prime",x=>({date:d(x.date),rate:n(x.rate)})).filter(x=>x.date)};
+  for(const f of ["dep","tax","nil","health","vat"])if(c[f]!==undefined&&c[f]!=="")o[f]=n(c[f]);
+  return o}
+function cnImport(){
+  cnDlg("ייבוא נתוני רכב",`<div class="grid"><div class="full"><button type="button" class="btn" id="cnFileB">בחירת קובץ</button><input type="file" id="cnFile" accept="application/json,.json,text/plain" hidden></div>${fld("או הדבקה",'<textarea id="cnTxt" rows="4" dir="ltr"></textarea>',"full")}</div>`,`<span></span><div class="r"><button type="button" class="btn" id="cnNo">ביטול</button><button type="button" class="btn primary" id="cnOk">המשך</button></div>`);
+  const go=async txt=>{const o=cnParse(txt);if(!o){toast("הנתונים לא זוהו");return}
+    const row=(a,b)=>`<div class="cnbal"><span>${esc(a)}</span><b class="num">${b}</b></div>`,L=(k,f)=>o[k].map(x=>row(x.name||CN_K[k].one,f(x))).join("");
+    closeOv("ovCn");
+    const ok=await confirmDlg("לשמור את הנתונים?",(o.buy?row("תאריך קנייה",cnD(o.buy)):"")+L("assets",x=>money(x.amount))+L("fixed",x=>money(x.amount)+" לשנה")+L("once",x=>money(x.amount))+L("loans",x=>money(x.amount)+" · "+x.n+" תשלומים")+(o.prime.length?row("שינויי פריים",o.prime.length):"")+(o.tax?row("מדרגת מס",o.tax+"%"):""),"שמור");
+    if(ok)cnSave(o,"נשמר")};
+  $("cnFileB").onclick=()=>$("cnFile").click();$("cnFile").onchange=async()=>{const f=$("cnFile").files[0];$("cnFile").value="";if(f)go(await f.text())};
+  $("cnOk").onclick=()=>go($("cnTxt").value);$("cnNo").onclick=()=>closeOv("ovCn");
+}
 function renderInc(){
   const y=S.month.slice(0,4),box=$("incBox");
+  if(S.incTab==="net"){renderCarNet(box);cnTabs(box);return}
   /* מהאפליקציה: השכרות ציוד (לפי שם הציוד) + רכב שלי מימי עבודה */
   const AC=["car","equip"];const ms=[];const T={};AC.forEach(c=>T[c]=0);
   for(let i=1;i<=12;i++){const ym=y+"-"+pad(i);const row={};AC.forEach(c=>row[c]=0);
@@ -3572,7 +3765,7 @@ function renderInc(){
     const rev=L.filter(l=>l.cat==="review");
     const cell=v=>v?money(v):"—";
     gi=incDash(L,yrs,sum,inc,rev)+`
-      <details class="fold" style="margin-top:12px"${rev.length?"":" hidden"}><summary><span>לבדיקה שלך (${rev.length})</span><span class="sum">${rev.length?money(rev.reduce((s,l)=>s+l.amount,0))+" ממתינים להחלטה":"הכל מסודר"}</span></summary>`+
+      <details class="fold" id="incRev" style="margin-top:12px"${rev.length?"":" hidden"}><summary><span>לבדיקה שלך (${rev.length})</span><span class="sum">${rev.length?money(rev.reduce((s,l)=>s+l.amount,0))+" ממתינים להחלטה":"הכל מסודר"}</span></summary>`+
       (rev.length?`<div class="hint" style="margin-bottom:6px">שורות שלא בטוח לאן הן שייכות. בחר קטגוריה לכל שורה — הבחירה נשמרת ותחול גם בטעינות הבאות.</div><div class="iwrap"><table class="itbl"><thead><tr><th>תאריך</th><th>חשבונית</th><th>לקוח</th><th>שורה</th><th class="num">סכום</th><th>קטגוריה</th></tr></thead><tbody>`+
         rev.sort((a,b)=>b.date.localeCompare(a.date)).map(l=>`<tr class="rev"><td>${l.date.split("-").reverse().join("/")}</td><td>${incDocLink(l)}</td><td>${esc(l.client)}<div class="sub">${esc(l.doc||"")}</div></td><td>${esc(l.line)}${l.qty>1?` <span class="sub">(${l.qty}×${money(l.price)})</span>`:""}</td><td class="num">${money(l.amount)}</td><td>${incSel(l)}</td></tr>`).join("")+`</tbody><tfoot><tr class="totrow"><td colspan="4">סה״כ לבדיקה (${rev.length} שורות)</td><td class="num">${money(rev.reduce((s,l)=>s+l.amount,0))}</td><td></td></tr></tfoot></table></div>`
       :'<div class="note">אין שורות שמחכות להחלטה.</div>')+`</details>`;
@@ -3583,9 +3776,9 @@ function renderInc(){
     `</tbody><tfoot><tr><td>סה״כ ${y}</td>${AC.map(c=>`<td class="num">${money(T[c])}</td>`).join("")}<td class="num">${money(tot(T))}</td></tr></tfoot></table></div>
     <div class="hint">מימי העבודה שסימנת בהם "רכב שלי" או "ציוד שלי".</div></details>`;
   const EX=incExpected();
-  box.innerHTML=`<div class="inchead"><h3>הכנסות רכב וציוד</h3>${GI&&GI.lines?`<button type="button" class="btn icon ghost" id="incCopy" aria-label="העתק לאקסל" title="העתק לאקסל">${ico("copy")}</button>`:""}</div>
+  box.innerHTML=`${cnSeg()}<div class="inchead"><h3>הכנסות רכב וציוד</h3>${GI&&GI.lines?`<button type="button" class="btn icon ghost" id="incCopy" aria-label="העתק לאקסל" title="העתק לאקסל">${ico("copy")}</button>`:""}</div>
     ${extHtml()}${gi}${EX.tiles}`;
-  incTipWire(box);
+  cnTabs(box);incTipWire(box);
   if($("diffNow"))$("diffNow").onclick=()=>diffSync(true);
   if($("extAdd"))$("extAdd").onclick=()=>{const d=$("extDate").value,a=num($("extAmt").value);if(!d||!a){toast("צריך תאריך וסכום");return}
     extSave([...(S.settings.extIncome||[]),{id:"x"+Date.now().toString(36),date:d,desc:$("extDesc").value.trim(),amount:a,source:"diff-e-rent"}],"נוסף")};
@@ -3672,6 +3865,7 @@ function navSync(){try{const d=navDepth();if(d&&!navArmed){history.pushState({wl
 function navBack(){const tp=document.getElementById("tpick");if(tp&&tp.classList.contains("open")){tp._close();return}
   const ovs=[...document.querySelectorAll(".ov.open")];if(ovs.length){const id=ovs.some(o=>o.id==="ovCsv")?"ovCsv":ovs[ovs.length-1].id;if(id==="ovInv"&&invState&&invState.view==="draft"){ivBack();return}if(id==="ovConfirm"&&typeof confirmRes==="function")confirmRes(false);else closeOv(id);return}
   if((S.q||"").trim()||S.srchOpen||S.filterCompany){S.q="";S.qProd="";S.srchOpen=false;S.filterCompany="";const f=$("fSearch");if(f)f.value="";render();return}
+  if(S.tab==="inc"&&S.incTab){S.incTab="";renderInc();return}
   if(S.tab!=="work"){S.tab="work";render()}}
 // חזרה בהיסטוריה (סגירת חלון או חיפוש) לא מחזירה את הדף למיקום גלילה ישן
 try{history.scrollRestoration="manual"}catch(e){}
@@ -3682,7 +3876,7 @@ function openOv(id){setTimeout(navSync,0);if(S.noFocus&&$(id).classList.contains
 function closeOv(id){setTimeout(navSync,0);$(id).classList.remove("open");
   const l=lastFocus,ov=[...document.querySelectorAll(".ov.open")].pop();if(l&&l.isConnected&&l!==document.body&&!kbField(l))l.focus({preventScroll:true});else if(ov)ovFocus(ov);else if(document.activeElement)document.activeElement.blur()}
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){for(const id of ["ovConfirm","ovCsv","ovIncD","ovPg","ovForm","ovSet","ovInv"])if($(id).classList.contains("open")){if(id==="ovConfirm")confirmRes(false);else closeOv(id);break}}
+  if(e.key==="Escape"){for(const id of ["ovConfirm","ovCsv","ovIncD","ovCn","ovPg","ovForm","ovSet","ovInv"])if($(id).classList.contains("open")){if(id==="ovConfirm")confirmRes(false);else closeOv(id);break}}
   if(e.key==="Tab"){const ov=[...document.querySelectorAll(".ov.open")].pop();if(!ov)return;const f=[...ov.querySelectorAll("button,input,select,textarea")].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){z.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===z){a.focus();e.preventDefault()}}
 });
 
@@ -4976,7 +5170,7 @@ async function invReissue(key){const ids=[...S.rows.values()].filter(r=>r.invDoc
   if(!(await voidInvoice(key)))return;const rows=ids.map(id=>S.rows.get(id)).filter(Boolean);if(!rows.length)return;
   const k=baseName(rows[0].production)||rows[0].company||"_";S.pgRows=S.pgRows||{};S.pgRows[k]=rows;pgInvOpen(k)}
 $("cmpX").onclick=()=>closeOv("ovCmp");
-$("idX").onclick=()=>closeOv("ovIncD");$("ovIncD").addEventListener("click",e=>{if(e.target===$("ovIncD"))closeOv("ovIncD")});
+$("cnX").onclick=()=>closeOv("ovCn");$("idX").onclick=()=>closeOv("ovIncD");$("ovIncD").addEventListener("click",e=>{if(e.target===$("ovIncD"))closeOv("ovIncD")});
 function buildLines(rows){
   // מחירי השורות בשקלים שלמים, כמו בסיכום של האפליקציה; אגורות מתעגלות למעלה (1,599.99 → 1,600)
   const R2=v=>ceilSh(v);const dd=d=>d.split("-").reverse().slice(0,2).join("/");
