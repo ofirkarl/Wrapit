@@ -3584,6 +3584,32 @@ function cnGet(){return {...CN_DEF,...(S.settings.carNet||{})}}
 function cnAddM(d,n){const [y,m,dd]=d.split("-").map(Number),t=y*12+m-1+n,yy=Math.floor(t/12),mm=t%12,last=new Date(yy,mm+1,0).getDate();return yy+"-"+pad(mm+1)+"-"+pad(Math.min(dd,last))}
 function cnMonths(a,b){if(!a||b<a)return 0;const [y,m]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);let n=(y2-y)*12+m2-m;if(cnAddM(a,n)>b)n--;return Math.max(0,n)}
 function cnPrime(P,d){const L=P.filter(p=>p.date).sort((a,b)=>a.date.localeCompare(b.date));let r=L.length?num(L[0].rate):0;for(const p of L)if(p.date<=d)r=num(p.rate);return r}
+/* פריים = ריבית בנק ישראל + 1.5. מהמקור הרשמי דרך ה-Worker, פעם ביום בכניסה ל"נטו רכב" */
+// מוסיפים רק שינוי רשמי שאחרי הרישום האחרון ובערך אחר ממנו. מה שהוזן או יובא לא משתנה; רשימה ריקה מתמלאת
+function cnPrimeAdd(P,off,first){
+  const U=P.filter(p=>p.date).sort((a,b)=>a.date.localeCompare(b.date)),last=U[U.length-1];
+  if(!last){let i=0;off.forEach((o,j)=>{if(o.date<=first)i=j});return off.slice(i)}
+  let r=num(last.rate);const out=[];for(const o of off)if(o.date>last.date&&o.rate!==r){out.push(o);r=o.rate}
+  return out}
+// תשובה תקינה בלבד: תאריכים עולים, ריבית סבירה בלי קפיצה חריגה, ונתון אחרון עד שבועיים אחורה
+function cnPrimeOk(j,now){const L=j&&j.changes,dt=/^\d{4}-\d\d-\d\d$/;if(!Array.isArray(L)||!L.length||!dt.test(j.asOf)||now-parseD(j.asOf)>15*864e5)return null;
+  for(let i=0;i<L.length;i++){const x=L[i],q=L[i-1];if(!x||!dt.test(x.date)||typeof x.rate!=="number"||!(x.rate>=0&&x.rate<=20)||x.date>j.asOf||(q&&(x.date<=q.date||Math.abs(x.rate-q.rate)>2)))return null}
+  return L.map(x=>({date:x.date,rate:Math.round((x.rate+1.5)*100)/100}))}
+async function primeAuto(){
+  const G=window.WRAPIT_CONFIG&&window.WRAPIT_CONFIG.gateUrl,C=S.settings.carNet,today=ymd(new Date()),K=S.settings.primeChk;
+  if(!G||!C||S.primeBusy||!S.store||S.store==="none"||(S.store==="db"&&!S.srvLoaded)||!(C.loans||[]).some(l=>l.mode!=="fix"))return;
+  if(K&&K.at===today||S.primeFail&&Date.now()-S.primeFail<10*60e3)return;
+  S.primeBusy=true;let add=0;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000);
+  try{const r=await fetch(String(G).replace(/\/+$/,"")+"/prime",{signal:ac.signal,cache:"no-store"});if(!r.ok)throw 0;
+    const off=cnPrimeOk(await r.json(),Date.now());if(!off)throw 0;
+    const c=S.settings.carNet,P=c&&c.prime||[];if(!c)throw 0;const N=cnPrimeAdd(P,off,(c.loans||[]).map(l=>l.first).filter(Boolean).sort()[0]||c.buy||today);add=N.length;
+    if(add)S.settings.carNet={...c,prime:[...P,...N]};
+    S.settings.primeChk={at:today,rate:off[off.length-1].rate};S.primeFail=0;putSettings().catch(saveFail)}
+  catch(e){S.primeFail=Date.now()}
+  finally{clearTimeout(t);S.primeBusy=false}
+  if(S.tab==="inc"&&S.incTab==="net"&&(add||S.cnView==="data")){const y=scrollY;renderInc();scrollTo(0,y)}}
+function primeUpd(C,today){const K=S.settings.primeChk,d=K&&cnD(K.at).slice(0,5),now=cnPrime(C.prime,today);
+  return [S.primeFail||(K&&K.at!==today&&!S.primeBusy)?"לא עודכן היום"+(d?" · עודכן "+d:""):d?"עודכן "+d:"",K&&C.prime.length&&Math.abs(K.rate-now)>.001?`לפי בנק ישראל ${K.rate}%`:""].filter(Boolean).join(" · ")}
 function cnRate(l,P,d){return l.mode==="fix"?num(l.pct):Math.max(0,cnPrime(P,d)+(l.mode==="plus"?1:-1)*num(l.pct))}
 // שפיצר: בכל תשלום הריבית לפי הפריים באותו תאריך, וההחזר מחושב מחדש על היתרה והתשלומים שנותרו
 function cnLoan(l,P,to){let bal=num(l.amount);const n=Math.round(num(l.n)),out=[];if(!l.first||!n)return {bal,rows:out,n};
@@ -3692,7 +3718,7 @@ function renderCarNet(box){
     ${fold("fixed",CN_K.fixed.t,tot("fixed"),list("fixed"))}
     ${fold("once",CN_K.once.t,tot("once"),list("once"))}
     ${fold("loans",CN_K.loans.t,"יתרה "+money(R.bal),list("loans"))}
-    ${fold("prime",CN_K.prime.t,C.prime.length?cnPrime(C.prime,today)+"%":"",list("prime"))}
+    ${fold("prime",CN_K.prime.t,C.prime.length?cnPrime(C.prime,today)+"%"+(S.primeFail?" · לא עודכן":""):"",(primeUpd(C,today)?`<div class="sub" id="cnPrU">${primeUpd(C,today)}</div>`:"")+list("prime"))}
     ${fold("gen","קנייה, מס ופחת",num(C.tax)?"מס "+num(C.tax)+"%":"",[["תאריך קנייה",cnD(C.buy)||"—"],["מדרגת מס",num(C.tax)?num(C.tax)+"%":"—"],["ביטוח לאומי ובריאות",r((num(C.nil)+num(C.health))*100)/100+"%"],["פחת לשנה",num(C.dep)+"%"],["מע״מ",num(C.vat)+"%"]].map(([a,v])=>`<button type="button" class="cnrow" data-cned="gen"><span class="cnn">${a}</span><b class="num">${v}</b></button>`).join(""))}
     <div class="hint">המס הוא הערכה בלבד. הוצאה קבועה נספרת בכל שנה לפי הסכום של אותו חידוש.</div>`;
   }else if(!R.own)box.innerHTML=`${top}<div class="note">הרכב נקנה ב-${cnD(C.buy)}. אין יעד לשנת ${Y}.</div>`;
@@ -3813,13 +3839,13 @@ function cnImport(){
     const row=(a,b)=>`<div class="cnbal"><span>${esc(a)}</span><b class="num">${b}</b></div>`,L=(k,f)=>o[k].map(x=>row(x.name||CN_K[k].one,f(x))).join("");
     closeOv("ovCn");
     const ok=await confirmDlg("לשמור את הנתונים?",(o.buy?row("תאריך קנייה",cnD(o.buy)):"")+L("assets",x=>money(x.amount))+L("fixed",x=>money(x.amount)+" לשנה")+L("once",x=>money(x.amount))+L("loans",x=>money(x.amount)+" · "+x.n+" תשלומים")+(o.prime.length?row("שינויי פריים",o.prime.length):"")+(o.tax?row("מדרגת מס",o.tax+"%"):""),"שמור");
-    if(ok)cnSave(o,"נשמר")};
+    if(ok){delete S.settings.primeChk;cnSave(o,"נשמר")}};
   $("cnFileB").onclick=()=>$("cnFile").click();$("cnFile").onchange=async()=>{const f=$("cnFile").files[0];$("cnFile").value="";if(f)go(await f.text())};
   $("cnOk").onclick=()=>go($("cnTxt").value);$("cnNo").onclick=()=>closeOv("ovCn");
 }
 function renderInc(){
   const y=S.month.slice(0,4),box=$("incBox");
-  if(S.incTab==="net"){incAuto();renderCarNet(box);cnTabs(box);return}
+  if(S.incTab==="net"){incAuto();primeAuto();renderCarNet(box);cnTabs(box);return}
   /* מהאפליקציה: השכרות ציוד (לפי שם הציוד) + רכב שלי מימי עבודה */
   const AC=["car","equip"];const ms=[];const T={};AC.forEach(c=>T[c]=0);
   for(let i=1;i<=12;i++){const ym=y+"-"+pad(i);const row={};AC.forEach(c=>row[c]=0);
@@ -6019,7 +6045,7 @@ function fmSiblings(){const e=S.editing;if(!e||e.kind!=="work")return null;const
     if(lock!==1)return;dx=X;side(dx>=0?1:-1);move()});
   const end=e=>{if(e.pointerId!==pid)return;if(!on||lock!==1||!G){on=false;return}on=false;quiet=Date.now()+500;finish(Math.abs(dx)>Math.min(90,innerWidth*.22))};
   ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",e=>{if(e.pointerId!==pid)return;if(G){dx=0;finish(false)}on=false})})();
-if(location.hostname==="localhost")window.__T={cnParse,incAuto,cnCalc,cnGet,incLines,cnDays,cfOpen,cfFill,xlTable,xlEngine,xlFmt,cfBuild,cfView,invSig,nextSess,pgInvOpen,isDue,invReissue,pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
+if(location.hostname==="localhost")window.__T={cnParse,cnPrime,cnPrimeAdd,cnPrimeOk,primeAuto,incAuto,cnCalc,cnGet,incLines,cnDays,cfOpen,cfFill,xlTable,xlEngine,xlFmt,cfBuild,cfView,invSig,nextSess,pgInvOpen,isDue,invReissue,pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
 /* ---------- boot ---------- */
 if(SA&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
