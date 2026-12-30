@@ -2531,7 +2531,7 @@ async function syncFromCalendar({manual=false,year=false}={}){
   // לא כותבים מהיומן על עותק מקומי ישן: מחכים לנתוני השרת, ואז הרענון רץ לבד
   if(S.store==="db"&&!S.srvLoaded){S.syncWait={manual,year};setCal({state:"loading"});if(manual)toast("מחכה לנתונים מהשרת…");return}
   // רענון קודם שנתקע (למשל שמירה שמחכה לשרת) לא חוסם רענון חדש לנצח
-  if(S.syncing&&Date.now()-(S.syncAt||0)<45e3){if(manual)toast("הרענון כבר רץ…");return}
+  if(S.syncing&&Date.now()-(S.syncAt||0)<45e3){if(manual)toast("הרענון כבר רץ…");if(year)S.syncYear=true;return}
   const run=S.syncRun=(S.syncRun||0)+1;
   S.syncing=true;S.syncAt=Date.now();setCal({state:"loading"});
   const m=S.month,y=m.slice(0,4);
@@ -2638,7 +2638,7 @@ async function syncFromCalendar({manual=false,year=false}={}){
     if(removals.length)toast(`הוסרו ${removals.length} ימי שישי/שבת שהגיעו מאירועים רצופים ביומן`);
     else if(manual)toast(added||changed?`עודכן מהיומן: ${added} ימים חדשים, ${changed} עדכונים`:"הכל מעודכן מול היומן");
   }catch(e){if(run===S.syncRun)setCal({state:"error",err:e})}
-  finally{if(run===S.syncRun)S.syncing=false;render()}
+  finally{if(run===S.syncRun)S.syncing=false;render();if(run===S.syncRun&&S.syncYear){S.syncYear=false;if(S.tab==="year"||S.tab==="inc")syncFromCalendar({year:true})}}
 }
 
 /* push a row to calendar (create / update) — only from a click */
@@ -3700,7 +3700,7 @@ function renderCarNet(box){
     if(!C.buy)dataW.push("חסר תאריך קנייה");
     if(!num(C.tax))dataW.push("בלי מדרגת מס, היעד לא כולל מס הכנסה");
     if(C.loans.some(l=>l.mode!=="fix")&&!C.prime.length)dataW.push("חסרה ריבית פריים");
-    if(!GI||!GI.lines)warn.push("עוד לא נטענו חשבוניות");else if(C.buy&&GI.from>C.buy&&GI.from.slice(0,4)>=Y)warn.push("חשבוניות נטענו רק מ-"+cnD(GI.from));
+    if(!GI||!GI.lines){if(!S.incBusy)warn.push("עוד לא נטענו חשבוניות")}else if(C.buy&&GI.from>C.buy&&GI.from.slice(0,4)>=Y)warn.push("חשבוניות נטענו רק מ-"+cnD(GI.from));
     if(X.lostS)warn.push(money(X.lostS)+" מימים ששולמו לא נמצאו בחשבוניות שנטענו, ולא נספרו");
     if(away)warn.push(money(away)+" מחשבוניות של החודש נספרו בחודש שבו עבדת");
     const src=(k,c,t,sub,v)=>{const on=X[k].length;return `<${on?`button type="button" data-cnd="${k}"`:"div"} class="cnrow cnsrc"><i style="background:${c}"></i><span class="cnn">${t}${sub?`<span class="sub">${sub}</span>`:""}</span><b class="num">${money(v)}${on?ico("chevl",14):""}</b></${on?"button":"div"}>`};
@@ -3713,9 +3713,9 @@ function renderCarNet(box){
       const g=mo?goal*(1+num(C.vat)/100):R.gross,per=v=>mo?"":`<div class="sub">${money(ceilSh(v/R.mN))} לחודש</div>`;
       h+=`<div class="dkpis cnk"><div class="tile main"><div class="l">לפני מע״מ</div><div class="v">${money(goal)}</div>${per(need)}</div>
       <div class="tile"><div class="l">כולל מע״מ</div><div class="v">${money(ceilSh(g))}</div>${per(R.gross)}</div></div>
-    <div class="inchead"><h3>מול היעד, לפני מע״מ</h3></div>
+    <div class="inchead"><h3>מול היעד, לפני מע״מ</h3><span class="sub" id="cnUpd">${incUpd()}</span></div>
     ${bar(X,goal)}
-    ${src("inv","var(--c-car)","בחשבונית מס",mo?(moved?`מזה ${money(moved)} מחשבונית של חודש אחר`:""):[X.invS?`ממוצע ${money(X.invS/R.elapsed)} לחודש`:"",GI&&GI.to?"נטען עד "+cnD(GI.to).slice(0,5):""].filter(Boolean).join(" · "),X.invS)}
+    ${src("inv","var(--c-car)","בחשבונית מס",mo?(moved?`מזה ${money(moved)} מחשבונית של חודש אחר`:""):X.invS?`ממוצע ${money(X.invS/R.elapsed)} לחודש`:"",X.invS)}
     ${src("open","var(--y2)","עבדת, בלי חשבונית מס",dd(X.open.length),X.openS)}
     ${src("plan","var(--y1)","ימים מתוכננים",dd(X.plan.length),X.planS)}
     ${res(diff,diff<0&&D.rate?`<span class="sub">כ-${Math.ceil(-diff/D.rate)} ימי רכב לפי ${money(D.rate)} ליום</span>`:"")}
@@ -3799,7 +3799,7 @@ function cnImport(){
 }
 function renderInc(){
   const y=S.month.slice(0,4),box=$("incBox");
-  if(S.incTab==="net"){renderCarNet(box);cnTabs(box);return}
+  if(S.incTab==="net"){incAuto();renderCarNet(box);cnTabs(box);return}
   /* מהאפליקציה: השכרות ציוד (לפי שם הציוד) + רכב שלי מימי עבודה */
   const AC=["car","equip"];const ms=[];const T={};AC.forEach(c=>T[c]=0);
   for(let i=1;i<=12;i++){const ym=y+"-"+pad(i);const row={};AC.forEach(c=>row[c]=0);
@@ -3871,19 +3871,43 @@ function renderInc(){
     upd();boxes.find(x=>x.checked)||ed.querySelector('[data-sev="half"]').focus({preventScroll:true});
   });
 }
+// שורות רכב וציוד מחשבונית ירוקה, קריאה בלבד. תשובה בלי רשימת מסמכים היא כשל
+async function incFetch(from,to){
+  const p=await giCall("search_documents",{fromDate:from,toDate:to,types:[305,320]}); // חשבונית מס + חשבונית מס/קבלה. בלי 400 (קבלה על 305 = ספירה כפולה) ובלי 330 (זיכוי, חוזר בסכום חיובי)
+  const lines=[];
+  for(const d of (p&&p.documents)||[]){if(d.currency&&d.currency!=="ILS")continue;
+    for(const l of d.lines||[]){if(!incClassify(l.description,d.description))continue;
+      const amount=Math.round((l.amount!=null?l.amount:(l.price||0)*(l.quantity||1))*100)/100;
+      lines.push({id:d.id||"",number:String(d.number||""),date:d.date||"",client:d.client||"",doc:d.description||"",line:l.description||"",qty:l.quantity||1,price:l.price||0,amount})}}
+  return {p,lines}}
+// "נטו רכב" נשאר מעודכן לבד: בכניסה ללשונית, פעם ביום ואחרי הנפקה. כשל לא נוגע במה שכבר נטען
+async function incAuto(){
+  if(S.incBusy||!S.mcp||!S.settings.carNet||!S.store||S.store==="none"||(S.store==="db"&&!S.srvLoaded))return;
+  const G=S.settings.giIncome,now=Date.now(),today=ymd(new Date());
+  if(G&&G.lines&&!S.incStale&&ymd(new Date(G.loadedAt||0))===today)return;
+  if(S.incFail&&now-S.incFail<10*60e3)return;
+  const from=G&&G.from||S.settings.carNet.buy||String(+today.slice(0,4)-3)+today.slice(4);
+  S.incBusy=true;
+  try{
+    const {p,lines}=await incFetch(from,today);if(!p||!Array.isArray(p.documents))throw 0;
+    const g=S.settings.giIncome,old=g&&g.lines||[];if(!lines.length&&old.length)throw 0;
+    // תשובה חלקית: מסמכים שלא חזרו נשארים כמו שהיו
+    const got=new Set(p.documents.map(d=>String(d.id||d.number))),keep=p.truncated?old.filter(l=>!got.has(String(l.id||l.number))):[];
+    S.settings.giIncome={from:g&&g.from<from?g.from:from,to:today,loadedAt:Date.now(),scanned:p.scanned||0,truncated:!!p.truncated,lines:lines.concat(keep)};
+    S.incFail=0;S.incStale=false;putSettings().catch(saveFail)}
+  catch(e){S.incFail=Date.now()}
+  finally{S.incBusy=false}
+  if(S.tab==="inc"&&S.incTab==="net"){const y=scrollY;renderInc();scrollTo(0,y)}}
+function incUpd(){const G=S.settings.giIncome,at=G&&G.loadedAt&&G.lines?new Date(G.loadedAt).toLocaleString("he-IL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+  return S.incBusy?"מעדכן הכנסות…":S.incFail?"העדכון נכשל"+(at?" · עודכן "+at:""):at?"עודכן "+at:""}
 async function loadInc(from,to){
   const msg=$("incMsg"),btn=$("incLoad");
   if(!S.mcp){msg.innerHTML='<div class="errbox">החיבור לחשבונית ירוקה זמין רק כשהדף פתוח מתוך claude.ai.</div>';return}
   if(!from||!to||from>to){msg.innerHTML='<div class="errbox">בחר טווח תאריכים תקין.</div>';return}
   btn.disabled=true;msg.innerHTML='<div class="note"><span class="spin" style="display:inline-block;vertical-align:middle"></span> קורא חשבוניות מחשבונית ירוקה…</div>';
   try{
-    const p=await giCall("search_documents",{fromDate:from,toDate:to,types:[305,320]}); // חשבונית מס + חשבונית מס/קבלה. בלי 400 (קבלה על 305 = ספירה כפולה) ובלי 330 (זיכוי, חוזר בסכום חיובי)
-    const lines=[];
-    for(const d of (p&&p.documents)||[]){if(d.currency&&d.currency!=="ILS")continue;
-      for(const l of d.lines||[]){if(!incClassify(l.description,d.description))continue;
-        const amount=Math.round((l.amount!=null?l.amount:(l.price||0)*(l.quantity||1))*100)/100;
-        lines.push({id:d.id||"",number:String(d.number||""),date:d.date||"",client:d.client||"",doc:d.description||"",line:l.description||"",qty:l.quantity||1,price:l.price||0,amount})}}
-    S.settings.giIncome={from,to,loadedAt:Date.now(),scanned:p&&p.scanned||0,truncated:!!(p&&p.truncated),lines};
+    const {p,lines}=await incFetch(from,to);
+    S.settings.giIncome={from,to,loadedAt:Date.now(),scanned:p&&p.scanned||0,truncated:!!(p&&p.truncated),lines};S.incFail=0;S.incStale=false;
     putSettings().catch(saveFail);
     renderInc();btn.disabled=false;$("incMsg").innerHTML=`<div class="note">✓ נטענו ${lines.length} שורות רכב וציוד מתוך ${p&&p.scanned||0} חשבוניות.</div>`;if(p&&p.truncated)$("incMsg").innerHTML='<div class="note">יש יותר חשבוניות ממה שנקרא בבת אחת — קצר את הטווח כדי לראות הכל.</div>';
   }catch(e){btn.disabled=false;msg.innerHTML=`<div class="errbox">${esc(/Unknown tool|not.*declared|not_granted|tool_not_found/.test(String(e&&(e.message||e.code)))?"הכלי לחיפוש מסמכים בחשבונית ירוקה לא זמין עדיין בדף הזה.":giErr(e,false))}</div>`}
@@ -5557,7 +5581,7 @@ async function createInvoice(){
   try{res=await giCall("create_deal_invoice",invInput())}
   catch(e){btn.disabled=false;btn.textContent="הנפק חשבונית עסקה";$("iv_msg").innerHTML=`<div class="errbox">${esc(giErr(e,true))}</div>`;return}
   // מכאן החשבונית כבר קיימת בחשבונית ירוקה — לא מאפשרים הנפקה חוזרת גם אם השמירה באפליקציה נכשלת
-  invState.result=res||{};
+  invState.result=res||{};S.incStale=true;
   const doc={id:res&&res.id||null,number:res&&res.number||null,url:res&&res.links&&(res.links.he||res.links.origin||res.links.en)||null,date:D.docDate,dueDate:D.dueDate,client:D.clientName,total:Math.round((res&&res.total||sumL)*100)/100,phone:D.phone||"",sig:invSig(rowIds.map(id=>S.rows.get(id)).filter(Boolean))};
   const xs={...lnSave(D),snap:lnSnap(D,true)};if(xs.extra.length)doc.extra=xs.extra;if(xs.lineP.length)doc.lineP=xs.lineP;
   invState.doc=doc;
@@ -5975,7 +5999,7 @@ function fmSiblings(){const e=S.editing;if(!e||e.kind!=="work")return null;const
     if(lock!==1)return;dx=X;side(dx>=0?1:-1);move()});
   const end=e=>{if(e.pointerId!==pid)return;if(!on||lock!==1||!G){on=false;return}on=false;quiet=Date.now()+500;finish(Math.abs(dx)>Math.min(90,innerWidth*.22))};
   ov.addEventListener("pointerup",end);ov.addEventListener("pointercancel",e=>{if(e.pointerId!==pid)return;if(G){dx=0;finish(false)}on=false})})();
-if(location.hostname==="localhost")window.__T={cfOpen,cfFill,xlTable,xlEngine,xlFmt,cfBuild,cfView,invSig,nextSess,pgInvOpen,isDue,invReissue,pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
+if(location.hostname==="localhost")window.__T={incAuto,cnCalc,cnGet,incLines,cnDays,cfOpen,cfFill,xlTable,xlEngine,xlFmt,cfBuild,cfView,invSig,nextSess,pgInvOpen,isDue,invReissue,pgMenu,gereshFix,baseName,csView,cfState,compResolve,openForm,toast,cfSent,compKey,syncFromCalendar,delRow,csParse,pdfPages,buildLines,openInvoices,invGroups,monthRows,monthStats,yearRows,billYm,clockAuto,getClock,cfOpenSend,cfBuild,cfFill,cfMakeMonth,cfRowSig,cfSharedMap,CF_FAM,xlDateS,recalc,render,putRow,cfOpen,zipOpen,PayEngine,actSettings,ZMANIM,S,get computeAll(){return computeAll}};
 /* ---------- boot ---------- */
 if(SA&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
