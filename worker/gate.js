@@ -2,7 +2,8 @@
  * מחבר בין האפליקציה העצמאית לבין:
  *   1. Google OAuth — מחליף קוד הרשאה ב-refresh token ושומר אותו ב-KV, ומנפיק access tokens לאפליקציה
  *   2. שרת ה-MCP הקיים של חשבונית ירוקה / diff-e-rent — מעביר אליו קריאות כלים
- * כל בקשה (חוץ מ-/auth/code) חייבת Firebase ID token של משתמש מורשה.
+ *   3. GET /prime — ריבית בנק ישראל (מידע ציבורי בלבד, קריאה בלבד, בלי נתוני משתמש)
+ * כל בקשה (חוץ מ-/auth/code ומ-/prime) חייבת Firebase ID token של משתמש מורשה.
  *
  * Bindings:
  *   TOKENS (KV namespace)
@@ -185,10 +186,42 @@ async function mcpCall(env, h, body) {
   return json(h, { payload });
 }
 
+// ריבית בנק ישראל: סדרה רשמית יומית. מחזירים רק את תאריכי השינוי. הכתובת קבועה ושום דבר מהבקשה לא נכנס אליה
+const BOI_URL = "https://edge.boi.gov.il/FusionEdgeServer/sdmx/v2/data/dataflow/BOI.STATISTICS/BR/1.0/MNT_RIB_BOI_D?startperiod=2018-01-01&format=csv";
+const PRIME_KEY = "https://gate.ofiwan.com/__cache/prime-v1";
+function boiChanges(csv, now) {
+  const rows = String(csv).trim().split(/\r?\n/).map((l) => l.split(","));
+  const H = rows.shift() || [], c = H.indexOf("SERIES_CODE"), d = H.indexOf("TIME_PERIOD"), v = H.indexOf("OBS_VALUE");
+  if (c < 0 || d < 0 || v < 0) throw new Error("shape");
+  const L = rows.filter((r) => r[c] === "MNT_RIB_BOI_D").map((r) => ({ date: r[d], rate: r[v] === "" ? NaN : Number(r[v]) })).sort((a, b) => (a.date < b.date ? -1 : 1));
+  if (L.length < 300 || L.some((x) => !/^\d{4}-\d\d-\d\d$/.test(x.date) || !(x.rate >= 0 && x.rate <= 20))) throw new Error("values");
+  const asOf = L[L.length - 1].date;
+  if (now - Date.parse(asOf) > 14 * 864e5) throw new Error("old");
+  return { asOf, changes: L.filter((x, i) => !i || x.rate !== L[i - 1].rate) };
+}
+async function primeRate(h) {
+  const cache = caches.default;
+  const hit = await cache.match(PRIME_KEY);
+  if (hit) return json(h, await hit.json());
+  let out;
+  try {
+    const r = await fetch(BOI_URL, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(String(r.status));
+    out = boiChanges(await r.text(), Date.now());
+  } catch (e) {
+    return fail(h, 502, "upstream_error", "בנק ישראל לא ענה כצפוי: " + String((e && e.message) || e).slice(0, 80));
+  }
+  await cache.put(PRIME_KEY, new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } }));
+  return json(h, out);
+}
+
 export default {
   async fetch(req, env) {
     const h = cors(env, req);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+    if (req.method === "GET" && new URL(req.url).pathname === "/prime") {
+      try { return await primeRate(h); } catch (e) { return fail(h, 502, "upstream_error", "ריבית בנק ישראל לא זמינה"); }
+    }
     if (req.method !== "POST") return fail(h, 405, "method", "POST only");
     const path = new URL(req.url).pathname.replace(/\/+$/, "");
     let body = {};
