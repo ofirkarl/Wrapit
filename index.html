@@ -2697,6 +2697,9 @@ function isDue(r){if(!r.date)return true;const t=ymd(new Date());if(r.date<t)ret
   // יום של היום נספר ברגע ששעת הסיום שלו עברה (יום שנגמר אחרי חצות — רק מחצות)
   if(r.start&&r.end&&r.end>r.start){const n=new Date(),now=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");return now>=r.end}return false}
 const isDone=r=>!!(r&&(r.invoice||r.invDoc));
+const dueKey=()=>{const t=ymd(new Date());return t+[...S.rows.values()].filter(r=>r.date===t&&isDue(r)).length};
+// חשבונית רק ליום שנגמר. יום שכבר יצאה לו חשבונית ובוטלה (חשבונית מתוקנת) לא נחסם
+const invReady=r=>!!r.date&&(isDue(r)||(r.date<=ymd(new Date())&&(r.invVoid||[]).length>0));
 function passF(r){return !S.filterCompany||(S.filterCompany==="__none__"?!(r.company||"").trim():(r.company||"").trim()===S.filterCompany)}
 function yearRows(kind){const y=S.month.slice(0,4);return [...S.rows.values()].filter(r=>r.kind===kind&&r.date&&billYm(r).slice(0,4)===y)}
 function monthStats(ym){const w=[...S.rows.values()].filter(r=>r.kind==="work"&&r.date&&billYm(r)===ym&&passF(r)&&isDue(r)),g=[...S.rows.values()].filter(r=>r.kind==="gear"&&r.date&&billYm(r)===ym&&passF(r)&&isDue(r));const all=[...w,...g];
@@ -2704,7 +2707,7 @@ function monthStats(ym){const w=[...S.rows.values()].filter(r=>r.kind==="work"&&
 function monthRows(kind){return [...S.rows.values()].filter(r=>r.kind===kind&&r.date&&billYm(r)===S.month).sort((a,b)=>a.date.localeCompare(b.date)||(a.dayType==="prep"?-1:1))}
 function render(){if(!S.pgForce&&S.pgLock&&Date.now()<S.pgLock){clearTimeout(S.pgRT);S.pgRT=setTimeout(render,S.pgLock-Date.now()+30);return}
   setTimeout(navSync,0);
-  recalc();renderClock();try{lastDocRecover()}catch(e){}try{roundOld()}catch(e){}try{diffAuto()}catch(e){}try{csAuto()}catch(e){}try{if(!S.clkAutoRan&&!(S.store==="db"&&!S.srvLoaded)){S.clkAutoRan=true;clockAuto()}}catch(e){}
+  recalc();S.dueK=dueKey();renderClock();try{lastDocRecover()}catch(e){}try{roundOld()}catch(e){}try{diffAuto()}catch(e){}try{csAuto()}catch(e){}try{if(!S.clkAutoRan&&!(S.store==="db"&&!S.srvLoaded)){S.clkAutoRan=true;clockAuto()}}catch(e){}
   const [y,m]=S.month.split("-").map(Number);$("mLabel").textContent=yearNav()?"שנת "+y:HE_MONTHS[m-1]+" "+y;
   const YS=S.tab==="year"||S.tab==="inc";const w=(YS?yearRows("work"):monthRows("work")).filter(passF),g=(YS?yearRows("gear"):monthRows("gear")).filter(passF);
   {const sel=$("fComp");const cs=new Set();let none=false;for(const r of S.rows.values()){if(r.kind!=="work"&&r.kind!=="gear")continue;const inScope=S.tab==="year"?r.date&&billYm(r).slice(0,4)===S.month.slice(0,4):r.date&&billYm(r)===S.month;if(!inScope)continue;const c=(r.company||"").trim();if(c)cs.add(c);else none=true}
@@ -2793,7 +2796,7 @@ function sigSame(a,b){if(a===b)return true;const A=a.split("\n"),B=b.split("\n")
 function invChanged0(d,rows){if(d.sig)return !sigSame(invSig(rows),d.sig);
   // חשבונית ישנה בלי חתימה: משווים סכום
   return d.total?Math.abs(rows.reduce((s,r)=>s+total(r),0)-num(d.total))>=1:false}
-function pgInvRows(g){const td=ymd(new Date());return (g.list||[]).filter(r=>r.kind==="work"&&!r.invoice&&!r.invDoc&&r.date<=td)}
+function pgInvRows(g){return (g.list||[]).filter(r=>r.kind==="work"&&!r.invoice&&!r.invDoc&&invReady(r))}
 // חשבונית שכבר הופקה להפקה: צפייה, או מתוקנת אם הימים השתנו. אותו כיתוב בכל הכפתורים
 const INV_T={send:"חשבונית",view:"צפה בחשבונית",fix:"חשבונית מתוקנת"};
 const invSt=d=>d?(invChanged(d)?"fix":"view"):"send";
@@ -2932,8 +2935,8 @@ const pgOf=r=>PG.get(baseName(r.production));
       const td=ymd(new Date());let cut=-1,rm="";g.list.forEach((x,i)=>{if(!x.invoice&&!x.invDoc){const m=billYm(x);if(!rm)rm=m;if(m===rm)cut=i}});
       if(cut<0){g.list.forEach((x,i)=>{if(x.date&&x.date<=td)cut=i});if(cut<0)cut=g.list.length-1}
       const wait=!g.list[cut].invoice&&!g.list[cut].invDoc&&g.list[cut].date>td?g.list[cut].date:"";
-      const wl="";
-      const btns=wait?`<button type="button" class="btn" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("calc",16)} שלח מחשבון${wl}</button>${pgLastDoc(g.list)&&!pgInvRows(g).length?invViewBtn(pgLastDoc(g.list)):`<button type="button" class="btn primary" disabled title="נפתח אחרי ${fmtDate(wait)}">${ico("file",16)} חשבונית${wl}</button>`}`
+      const wl="",waitI=!isDone(g.list[cut])&&!invReady(g.list[cut])?g.list[cut].date:"";
+      const btns=waitI?`<button type="button" class="btn"${wait?` disabled title="נפתח אחרי ${fmtDate(wait)}"`:` data-cfopen="${esc(g.key)}"`}>${ico("calc",16)} שלח מחשבון${wl}</button>${pgLastDoc(g.list)&&!pgInvRows(g).length?invViewBtn(pgLastDoc(g.list)):`<button type="button" class="btn primary" disabled title="נפתח אחרי ${fmtDate(waitI)}">${ico("file",16)} חשבונית${wl}</button>`}`
         :`<button type="button" class="btn" data-cfopen="${esc(g.key)}">${ico("calc",16)} שלח מחשבון</button>${pgInvBtn(g)}`;
       const parts=g.list.map(x=>row(x,g));parts.splice(cut+1,0,`<div class="pgfoot${cut<g.list.length-1?" mid":""}">${wkPanel(g)}<div class="pgcalc">${btns}</div></div>`);
       return grp(g)+parts.map((h,i)=>kid(h,i)).join("")}).join("")+
@@ -3525,7 +3528,9 @@ function clockAuto(){
   S.settings.clkAutoDone=key;S.settings.clkAutoAt=now;setClock({start:st,rowId:r.id,auto:true});
   if(!r.start)withTimeout(putRow({...r,start:from}),6000).then(()=>render()).catch(saveFail);
   toast(`השעון רץ מ-${from}`)}
-setInterval(()=>{try{if(S.store&&!(S.store==="db"&&!S.srvLoaded)&&!getClock())clockAuto()}catch(e){}try{wrapRemind()}catch(e){}},60000);
+setInterval(()=>{try{if(S.store&&!(S.store==="db"&&!S.srvLoaded)&&!getClock())clockAuto()}catch(e){}try{wrapRemind()}catch(e){}
+  // יום שנגמר כשהמסך פתוח: הסכומים וכפתור החשבונית מתעדכנים
+  try{if(S.dueK!==dueKey()&&!document.querySelector(".ov.open"))render()}catch(e){}},60000);
 /* שעה אחרי הראפ המשוער מהקולשיט, אם עוד אין שעת סיום אמיתית: תזכורת למלא סיום ולשלוח למתאמת */
 function wrapRemind(){
   if(!S.store||!S.settings||S.settings.wrapRem===false||S.wrapOpen)return;
@@ -4743,8 +4748,8 @@ $("cYes").onclick=()=>confirmRes(true);$("cX").onclick=()=>confirmRes(null);$("i
 /* settings */
 $("settingsBtn").onclick=()=>openSettings();
 async function openSettings(section){
-  {$("sCfName").value=S.settings.calcName||CF_NAME0;$("sCfRole").value=S.settings.calcRole||CF_ROLE0;$("sCfSum").textContent=$("sCfName").value;
-   $("sCfName").onchange=()=>{S.settings.calcName=$("sCfName").value.trim()||CF_NAME0;$("sCfSum").textContent=S.settings.calcName;putSettings().catch(saveFail)};
+  {$("sCfName").value=S.settings.calcName||"";$("sCfRole").value=S.settings.calcRole||CF_ROLE0;$("sCfSum").textContent=S.settings.calcName||"חסר שם";
+   $("sCfName").onchange=()=>{S.settings.calcName=$("sCfName").value.trim();$("sCfSum").textContent=S.settings.calcName||"חסר שם";putSettings().catch(saveFail)};
    $("sCfRole").onchange=()=>{S.settings.calcRole=$("sCfRole").value.trim()||CF_ROLE0;putSettings().catch(saveFail)};
    cfFilesPaint()}
   {const on=S.settings.csAuto!==false;$("sCsAuto").checked=on;$("sCsSum").textContent=on?"אוטומטי":"כבוי";paintCsMsg();
@@ -5169,8 +5174,8 @@ function compResolve(name,prod){const n=String(name||"").trim();if(!n)return n;c
   return n}
 function compBest(names){const cl=S.settings.clients||{};const ns=names.filter(Boolean);if(!ns.length)return "";return ns.find(n=>cl[n]&&(cl[n].taxId||cl[n].clientName))||[...ns].sort((x,y)=>y.length-x.length)[0]}
 function invGroups(){
-  const td=ymd(new Date());// רק ימים שכבר קרו
-  const all=[...monthRows("work"),...monthRows("gear")].filter(r=>r.date<=td);
+  // רק ימים שנגמרו
+  const all=[...monthRows("work"),...monthRows("gear")].filter(r=>isDone(r)||invReady(r));
   const rows=all.filter(r=>!r.invoice&&!r.invDoc);
   invState.hiddenCount=all.length-rows.length;
   const g=new Map();
@@ -5544,6 +5549,7 @@ async function previewInvoice(){
 }
 async function createInvoice(){
   const D=invState.draft,btn=$("iv_go");const lines=D.lines.filter(lnOn);const sumL=lines.reduce((s,l)=>s+l.quantity*l.price,0);const rowIds=[...D.sel];
+  if(rowIds.some(id=>{const r=S.rows.get(id);return r&&!invReady(r)})){$("iv_msg").innerHTML='<div class="errbox">יש בחשבונית יום שעוד לא נגמר.</div>';return}
   const ok=await confirmDlg("להנפיק חשבונית עסקה?",`תיווצר חשבונית עסקה אמיתית בחשבונית ירוקה ל<b>${esc(D.clientName)}</b> עם ${lines.length} שורות (${rowIds.length} ימים/רשומות), סה״כ ${money(sumL)} לפני מע״מ${D.sendEmail?", והיא תישלח במייל ל-"+esc(emList(D.email).join(", ")):""}.`,"הנפק חשבונית");
   if(!ok)return;
   btn.disabled=true;btn.innerHTML='<span class="spin"></span> מנפיק…';$("iv_msg").innerHTML="";
@@ -5613,7 +5619,7 @@ $("copyBtn").onclick=async()=>{
 
 /* ---------- שליחת מחשבון להפקה ---------- */
 const CF_LABEL={drama:"המחשבון הורוד",drama2:"מחשבון ההסכם החדש",doco:"מחשבון דוקו וחד-יומי",promo:"מחשבון פרסומות ופרומו"};
-const CF_NAME0="אופיר קרלשטט",CF_ROLE0="פוקוס פולר";
+const CF_ROLE0="פוקוס פולר";
 function u8b64(u){let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
 const CF_SIGK=["date","dayType","start","end","daily","prep","exc","bfSkip","lunchLate","thirdLate","mealShort","ringGo","ringBack","travel100","travel150","travel200","trGo","trBack","travelAmt","fuelAmt","prepLen","car","carPrice","eq","eqPrice","promoType","promoNight","calc"];
 const CF_SIGK1=[...CF_SIGK.slice(0,21),"misc",...CF_SIGK.slice(21)];
@@ -5715,13 +5721,18 @@ function cfUnionUpload(fam){const inp=document.createElement("input");inp.type="
     catch(e){toast(String(e&&e.message||e))}};
   inp.style.display="none";document.body.appendChild(inp);inp.click();setTimeout(()=>inp.remove(),60000)}
 function cfMsg(h,kind,raw){const m=$("cfMsg");if(!m)return;m.className=kind?"cfmsg "+kind:"cfmsg";m.innerHTML=raw?h:esc(h)}
+// השם במחשבון נשמר רק בהגדרות החשבון. אם הוא חסר מבקשים אותו פעם אחת; בלי שם לא נוצר מחשבון
+async function cfName(){let n=String(S.settings.calcName||"").trim();if(n)return n;
+  const ok=await confirmDlg("חסר השם שלך במחשבון",fld("שם מלא",inp("cfNm","","text",'autocomplete="name"')),"שמור");
+  n=ok?$("cfNm").value.trim():"";if(!n)throw {message:"חסר שם במחשבון"};
+  S.settings.calcName=n;putSettings().catch(saveFail);return n}
 async function cfBuild(){const st=S.cf;const all=cfProdRows(st.key);const inM=all.filter(r=>cfYm(r)===st.ym);const sel=inM.filter(r=>st.sel.has(r.id));
   if(!sel.length)throw {message:"לא נבחרו ימים"};
   const fam=cfFamOf(sel);if(fam==="custom")throw {message:"לימים „ללא חוזה” אין מחשבון אקסל של האיגוד."};
   const src=await cfSource(st.key,fam);if(src.need)throw {message:"צריך להעלות את קובץ המחשבון של ההפקה."};
   const f0=sel.find(r=>r.dayType!=="prep")||sel[0];
   const rows=(fam==="promo"?sel:[...sel,...all.filter(r=>cfYm(r)!==st.ym&&!r.cfMonth&&!cfFut(r))]).map(r=>cfEff(migrate(r),st.off));
-  const nm=(S.settings.calcName||CF_NAME0).trim(),role=(S.settings.calcRole||CF_ROLE0).trim();
+  const nm=await cfName(),role=(S.settings.calcRole||CF_ROLE0).trim();
   const res=await cfFill(src.bytes,{fam,ym:st.ym,rows,ids:new Set(sel.map(r=>r.id)),calc:cfCalcWith(st.off),prod:f0.production||st.key,company:f0.company||"",name:nm,role});
   const fname=("מחשבון "+(f0.production||st.key)+" "+cfMonthName(st.ym)+" - "+nm).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()+".xlsx";
   return {...res,fam,sel,f0,fname,nm,src}}
